@@ -18,7 +18,7 @@ and the smallest possible model call.
 | j | Do custom progress events reach the browser as AG-UI `CUSTOM` (also from a subagent)? Live stdout? | pending keys | The adapter forwards `on_custom_event` as `CUSTOM` (read in 0.0.44 source); sandbox `run(on_stdout=…)` exists |
 | k | Can Next join an async subagent's run stream? | pending keys | |
 
-Keys (2026-10-31): Anthropic, OpenAI (no credits), LangSmith, Tavily, CopilotKit valid; Census key not yet activated.
+Keys (2026-10-31): Anthropic, LangSmith, Tavily, CopilotKit and Census valid. OpenAI is valid but has no credits, and is **switched off** (`ENABLED_PROVIDERS=anthropic`): a run asking for OpenAI runs on Claude.
 
 Zero-cost checks already green (`make check`): factory offline tests, `mda build`,
 no pre-releases in `uv.lock`, `tsc` (TS 7), adapter replay incl. context shaping

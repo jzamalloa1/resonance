@@ -50,7 +50,7 @@ flowchart TB
 |---|---|---|
 | `user_id` | the route, from the session | thread owner; memories (Phase 5) |
 | `depth` | the user's Quick/Deep toggle, validated by the route | lead model: Sonnet 5.5 (quick) or Opus 5.5 (deep) |
-| `provider` | the conversation, pinned server-side | ProviderSwitch swaps every call to Anthropic or OpenAI |
+| `provider` | the conversation, pinned server-side | ProviderSwitch swaps every call to that provider — only if it is in `ENABLED_PROVIDERS` (Anthropic only, for now; OpenAI is off) |
 
 The factory never changes nodes or subagents per run — MDA also calls it for
 schema lookups and state reads, with no context.

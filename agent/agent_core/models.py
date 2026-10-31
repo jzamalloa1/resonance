@@ -78,12 +78,26 @@ PROFILES: dict[Provider, ModelProfile] = {
 }
 
 
+def enabled_providers() -> tuple[Provider, ...]:
+    """The providers a run may use, from ``ENABLED_PROVIDERS`` (default: anthropic).
+
+    A provider left out is never used, whatever a request asks for: the web
+    route won't forward it and ``run_provider`` won't select it. Its profile
+    stays here so turning it back on is one line of ``.env``.
+    """
+    raw = os.environ.get("ENABLED_PROVIDERS") or "anthropic"
+    enabled = tuple(p for p in (s.strip().lower() for s in raw.split(",")) if p in PROFILES)
+    return enabled or ("anthropic",)  # type: ignore[return-value]
+
+
 def active_provider() -> Provider:
+    """The default provider: ``LLM_PROVIDER`` if enabled, else the first enabled one."""
     raw = (os.environ.get("LLM_PROVIDER") or "anthropic").strip().lower()
     if raw not in PROFILES:
         valid = ", ".join(sorted(PROFILES))
         raise ValueError(f"LLM_PROVIDER={raw!r} is not supported. Use one of: {valid}")
-    return raw  # type: ignore[return-value]
+    enabled = enabled_providers()
+    return raw if raw in enabled else enabled[0]  # type: ignore[return-value]
 
 
 def active_profile() -> ModelProfile:
@@ -102,7 +116,7 @@ def run_provider() -> Provider:
     from agent_core.context import run_context  # noqa: PLC0415
 
     value = str(run_context().get("provider") or "").strip().lower()
-    return value if value in PROFILES else active_provider()  # type: ignore[return-value]
+    return value if value in enabled_providers() else active_provider()  # type: ignore[return-value]
 
 
 def provider_of(model: object) -> Provider | None:

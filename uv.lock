@@ -1116,7 +1116,7 @@ dev = [
 [[package]]
 name = "resonance-agent"
 version = "0.0.0"
-source = { editable = "agent" }
+source = { virtual = "agent" }
 dependencies = [
     { name = "copilotkit" },
     { name = "httpx" },
