@@ -1,0 +1,183 @@
+import { type RunAgentInput } from "@ag-ui/client";
+import { LangGraphAgent } from "@ag-ui/langgraph";
+import { Observable } from "rxjs";
+import { toLangChainContent } from "./attachments";
+import { addressResume, resumeMap, type PendingInterrupt } from "./interrupt-resume";
+import { CONTEXT_KEY, runContextFromHeaders, USER_HEADER, headerValue } from "./run-context";
+import { SubagentTracker, withoutReasoningMessages, withoutSubagentMessages } from "./subagent-tracker";
+import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
+
+/**
+ * `LangGraphAgent` for the Resonance graph, carrying the playbook's adapter
+ * patches for @ag-ui/langgraph 0.0.44 (MDA-COPILOTKIT-PLAYBOOK §6):
+ *
+ * - **Command tools' late starts get a name** (§6.1). A tool call whose streamed
+ *   start never arrived is announced from `on_tool_end`, named from its
+ *   ToolMessage — which `write_todos` and `task` build without a name, so
+ *   `toolCallName: null` goes out and AG-UI 1.0 ends the run on screen.
+ * - **Subagent work survives snapshots** (§6.3): tagged on the way out, stripped
+ *   from the next run's input (subagent-tracker.ts).
+ * - **Usage per model call** from RAW events (§6.4, usage-tracker.ts).
+ * - **Keyed resume** for several pending interrupts (§6.5, interrupt-resume.ts).
+ * - **Rewind** from a user message (§6.6).
+ * - **Everything as `context`** (§6.7, `shapePayloadConfig` below).
+ *
+ * `npx tsx scripts/verify-adapter.ts` replays the cases through the stock
+ * adapter and this class; run it on every @ag-ui/langgraph bump and drop a
+ * patch once the stock adapter passes.
+ */
+export class ResonanceAgent extends LangGraphAgent {
+  override run(input: RunAgentInput): ReturnType<LangGraphAgent["run"]> {
+    const tracker = new SubagentTracker(input.messages);
+    const { input: cleaned, previous } = takeUsageFromInput(withoutReasoningMessages(withoutSubagentMessages(input)));
+    const usage = new UsageTracker(previous);
+    const source = super.run(cleaned);
+    return new Observable((subscriber) => {
+      const sub = source.subscribe({
+        next: (event) => {
+          for (const out of usage.process(tracker.process(event))) subscriber.next(out);
+        },
+        error: (err) => subscriber.error(err),
+        complete: () => subscriber.complete(),
+      });
+      return () => sub.unsubscribe();
+    });
+  }
+
+  /** Stamps the owner on every thread this agent creates on the agent server. */
+  override createThread(payload?: Parameters<LangGraphAgent["createThread"]>[0]) {
+    const userId = headerValue(this.headers, USER_HEADER);
+    return super.createThread({
+      ...payload,
+      metadata: { ...(payload?.metadata ?? {}), ...(userId ? { user_id: userId } : {}) },
+    });
+  }
+
+  /**
+   * A bare `forwardedProps.command.resume` is refused while several interrupts
+   * are pending; address it to the interrupt the card showed.
+   */
+  override async prepareStream(...args: Parameters<LangGraphAgent["prepareStream"]>) {
+    const [input, streamMode] = args;
+    const rewind = rewindRequest(input.forwardedProps);
+    if (rewind && input.threadId) return this.rewind(input, streamMode, rewind);
+    const command = input.forwardedProps?.command;
+    if (command?.resume !== undefined && !input.resume?.length && input.threadId) {
+      const state = await this.client.threads.getState(input.threadId).catch(() => undefined);
+      const pending = (state?.tasks ?? []).flatMap((t) => t.interrupts ?? []) as PendingInterrupt[];
+      const resume = addressResume(command.resume, command.interruptEvent, pending);
+      if (resume !== command.resume) {
+        return super.prepareStream(
+          { ...input, forwardedProps: { ...input.forwardedProps, command: { ...command, resume } } },
+          streamMode,
+        );
+      }
+    }
+    return super.prepareStream(input, streamMode);
+  }
+
+  /**
+   * Regenerate / edit: re-run from one of the user's messages. The adapter can
+   * fork from the checkpoint before a message but only does so on its own for a
+   * message the thread doesn't hold, so it is asked for explicitly. The marker
+   * is removed first: the adapter spreads forwardedProps into the run request.
+   */
+  private async rewind(
+    input: Parameters<LangGraphAgent["prepareStream"]>[0],
+    streamMode: Parameters<LangGraphAgent["prepareStream"]>[1],
+    { messageId, content }: Rewind,
+  ) {
+    const { resonanceRewind: _drop, ...forwardedProps } = input.forwardedProps ?? {};
+    void _drop;
+    this.assistant ||= await this.getAssistant();
+    const thread = await this.getOrCreateThread(input.threadId as string);
+    if (this.activeRun) {
+      this.activeRun.threadId = thread.thread_id;
+      this.activeRun.schemaKeys ??= await this.getSchemaKeys();
+    }
+    // LangChain blocks as plain objects; the adapter only passes them through.
+    const lcContent = toLangChainContent(content) as string;
+    try {
+      return await this.prepareRegenerateStream(
+        { ...input, forwardedProps, threadId: thread.thread_id, messageCheckpoint: { id: messageId, type: "human", content: lcContent } },
+        streamMode,
+      );
+    } catch (err) {
+      if (err instanceof Error && /Message not found/.test(err.message)) {
+        throw new Error(
+          "This conversation can't be rewound: its earlier turns are no longer on the agent server (it was restarted or rebuilt). Ask again as a new message.",
+        );
+      }
+      throw err;
+    }
+  }
+
+  /** Standard interrupt path: one answer per open interrupt, keyed by id. */
+  protected override buildCommandResumeFromAgui(
+    ...[entries, ctx]: Parameters<LangGraphAgent["buildCommandResumeFromAgui"]>
+  ) {
+    return resumeMap(entries, ctx.openInterrupts);
+  }
+
+  // biome-ignore lint/suspicious/noExplicitAny: matches the base signature
+  override handleSingleEvent(event: any): void {
+    if (event && !Array.isArray(event) && event.event === "on_tool_end") nameAnonymousToolMessages(event);
+    super.handleSingleEvent(event);
+  }
+}
+
+/**
+ * Everything as `context`, nothing as `configurable` (§6.7): langgraph-api
+ * refuses a run carrying both, and the factory entrypoint sees only `context`.
+ * The forwarded `x-` headers move into context; given only `context`, the
+ * server copies it into `configurable` for `get_config()` readers. Our block
+ * is built from the route-stamped headers and replaces anything else under the
+ * key. `shapePayloadConfig` is private in the adapter's types, and `clone()`
+ * builds per-request copies with `Object.create(prototype)`, so it is patched
+ * on the prototype.
+ */
+type Shaped = { config?: Record<string, unknown> & { configurable?: Record<string, unknown> }; context?: Record<string, unknown> };
+const baseShape = (LangGraphAgent.prototype as unknown as { shapePayloadConfig: (c: unknown) => Shaped }).shapePayloadConfig;
+
+function shapeAsContext(this: ResonanceAgent, config: unknown): Shaped {
+  const shaped = baseShape.call(this, config);
+  const { configurable, ...rest } = shaped.config ?? {};
+  const forwarded = (configurable?.copilotkit_forwarded_headers ?? {}) as Record<string, string>;
+  const block = runContextFromHeaders(forwarded);
+  return {
+    // Other configurable keys could only come from the browser: dropped.
+    config: Object.keys(rest).length ? rest : undefined,
+    context: {
+      ...(shaped.context ?? {}),
+      copilotkit_forwarded_headers: forwarded,
+      [CONTEXT_KEY]: block ? { user_id: block.userId, depth: block.depth, provider: block.provider } : {},
+    },
+  };
+}
+
+Object.defineProperty(ResonanceAgent.prototype, "shapePayloadConfig", {
+  value: shapeAsContext,
+  writable: true,
+  configurable: true,
+});
+
+// biome-ignore lint/suspicious/noExplicitAny: a raw LangGraph stream event
+function nameAnonymousToolMessages(event: any) {
+  const toolName: unknown = event.name;
+  const output = event.data?.output;
+  if (typeof toolName !== "string" || !output || typeof output !== "object") return;
+  const candidates = output.tool_call_id ? [output] : (output.update?.messages ?? []);
+  for (const message of candidates) {
+    if (message?.type === "tool" || message?.tool_call_id) message.name ??= toolName;
+  }
+}
+
+/** The question to re-run from: plain text, or content parts when it carries files. */
+type Rewind = { messageId: string; content: Parameters<typeof toLangChainContent>[0] };
+
+function rewindRequest(forwardedProps: unknown): Rewind | undefined {
+  const r = (forwardedProps as { resonanceRewind?: { messageId?: unknown; content?: unknown } } | undefined)?.resonanceRewind;
+  return r && typeof r.messageId === "string" && (typeof r.content === "string" || Array.isArray(r.content))
+    ? { messageId: r.messageId, content: r.content as Rewind["content"] }
+    : undefined;
+}

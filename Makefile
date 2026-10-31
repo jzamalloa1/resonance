@@ -1,0 +1,51 @@
+# Resonance — local development.
+#
+# The MDA CLI runs pinned through uvx, so this repo never upgrades the shared
+# `mda` uv tool other projects on this machine use. Keep MDA_VERSION in step
+# with agent/pyproject.toml.
+MDA_VERSION := 0.10.0
+MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
+CHECK_DIR := .verify
+
+.PHONY: help install dev agent web check check-agent check-web build mermaid
+
+help:
+	@echo "make install   — Python workspace + web dependencies"
+	@echo "make dev       — agent (:2024) + web (:3000) together"
+	@echo "make agent     — mda dev only"
+	@echo "make web       — next dev only"
+	@echo "make check     — every zero-cost check (no model calls)"
+	@echo "make build     — production Next build"
+	@echo "make mermaid   — render and validate every diagram in docs/"
+
+install:
+	uv sync --all-packages
+	cd web && npm ci
+
+dev:
+	uv run honcho start
+
+agent:
+	cd agent && $(MDA) dev . --no-browser
+
+web:
+	cd web && npm run dev
+
+check: check-agent check-web
+
+check-agent:
+	uv run ruff check agent
+	uv run --all-packages pytest -q
+	cd agent && $(MDA) build . --out ../$(CHECK_DIR)/mda-build > /dev/null 2>&1 && echo "mda build: ok" || { echo "mda build FAILED (rerun without redirect)"; exit 1; }
+	@grep -E '^version = "[0-9.]+(a|b|rc|\.dev)[0-9]+"' uv.lock && { echo "pre-release in uv.lock"; exit 1; } || echo "uv.lock: no pre-releases"
+
+check-web:
+	cd web && npm run typecheck
+	cd web && npm run verify:adapter
+	cd web && npm ls @ag-ui/client > /dev/null && echo "@ag-ui/client: one copy"
+
+build:
+	cd web && npm run build
+
+mermaid:
+	@for f in docs/architecture/*.md; do echo "== $$f"; (cd web && OUT_DIR=../$(CHECK_DIR)/mermaid/$$(basename $$f .md) node scripts/render-mermaid.mjs ../$$f) || exit 1; done

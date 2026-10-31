@@ -1,0 +1,92 @@
+# Stack notes: deltas against the playbook
+
+What we found building Resonance that differs from, or adds to,
+[the MDA × CopilotKit playbook](https://github.com/jzamalloa1/intelligence-workbench/blob/dev/docs/MDA-COPILOTKIT-PLAYBOOK.md)
+(last verified 2026-10-27 on CopilotKit 1.82.0 and MDA 0.9.5). Every entry is
+dated and was checked against installed package source, not docs. Newest first
+within each section.
+
+## Versions in use
+
+| Layer | Package | Version |
+|---|---|---|
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.0 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.32 / 0.1.96 / 0.0.47 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.7 / 1.7.3 / 1.2.19 / 0.14.16 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.7 / 1.7.3 |
+| | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
+| | Python / uv | 3.14.8 / 0.13.4 |
+| Web | `@copilotkit/react-core`, `runtime` | 1.83.0 (exact) |
+| | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
+| | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
+| | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
+
+## CopilotKit
+
+- **2026-10-31 — CopilotKit 2.0 release candidates can't be installed.** Every
+  `2.0.0-rc.0` … `rc.7` `@copilotkit/react-core` depends on
+  `@copilotkit/markdown-renderer`, which is not on npm (404). We run **1.83.0**
+  (the plan's fallback). All CopilotKit imports go through
+  `web/src/lib/copilotkit/{runtime,react}.ts`, so the 2.0 move is those two
+  files plus `CopilotKit` → `CopilotKitProvider`. What 2.0 changes (from its
+  `codemods/v2-migration` mappings): no `/v2` subpaths, styles ship from core
+  (no CSS import), chat components move into react-core, Streamdown is replaced
+  by `@copilotkit/markdown-renderer` (no mermaid/KaTeX/highlighting), voice goes
+  through the runtime's transcription service, Express/Hono adapters removed.
+- **2026-10-31 — The local runner guards its thread endpoints itself (1.83).**
+  Without `identifyUser`, `GET /threads` and `POST /threads/clear` return 403
+  (playbook §8 says they have no user filter). We pass `identifyUser` to both
+  runtimes and still close `/threads…` on the local runner.
+- **2026-10-31 — `maplibre-gl ^5` is a peer of `@copilotkit/react-core` 1.83**
+  (for the native gen-UI Map). We use MapLibre 5.24 so there is one copy.
+- **2026-10-31 — zod 3 everywhere.** The runtime depends on `zod ^3.25`; the
+  native generative-UI types are zod-3 (`ZodEffects`). The app uses zod 3.25.76,
+  which avoids the playbook's zod 3/4 split (§7.6).
+
+## MDA
+
+- **2026-10-31 — `mda dev` 0.10 runs langgraph-api 0.18.0.dev12** (in-memory
+  runtime 0.38.0.dev12); the playbook documents 0.16.0rc5. The "configurable +
+  context" 400 (§6.7) is re-checked in SPIKES (a).
+- **2026-10-31 — A second graph per agent: `<name>--general-purpose`.** For a
+  served agent, MDA 0.10 builds a background copy of the general-purpose
+  subagent as its own graph, and the lead gets deepagents' async tools:
+  `start_async_task`, `check_async_task`, `update_async_task`,
+  `cancel_async_task`, `list_async_tasks`. `/assistants/search` lists both.
+- **2026-10-31 — The factory gets an adapted runtime.** In 0.10 MDA passes a
+  `_ManagedExecutionRuntime` with `.context` (the authored context) and `.thread`
+  for a run, or a read runtime without context for schema/state lookups. In 0.9
+  it was `runtime.execution_runtime.context`. `agent_core/context.py` reads both.
+- **2026-10-31 — `name=` must be a string literal.** `mda build` rejects
+  `define_deep_agent(name=GRAPH_ID)`: "must be a static string literal".
+- **2026-10-31 — The compiled app mounts a custom HTTP app** (`_mda_http.py`:
+  connector routes and channel Events ingress) and declares
+  `configurable_headers: ["x-mda-user-id"]`. No file or sandbox endpoints, so
+  the workspace bridge stays in the plan.
+- **2026-10-31 — `mda dev` works with the agent as a uv workspace member**
+  (SPIKES f). The build copies only `agent/`.
+- **2026-10-31 — Local dev passes MDA's custom auth without a key.**
+  `identity.py` is present (`auth.langsmith_api_key()`), and
+  `POST /assistants/search` still answers 200 with no `x-api-key`.
+- **2026-10-31 — `mda init` (0.10)** writes `agent/.env` with placeholder keys,
+  pins `managed-deepagents==X` and `requires-python >=3.11`. We replace `.env`
+  with a symlink to the root file and relax the pins.
+- **2026-10-29 — New in 0.10.0** (from the wheel diff): `browser.py` /
+  `define_browser` (Stagehand tools, `browser_handoff`, mp4 recordings),
+  async subagents (`"async": True`), GitHub/Linear/HTTP channels; `connectors`
+  no longer exported.
+
+## Next.js
+
+- **2026-10-31 — Next 16.4 turns on Cache Components and Partial Prefetching by
+  default.** `CopilotChat` calls `crypto.randomUUID()` while prerendering, which
+  fails the build unless it sits under a `<Suspense>` boundary.
+- **2026-10-31 — `create-next-app` 16.4.3 still scaffolds TypeScript 5**; we pin
+  7.0.2. Biome is the linter (it needs no TypeScript API).
+
+## Data sources
+
+- **2026-10-29 — The Census ACS API requires a key** (keyless requests redirect
+  to `missing_key.html`). Free signup.
+- **2026-10-29/30 — Public Overpass endpoints timed out** (40 s, two hosts).
+  Points of interest come from Overture Maps (GeoParquet on S3, via DuckDB).
