@@ -1,0 +1,36 @@
+# Secrets: never commit. .env.example (names only) is the exception.
+.env
+.env.*
+!.env.example
+
+# MDA build output and local agent-server state
+.mda/
+
+# Local databases and generated artifacts
+*.sqlite
+*.sqlite3
+*.db
+data/artifacts/
+data/uploads/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test and tooling output
+test-results/
+playwright-report/
+.verify/
+
+# OS / editor
+.DS_Store
+.idea/
