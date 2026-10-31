@@ -24,5 +24,10 @@ dependencies = [
 
 # NOT using `--prerelease allow` (it resolves langchain/pydantic to alphas globally).
 
+# An app MDA loads from this directory, not an installable package: uv installs
+# its dependencies only.
+[tool.uv]
+package = false
+
 [tool.mda]
 python-version = "3.14"

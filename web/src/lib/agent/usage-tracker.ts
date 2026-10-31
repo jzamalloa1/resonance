@@ -7,7 +7,7 @@
  * subagent call — on a recorded run it saw 1 of 32 calls' worth of input.
  *
  * Each finished call becomes a compact record. The conversation's running list
- * lives in agent state under `workbenchUsage`:
+ * lives in agent state under `resonanceUsage`:
  *
  *  - a STATE_DELTA publishes it as soon as a call ends;
  *  - every STATE_SNAPSHOT gets it added, since a snapshot replaces client state
@@ -22,7 +22,7 @@
 
 import { EventType, type RunAgentInput } from "@ag-ui/client";
 
-export const USAGE_STATE_KEY = "workbenchUsage";
+export const USAGE_STATE_KEY = "resonanceUsage";
 
 export interface UsageRecord {
   /** e.g. "claude-opus-5-5". */

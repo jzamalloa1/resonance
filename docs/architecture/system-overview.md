@@ -15,7 +15,7 @@ flowchart LR
   R["Next route /api/copilotkit<br/>CopilotRuntime + ResonanceAgent<br/>stamps user, depth, provider"]
   M["mda dev :2024<br/>LangGraph server (langgraph-api 0.18)<br/>graphs resonance + resonance--general-purpose"]
   LLM["Anthropic / OpenAI"]:::ext
-  SB["LangSmith sandbox<br/>execute + files"]:::ext
+  SB["LangSmith sandbox<br/>execute + files<br/>egress: package registries only"]:::ext
   LS["LangSmith<br/>traces"]:::ext
   CK["CopilotKit Intelligence<br/>hosted threads (optional runner)"]:::ext
 
@@ -29,14 +29,14 @@ flowchart LR
   A["Next APIs<br/>auth, datasets, memories, feedback,<br/>artifacts, reports, audit (Phase 1-7)"]:::planned
   DB[("SQLite<br/>users, threads, memories, audit (Phase 1)")]:::planned
   WB["workspace-bridge :2025<br/>sandbox ls/read (Phase 2)"]:::planned
-  EXT["Public data: CMS Part D, NPPES, Open Payments,<br/>CDC PLACES/SVI, ACS, HRSA, Overture, Valhalla (Phase 2)"]:::planned
+  EXT["Public data: CMS Part D, NPPES, Open Payments,<br/>CDC PLACES/SVI, ACS, HRSA, Overture, Valhalla<br/>fetched by the agent process (Phase 2)"]:::planned
   BR["LangSmith browser<br/>Stagehand + recordings (Phase 8)"]:::planned
 
   U -.-> A
   A -.-> DB
   A -.-> WB
   WB -.-> SB
-  M -.-> EXT
+  M -.->|"fetch, then upload files into the sandbox"| EXT
   M -.-> BR
 ```
 

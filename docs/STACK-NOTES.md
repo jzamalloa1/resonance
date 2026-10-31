@@ -37,6 +37,14 @@ within each section.
   Without `identifyUser`, `GET /threads` and `POST /threads/clear` return 403
   (playbook §8 says they have no user filter). We pass `identifyUser` to both
   runtimes and still close `/threads…` on the local runner.
+- **2026-10-31 — Intelligence entitlements (this account):** active
+  (`managedOrgSubscription`), `self_learning: true`, `memory: false`,
+  `analytics: true`, `managed_channels: true`, `trajectories: false`. Read from
+  `GET https://api.intelligence.copilotkit.ai/api/entitlements/runtime` — a free
+  way to validate the key. Per-user memory stays in our own store.
+- **2026-10-31 — Intelligence runs answer with a join token**, not a stream:
+  `{threadId, runId, joinToken, realtime: {clientUrl: wss://realtime.intelligence.copilotkit.ai/client, topic}}`.
+  Check success on the agent server (`/threads/<id>/runs`), not in curl.
 - **2026-10-31 — `maplibre-gl ^5` is a peer of `@copilotkit/react-core` 1.83**
   (for the native gen-UI Map). We use MapLibre 5.24 so there is one copy.
 - **2026-10-31 — zod 3 everywhere.** The runtime depends on `zod ^3.25`; the
@@ -45,9 +53,37 @@ within each section.
 
 ## MDA
 
+- **2026-10-31 — Sandbox egress is limited to package registries** (this
+  workspace): `pypi.org` and `github.com` answer; `example.com`, `data.cms.gov`,
+  `npiregistry.cms.hhs.gov` and AWS S3 don't (DNS returns a proxy address). A
+  per-sandbox `proxy_config={"access_control": {"allow_list": [...]}}` does not
+  open them. Anything that needs the web runs in the agent process and uploads
+  files into the sandbox (`runtime.backend.aupload_files`).
+- **2026-10-31 — MDA 0.10's browser fails under `mda dev`:** every browser tool
+  raises `BlockingError: Blocking call to os.getcwd` (langgraph dev's
+  blockbuster). `browser.py` calls `_managed_deployment_name()`, which under
+  `mda dev` falls back to `_local_dev_deployment_name()` → `Path.cwd()` on the
+  event loop. Setting `MDA_DEPLOYMENT_NAME` short-circuits it (it only names
+  sandboxes and browsers; telemetry is off). `mda dev` has no `--allow-blocking`
+  pass-through, and the CLI overwrites `LANGGRAPH_ALLOW_BLOCKING`. Declaring
+  `browser.py` also builds a third graph, `mda-browser-handoff` (the watcher
+  that waits for the user to hand the window back).
+- **2026-10-31 — Async subagents, end to end** (SPIKES c, k): the job runs on its
+  own thread (`resonance--general-purpose`, metadata `parent_thread_id`,
+  `subagent_name`), shares the lead's sandbox, and when it finishes MDA enqueues
+  a server-side run on the lead's thread with a human-role message
+  `[SYSTEM NOTIFICATION - NOT USER INPUT] …`. CopilotKit never sees that run:
+  watch the thread with `GET /threads/{id}/stream` and refresh the browser.
+
 - **2026-10-31 — `mda dev` 0.10 runs langgraph-api 0.18.0.dev12** (in-memory
-  runtime 0.38.0.dev12); the playbook documents 0.16.0rc5. The "configurable +
-  context" 400 (§6.7) is re-checked in SPIKES (a).
+  runtime 0.38.0.dev12); the playbook documents 0.16.0rc5. Sending everything as
+  `context` (§6.7) still works on 0.18: the factory sees it and a Quick run
+  picked the Quick model (SPIKES a).
+- **2026-10-31 — Thread ids must be UUIDs.** A run with any other `threadId`
+  fails "Failed to create thread: HTTP 422 … must be a UUID" (CopilotChat
+  already sends UUIDs; hand-written test runs must too).
+- **2026-10-31 — State gains `async_tasks`** (MDA 0.10's async subagent
+  bookkeeping) alongside `messages`, `copilotkit`, `ag-ui`.
 - **2026-10-31 — A second graph per agent: `<name>--general-purpose`.** For a
   served agent, MDA 0.10 builds a background copy of the general-purpose
   subagent as its own graph, and the lead gets deepagents' async tools:

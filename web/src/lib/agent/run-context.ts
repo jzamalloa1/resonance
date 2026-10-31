@@ -21,6 +21,20 @@ export const PROVIDER_HEADER = "x-llm-provider";
 
 export const PROVIDERS = ["anthropic", "openai"] as const;
 export type Provider = (typeof PROVIDERS)[number];
+
+/**
+ * The providers conversations may use, from `ENABLED_PROVIDERS` (default
+ * "anthropic"; server-side only). The agent enforces the same list
+ * (agent_core/models.py), so a disabled provider is never called even if a
+ * request names it.
+ */
+export function enabledProviders(raw = process.env.ENABLED_PROVIDERS): Provider[] {
+  const list = (raw ?? "anthropic")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s): s is Provider => (PROVIDERS as readonly string[]).includes(s));
+  return list.length ? list : ["anthropic"];
+}
 export type Depth = "quick" | "deep";
 
 export interface RunContextBlock {

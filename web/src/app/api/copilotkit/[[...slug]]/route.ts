@@ -10,7 +10,7 @@
  */
 
 import { ResonanceAgent } from "@/lib/agent/resonance-agent";
-import { DEPTH_HEADER, PROVIDER_HEADER, PROVIDERS, type Provider, USER_HEADER } from "@/lib/agent/run-context";
+import { DEPTH_HEADER, enabledProviders, PROVIDER_HEADER, type Provider, USER_HEADER } from "@/lib/agent/run-context";
 import {
   CopilotKitIntelligence,
   CopilotRuntime,
@@ -96,7 +96,7 @@ async function handler(request: Request): Promise<Response> {
   if (user) headers.set(USER_HEADER, user.id);
   if (request.headers.get(DEPTH_HEADER) === "quick") headers.set(DEPTH_HEADER, "quick");
   const provider = request.headers.get(PROVIDER_HEADER) as Provider | null;
-  if (provider && PROVIDERS.includes(provider)) headers.set(PROVIDER_HEADER, provider);
+  if (provider && enabledProviders().includes(provider)) headers.set(PROVIDER_HEADER, provider);
 
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
   return active(new Request(request.url, { method: request.method, headers, body, signal: request.signal }));
