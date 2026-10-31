@@ -136,6 +136,6 @@ export function summarize(records: UsageRecord[]): UsageSummary {
 }
 
 export function readUsage(state: unknown): UsageRecord[] {
-  const v = (state as { workbenchUsage?: unknown } | undefined)?.workbenchUsage;
+  const v = (state as { resonanceUsage?: unknown } | undefined)?.resonanceUsage;
   return Array.isArray(v) ? (v as UsageRecord[]) : [];
 }
