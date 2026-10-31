@@ -1,0 +1,45 @@
+# Query lifecycle: from a question to an answer
+
+One message, end to end, as the code runs it today. The planned steps (data
+tools, layers, approvals, Run Theater events) are listed under the diagram.
+
+_Last updated: 2026-10-31 — Phase 0 (scaffold)._
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant Chat as CopilotChat (browser)
+  participant Route as /api/copilotkit (Next)
+  participant Agent as ResonanceAgent (Next)
+  participant MDA as mda dev :2024
+  participant Lead as Lead agent (factory + middleware)
+  participant LLM as Claude / GPT
+
+  User->>Chat: types a question
+  Chat->>Route: POST /agent/resonance/run (AG-UI RunAgentInput)
+  Route->>Route: user from session, validate depth and provider, stamp headers
+  Route->>Agent: runtime hands the run to a per-request clone
+  Agent->>Agent: strip re-inserted subagent messages and usage from the input
+  Agent->>MDA: runs.stream(thread, input, context.resonance)
+  MDA->>Lead: factory(runtime) picks the model, builds the middleware
+  loop until the lead answers
+    Lead->>LLM: model call (provider prompt, ceiling, provider switch)
+    LLM-->>Lead: tokens, tool calls
+    Lead->>Lead: tools (write_todos, files, execute, task, async tasks)
+  end
+  MDA-->>Agent: LangGraph events
+  Agent-->>Route: AG-UI events (text, tool calls, state, RAW, usage per call)
+  Route-->>Chat: SSE stream
+  Chat-->>User: streamed answer
+```
+
+## Coming in later phases
+
+1. Data tools run trusted fetch scripts in the sandbox and return summaries
+   only (Phase 2).
+2. `publish_layer` stores a map layer as an artifact and writes its id into
+   `map` state; the browser fetches it, owner-checked (Phase 3).
+3. Gated tools pause the run per call for approval cards (Phase 2-6).
+4. Progress and console lines stream as AG-UI `CUSTOM` events into Mission
+   Control (Phase 1-2).
