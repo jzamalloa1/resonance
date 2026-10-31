@@ -128,6 +128,18 @@ for (const [name, events] of [["text then tool", textThenTool], ["nameless tool 
   check(JSON.stringify(built) === JSON.stringify({ "int-b": { ok: 1 } }), "ResonanceAgent builds the resume map, not __agui_resume_map__");
 }
 
+// Run Theater progress: a LangGraph custom event (adispatch_custom_event in a
+// tool) leaves the adapter as an AG-UI CUSTOM event with its name and payload.
+{
+  const progress = { lane: "call-7", step: "Part D", pct: 58, detail: "page 7/12" };
+  const out = replay(ours, [
+    { event: "on_custom_event", name: "resonance.progress", metadata: { langgraph_checkpoint_ns: "tools:abc|tools:def" }, data: progress },
+  ]) as (Emitted & { name?: string; value?: unknown })[];
+  const custom = out.find((e) => e.type === "CUSTOM");
+  check(custom?.name === "resonance.progress", "a custom event is forwarded as CUSTOM with its name");
+  check(JSON.stringify(custom?.value) === JSON.stringify(progress), "…and its payload intact");
+}
+
 // Everything as `context` (§6.7), tested through a clone: the runtime runs
 // per-request copies built with Object.create(prototype).
 {

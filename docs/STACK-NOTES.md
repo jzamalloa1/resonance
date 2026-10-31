@@ -53,6 +53,28 @@ within each section.
 
 ## MDA
 
+- **2026-10-31 — Sandbox egress is limited to package registries** (this
+  workspace): `pypi.org` and `github.com` answer; `example.com`, `data.cms.gov`,
+  `npiregistry.cms.hhs.gov` and AWS S3 don't (DNS returns a proxy address). A
+  per-sandbox `proxy_config={"access_control": {"allow_list": [...]}}` does not
+  open them. Anything that needs the web runs in the agent process and uploads
+  files into the sandbox (`runtime.backend.aupload_files`).
+- **2026-10-31 — MDA 0.10's browser fails under `mda dev`:** every browser tool
+  raises `BlockingError: Blocking call to os.getcwd` (langgraph dev's
+  blockbuster). `browser.py` calls `_managed_deployment_name()`, which under
+  `mda dev` falls back to `_local_dev_deployment_name()` → `Path.cwd()` on the
+  event loop. Setting `MDA_DEPLOYMENT_NAME` short-circuits it (it only names
+  sandboxes and browsers; telemetry is off). `mda dev` has no `--allow-blocking`
+  pass-through, and the CLI overwrites `LANGGRAPH_ALLOW_BLOCKING`. Declaring
+  `browser.py` also builds a third graph, `mda-browser-handoff` (the watcher
+  that waits for the user to hand the window back).
+- **2026-10-31 — Async subagents, end to end** (SPIKES c, k): the job runs on its
+  own thread (`resonance--general-purpose`, metadata `parent_thread_id`,
+  `subagent_name`), shares the lead's sandbox, and when it finishes MDA enqueues
+  a server-side run on the lead's thread with a human-role message
+  `[SYSTEM NOTIFICATION - NOT USER INPUT] …`. CopilotKit never sees that run:
+  watch the thread with `GET /threads/{id}/stream` and refresh the browser.
+
 - **2026-10-31 — `mda dev` 0.10 runs langgraph-api 0.18.0.dev12** (in-memory
   runtime 0.38.0.dev12); the playbook documents 0.16.0rc5. Sending everything as
   `context` (§6.7) still works on 0.18: the factory sees it and a Quick run

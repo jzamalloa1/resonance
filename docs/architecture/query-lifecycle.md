@@ -36,10 +36,15 @@ sequenceDiagram
 
 ## Coming in later phases
 
-1. Data tools run trusted fetch scripts in the sandbox and return summaries
-   only (Phase 2).
+1. Data tools fetch public data **in the agent process** (the sandbox can reach
+   package registries only), upload the raw files into the conversation's
+   sandbox, and return summaries only (Phase 2).
 2. `publish_layer` stores a map layer as an artifact and writes its id into
    `map` state; the browser fetches it, owner-checked (Phase 3).
 3. Gated tools pause the run per call for approval cards (Phase 2-6).
 4. Progress and console lines stream as AG-UI `CUSTOM` events into Mission
    Control (Phase 1-2).
+5. Background jobs (`start_async_task`) run on their own threads; when one
+   finishes, MDA starts a run on the conversation's thread by itself. The web
+   server watches the thread (`GET /threads/{id}/stream`) and refreshes the
+   chat (Phase 8).
