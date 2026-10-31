@@ -1,7 +1,6 @@
 """Provider selection: a disabled provider is never used, whatever a run asks for."""
 
 import pytest
-
 from agent_core import models
 
 
