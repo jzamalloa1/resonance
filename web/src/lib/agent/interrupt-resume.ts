@@ -63,7 +63,9 @@ export function resumeMap(
       | { action_requests?: unknown[] }
       | undefined;
     const count = Array.isArray(raw?.action_requests) ? raw.action_requests.length : 1;
-    map[e.interruptId] = { decisions: Array.from({ length: count }, () => ({ type: "reject", message: "Cancelled." })) };
+    map[e.interruptId] = {
+      decisions: Array.from({ length: count }, () => ({ type: "reject", message: "Cancelled." })),
+    };
   }
   return map;
 }

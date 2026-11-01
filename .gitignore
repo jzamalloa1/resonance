@@ -37,3 +37,6 @@ playwright-report/
 
 # Python build metadata
 *.egg-info/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

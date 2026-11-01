@@ -53,7 +53,11 @@ function toBase64(buffer: ArrayBuffer): string {
 async function fitImage(file: File): Promise<{ data: ArrayBuffer; mimeType: string }> {
   if (file.type === "image/gif") return { data: await file.arrayBuffer(), mimeType: file.type };
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height), Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)));
+  const scale = Math.min(
+    1,
+    MAX_EDGE / Math.max(bitmap.width, bitmap.height),
+    Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)),
+  );
   if (scale === 1 && file.size <= MAX_FILE_BYTES) {
     bitmap.close();
     return { data: await file.arrayBuffer(), mimeType: file.type };
@@ -61,7 +65,7 @@ async function fitImage(file: File): Promise<{ data: ArrayBuffer; mimeType: stri
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const mimeType = file.type === "image/png" ? "image/png" : "image/jpeg";
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mimeType, 0.9));
@@ -92,7 +96,12 @@ export function attachmentsConfig(onError: (message: string) => void): Attachmen
 
 // -- the agent's notes --------------------------------------------------------
 
-type Part = { type: string; text?: string; source?: { type: string; value?: string; mimeType?: string }; metadata?: unknown };
+type Part = {
+  type: string;
+  text?: string;
+  source?: { type: string; value?: string; mimeType?: string };
+  metadata?: unknown;
+};
 
 /** Mirrors `_note()` in agent/middleware/attachments.py. */
 const NOTE = /^<attachment name="([^"]*)" type="([^"]*)" size="([^"]*)" path="([^"]*)">\n([\s\S]*)\n<\/attachment>$/;
@@ -113,7 +122,13 @@ export function parseNote(text: string): AttachmentNote | null {
   if (!m) return null;
   const body = m[5].replaceAll("<\\/attachment>", "</attachment>");
   const at = body.indexOf(FULL);
-  return { name: m[1], type: m[2], size: m[3], path: m[4], ...(at >= 0 ? { content: body.slice(at + FULL.length) } : {}) };
+  return {
+    name: m[1],
+    type: m[2],
+    size: m[3],
+    path: m[4],
+    ...(at >= 0 ? { content: body.slice(at + FULL.length) } : {}),
+  };
 }
 
 /** Every note in a user message's content. */
@@ -145,7 +160,13 @@ export function withAttachmentChips<M extends Message>(messages: M[]): M[] {
       const note = p.type === "text" && p.text ? parseNote(p.text) : null;
       if (!note) return [p];
       if (note.type.startsWith("image/") && hasImage) return [];
-      return [{ type: "document", source: { type: "url", value: SANDBOX_FILE_URL, mimeType: note.type }, metadata: { filename: note.name } }];
+      return [
+        {
+          type: "document",
+          source: { type: "url", value: SANDBOX_FILE_URL, mimeType: note.type },
+          metadata: { filename: note.name },
+        },
+      ];
     });
     return { ...m, content: shown } as M;
   });
@@ -182,6 +203,14 @@ export function toLangChainContent(content: string | Part[]): string | Record<st
     const mime = src.mimeType ?? "application/octet-stream";
     if (p.type === "image") return [{ type: "image_url", image_url: { url: `data:${mime};base64,${src.value}` } }];
     const filename = (p.metadata as { filename?: string } | undefined)?.filename;
-    return [{ type: "file", source_type: "base64", data: src.value, mime_type: mime, ...(filename ? { metadata: { filename } } : {}) }];
+    return [
+      {
+        type: "file",
+        source_type: "base64",
+        data: src.value,
+        mime_type: mime,
+        ...(filename ? { metadata: { filename } } : {}),
+      },
+    ];
   });
 }

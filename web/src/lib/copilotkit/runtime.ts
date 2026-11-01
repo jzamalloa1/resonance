@@ -7,6 +7,7 @@
  * `@copilotkit/markdown-renderer`, docs/STACK-NOTES.md), so moving to 2.0 is
  * this file, react.ts and the provider rename.
  */
+export type { AgentRunnerConnectRequest, AgentRunnerRunRequest } from "@copilotkit/runtime/v2";
 export {
   CopilotKitIntelligence,
   CopilotRuntime,

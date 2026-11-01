@@ -1,19 +1,33 @@
 import "server-only";
 
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "./auth";
+
 /**
- * Who is asking. The only source of the user id the route stamps on agent
+ * Who is asking: the Better Auth session, read from the request's cookies.
+ * The only source of the user id the CopilotKit route stamps on agent
  * requests — never a header or body the browser controls.
- *
- * Phase 0 (scaffold): one fixed local developer, so the end-to-end path can be
- * proved before accounts exist. Phase 1 replaces this with the Better Auth
- * session (email/password + passkeys) and keeps the signature.
  */
 export interface SessionUser {
   id: string;
   name: string;
+  email: string;
 }
 
-export async function currentUser(): Promise<SessionUser | null> {
-  if (process.env.NODE_ENV === "production") return null;
-  return { id: "local-dev", name: "Local developer" };
+/** For route handlers: the user behind this request, or null. */
+export async function currentUser(requestHeaders: Headers): Promise<SessionUser | null> {
+  const session = await auth.api.getSession({ headers: requestHeaders });
+  if (!session) return null;
+  return { id: session.user.id, name: session.user.name, email: session.user.email };
+}
+
+/**
+ * For server components: the signed-in user, or a redirect to sign in. Reads
+ * the request, so it must render behind a <Suspense> boundary.
+ */
+export async function requireUser(): Promise<SessionUser> {
+  const user = await currentUser(await headers());
+  if (!user) redirect("/login");
+  return user;
 }

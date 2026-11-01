@@ -5,8 +5,12 @@
  */
 export {
   CopilotChat,
+  CopilotChatReasoningMessage,
   CopilotKit,
-  useAgent,
+  messageRow,
   UseAgentUpdate,
+  useAgent,
+  useConfigureSuggestions,
+  useCopilotKit,
   useRenderTool,
 } from "@copilotkit/react-core/v2";

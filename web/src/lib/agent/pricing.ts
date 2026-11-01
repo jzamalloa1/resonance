@@ -29,19 +29,79 @@ export interface ModelInfo {
 }
 
 export const MODELS: Record<string, ModelInfo> = {
-  "claude-opus-5-5": { label: "Claude Opus 5.5", input: 4, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20, contextWindow: 1_000_000 },
-  "claude-sonnet-5-5": { label: "Claude Sonnet 5.5", input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.1, output: 10, contextWindow: 1_000_000 },
+  "claude-opus-5-5": {
+    label: "Claude Opus 5.5",
+    input: 4,
+    cacheWrite5m: 5,
+    cacheWrite1h: 8,
+    cacheRead: 0.2,
+    output: 20,
+    contextWindow: 1_000_000,
+  },
+  "claude-sonnet-5-5": {
+    label: "Claude Sonnet 5.5",
+    input: 2,
+    cacheWrite5m: 2.5,
+    cacheWrite1h: 4,
+    cacheRead: 0.1,
+    output: 10,
+    contextWindow: 1_000_000,
+  },
   "claude-haiku-5-5": {
-    label: "Claude Haiku 5.5", input: 0.1, cacheWrite5m: 0.125, cacheWrite1h: 0.2, cacheRead: 0.01, output: 0.5, contextWindow: 1_000_000,
+    label: "Claude Haiku 5.5",
+    input: 0.1,
+    cacheWrite5m: 0.125,
+    cacheWrite1h: 0.2,
+    cacheRead: 0.01,
+    output: 0.5,
+    contextWindow: 1_000_000,
     longPrompt: { above: 100_000, input: 0.5, cacheWrite5m: 0.625, cacheWrite1h: 1, cacheRead: 0.05, output: 2.5 },
   },
   // Previous generation — kept so older conversations' meters stay priced.
-  "claude-opus-5": { label: "Claude Opus 5", input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5, output: 25, contextWindow: 1_000_000 },
-  "claude-sonnet-5": { label: "Claude Sonnet 5", input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.2, output: 10, contextWindow: 1_000_000 },
-  "claude-haiku-4-5": { label: "Claude Haiku 4.5", input: 1, cacheWrite5m: 1.25, cacheWrite1h: 2, cacheRead: 0.1, output: 5, contextWindow: 200_000 },
+  "claude-opus-5": {
+    label: "Claude Opus 5",
+    input: 5,
+    cacheWrite5m: 6.25,
+    cacheWrite1h: 10,
+    cacheRead: 0.5,
+    output: 25,
+    contextWindow: 1_000_000,
+  },
+  "claude-sonnet-5": {
+    label: "Claude Sonnet 5",
+    input: 2,
+    cacheWrite5m: 2.5,
+    cacheWrite1h: 4,
+    cacheRead: 0.2,
+    output: 10,
+    contextWindow: 1_000_000,
+  },
+  "claude-haiku-4-5": {
+    label: "Claude Haiku 4.5",
+    input: 1,
+    cacheWrite5m: 1.25,
+    cacheWrite1h: 2,
+    cacheRead: 0.1,
+    output: 5,
+    contextWindow: 200_000,
+  },
   // OpenAI has one cache-write rate; it is used for both durations.
-  "gpt-5.6-terra": { label: "GPT-5.6 Terra", input: 2, cacheWrite5m: 2.5, cacheWrite1h: 2.5, cacheRead: 0.2, output: 12 },
-  "gpt-5.6-luna": { label: "GPT-5.6 Luna", input: 0.2, cacheWrite5m: 0.25, cacheWrite1h: 0.25, cacheRead: 0.02, output: 1.2 },
+  "gpt-5.6-terra": {
+    label: "GPT-5.6 Terra",
+    input: 2,
+    cacheWrite5m: 2.5,
+    cacheWrite1h: 2.5,
+    cacheRead: 0.2,
+    output: 12,
+  },
+  "gpt-5.6-luna": {
+    label: "GPT-5.6 Luna",
+    input: 0.2,
+    cacheWrite5m: 0.25,
+    cacheWrite1h: 0.25,
+    cacheRead: 0.02,
+    output: 1.2,
+  },
 };
 
 export function modelInfo(model: string): ModelInfo | undefined {
@@ -74,7 +134,16 @@ export interface UsageSummary {
   cost: number;
   /** Calls whose model has no price here — the total excludes them. */
   unpriced: number;
-  byModel: { model: string; label: string; role: string; calls: number; input: number; cached: number; output: number; cost: number }[];
+  byModel: {
+    model: string;
+    label: string;
+    role: string;
+    calls: number;
+    input: number;
+    cached: number;
+    output: number;
+    cost: number;
+  }[];
   /** Input tokens of each lead call, in order — the lead's context over time. */
   leadContext: number[];
   /** The lead's current context: its last call's input plus what it wrote. */

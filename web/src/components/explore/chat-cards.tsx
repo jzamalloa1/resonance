@@ -1,0 +1,154 @@
+"use client";
+
+import type { ReasoningMessage } from "@ag-ui/core";
+import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { CopilotChatReasoningMessage } from "@/lib/copilotkit/react";
+import { agentColor, agentName } from "@/lib/run/agents";
+import { summarizeTool, toolLabel } from "@/lib/run/tools";
+import { useShell } from "@/lib/shell";
+import { cn } from "@/lib/utils";
+
+type Status = "inProgress" | "executing" | "complete" | string;
+
+/**
+ * Every tool call in the transcript, as one compact line (the wildcard
+ * renderer replaces CopilotKit's default). Mission Control is the detailed
+ * view; here a call is a marker of work, expandable when there's a result.
+ */
+export function ToolCard({
+  name = "tool",
+  args,
+  status,
+  result,
+}: {
+  name?: string;
+  args?: unknown;
+  status?: Status;
+  result?: unknown;
+}) {
+  const [open, setOpen] = useState(false);
+  if (name === "task") return <DelegationCard args={args} status={status} />;
+  const done = status === "complete";
+  const label = summarizeTool(name, (args ?? {}) as Record<string, unknown>);
+  const text = typeof result === "string" ? result : result != null ? JSON.stringify(result, null, 2) : "";
+  const canExpand = done && text.trim().length > 0;
+  return (
+    <div className="my-1">
+      <button
+        type="button"
+        onClick={() => canExpand && setOpen((v) => !v)}
+        disabled={!canExpand}
+        aria-expanded={canExpand ? open : undefined}
+        className="flex w-full items-center gap-2 rounded-lg border border-line bg-hover px-2.5 py-1.5 text-left text-[12px] transition-colors hover:border-line-strong disabled:cursor-default"
+      >
+        <StatusGlyph done={done} />
+        <span className="shrink-0 font-medium text-ink">{toolLabel(name)}</span>
+        {label ? <span className="truncate font-mono text-[11.5px] text-subtle">{label}</span> : null}
+        {canExpand ? (
+          <ChevronRight
+            className={cn("ml-auto size-3.5 shrink-0 text-subtle transition-transform", open && "rotate-90")}
+          />
+        ) : null}
+      </button>
+      {open ? (
+        <pre className="mt-1 max-h-56 overflow-auto rounded-lg border border-line bg-panel-solid p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted">
+          {text}
+        </pre>
+      ) : null}
+    </div>
+  );
+}
+
+/** A delegation to a subagent: its type and task, and a way into its lane. */
+function DelegationCard({ args, status }: { args?: unknown; status?: Status }) {
+  const shell = useShell();
+  const a = (args ?? {}) as { description?: string; subagent_type?: string };
+  const done = status === "complete";
+  return (
+    <button
+      type="button"
+      onClick={() => shell.setMissionOpen(true)}
+      className="my-1.5 flex w-full items-start gap-2.5 rounded-xl border border-accent/25 bg-accent-soft px-3 py-2.5 text-left transition-colors hover:border-accent/50"
+    >
+      <span
+        className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-white"
+        style={{ background: a.subagent_type ? agentColor(a.subagent_type) : "var(--rs-aurora)" }}
+      >
+        <GitBranch className="size-3.5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
+          {a.subagent_type ? agentName(a.subagent_type) : "Subagent"}
+          <span className={cn("text-[11px] font-normal", done ? "text-good" : "text-accent-strong")}>
+            {done ? "done" : "working…"}
+          </span>
+        </span>
+        {a.description ? (
+          <span className="mt-0.5 line-clamp-2 block text-[12px] text-muted">{a.description}</span>
+        ) : null}
+      </span>
+      <ChevronRight className="mt-1 size-3.5 shrink-0 text-subtle" />
+    </button>
+  );
+}
+
+function StatusGlyph({ done }: { done: boolean }) {
+  return done ? (
+    <span className="grid size-4 shrink-0 place-items-center rounded-full bg-good-soft text-good">
+      <Check className="size-2.5" strokeWidth={3} />
+    </span>
+  ) : (
+    <Loader2 className="size-4 shrink-0 animate-spin text-accent-2" />
+  );
+}
+
+/** The lead's thinking summary: open while it streams, folded once the answer starts. */
+function ReasoningCardView({
+  message,
+  isRunning,
+  isLatest,
+}: {
+  message: ReasoningMessage;
+  isRunning?: boolean;
+  isLatest?: boolean;
+}) {
+  const streaming = Boolean(isRunning && isLatest);
+  const [open, setOpen] = useState<boolean | null>(null);
+  const expanded = open ?? streaming;
+  const text = typeof message.content === "string" ? message.content : "";
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  return (
+    <div className="my-1.5">
+      <button
+        type="button"
+        onClick={() => setOpen(!expanded)}
+        aria-expanded={expanded}
+        className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-[12px] text-muted transition-colors hover:bg-hover"
+      >
+        <span className="grid size-5 place-items-center rounded-md bg-accent-soft text-accent-strong">
+          <Brain className="size-3" />
+        </span>
+        {streaming ? (
+          <span className="shimmer font-medium">Thinking…</span>
+        ) : (
+          <span className="font-medium text-ink">Reasoning</span>
+        )}
+        {!streaming && words ? <span className="text-subtle">· {words} words</span> : null}
+        <ChevronRight className={cn("size-3 text-subtle transition-transform", expanded && "rotate-90")} />
+      </button>
+      {expanded && text ? (
+        <div className="mt-1 ml-[13px] max-h-72 overflow-auto border-l-2 border-accent/30 pl-3 text-[12px] leading-relaxed whitespace-pre-wrap text-muted italic">
+          {text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Typed as CopilotKit's slot, sub-parts included, to fit `messageView.reasoningMessage`. */
+export const ReasoningCard = Object.assign(ReasoningCardView, {
+  Header: CopilotChatReasoningMessage.Header,
+  Content: CopilotChatReasoningMessage.Content,
+  Toggle: CopilotChatReasoningMessage.Toggle,
+});

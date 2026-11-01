@@ -42,7 +42,7 @@
  */
 
 import { EventType, type RunAgentInput } from "@ag-ui/client";
-import { contentToText, type ContentPart } from "@ag-ui/core";
+import { type ContentPart, contentToText } from "@ag-ui/core";
 
 interface SubagentCall {
   toolCallId: string;
@@ -131,10 +131,12 @@ export class SubagentTracker {
       }
       for (const r of pendingReasoning) r.before = m.id;
       pendingReasoning = [];
-      const isSub =
-        isSubagentMessage(m) || (m.role === "tool" && subagentCallIds.has(m.toolCallId as string));
+      const isSub = isSubagentMessage(m) || (m.role === "tool" && subagentCallIds.has(m.toolCallId as string));
       if (isSub) {
-        if (!block || block.anchor !== anchor) this.carried.push((block = { anchor, messages: [] }));
+        if (!block || block.anchor !== anchor) {
+          block = { anchor, messages: [] };
+          this.carried.push(block);
+        }
         block.messages.push(m);
         continue;
       }
@@ -142,7 +144,8 @@ export class SubagentTracker {
       block = undefined;
       // A `task` still without a result is in flight: its subagent may resume
       // in this run and has to be matched again.
-      for (const c of (m.toolCalls as { id: string; function?: { name?: string; arguments?: string } }[] | undefined) ?? []) {
+      for (const c of (m.toolCalls as { id: string; function?: { name?: string; arguments?: string } }[] | undefined) ??
+        []) {
         if (c.function?.name === "task" && !answered.has(c.id)) {
           this.tasks.set(c.id, { toolCallId: c.id, messageId: m.id, args: c.function.arguments ?? "" });
         }
@@ -355,15 +358,11 @@ export function withoutSubagentMessages(input: RunAgentInput): RunAgentInput {
   type Tagged = AnyMessage & { toolCallId?: string; toolCalls?: { id: string }[] };
   const messages = input.messages as unknown as Tagged[];
   const isSubagent = isSubagentMessage;
-  const subagentCallIds = new Set(
-    messages.filter(isSubagent).flatMap((m) => (m.toolCalls ?? []).map((c) => c.id)),
-  );
+  const subagentCallIds = new Set(messages.filter(isSubagent).flatMap((m) => (m.toolCalls ?? []).map((c) => c.id)));
   const kept = messages.filter(
     (m) => !isSubagent(m) && !(m.role === "tool" && m.toolCallId && subagentCallIds.has(m.toolCallId)),
   );
-  return kept.length === messages.length
-    ? input
-    : { ...input, messages: kept as unknown as RunAgentInput["messages"] };
+  return kept.length === messages.length ? input : { ...input, messages: kept as unknown as RunAgentInput["messages"] };
 }
 
 /**
