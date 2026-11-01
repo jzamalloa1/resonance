@@ -1,9 +1,9 @@
-import { type RunAgentInput } from "@ag-ui/client";
+import type { RunAgentInput } from "@ag-ui/client";
 import { LangGraphAgent } from "@ag-ui/langgraph";
 import { Observable } from "rxjs";
 import { toLangChainContent } from "./attachments";
-import { addressResume, resumeMap, type PendingInterrupt } from "./interrupt-resume";
-import { CONTEXT_KEY, runContextFromHeaders, USER_HEADER, headerValue } from "./run-context";
+import { addressResume, type PendingInterrupt, resumeMap } from "./interrupt-resume";
+import { CONTEXT_KEY, headerValue, runContextFromHeaders, USER_HEADER } from "./run-context";
 import { SubagentTracker, withoutReasoningMessages, withoutSubagentMessages } from "./subagent-tracker";
 import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
 
@@ -99,7 +99,12 @@ export class ResonanceAgent extends LangGraphAgent {
     const lcContent = toLangChainContent(content) as string;
     try {
       return await this.prepareRegenerateStream(
-        { ...input, forwardedProps, threadId: thread.thread_id, messageCheckpoint: { id: messageId, type: "human", content: lcContent } },
+        {
+          ...input,
+          forwardedProps,
+          threadId: thread.thread_id,
+          messageCheckpoint: { id: messageId, type: "human", content: lcContent },
+        },
         streamMode,
       );
     } catch (err) {
@@ -136,8 +141,12 @@ export class ResonanceAgent extends LangGraphAgent {
  * builds per-request copies with `Object.create(prototype)`, so it is patched
  * on the prototype.
  */
-type Shaped = { config?: Record<string, unknown> & { configurable?: Record<string, unknown> }; context?: Record<string, unknown> };
-const baseShape = (LangGraphAgent.prototype as unknown as { shapePayloadConfig: (c: unknown) => Shaped }).shapePayloadConfig;
+type Shaped = {
+  config?: Record<string, unknown> & { configurable?: Record<string, unknown> };
+  context?: Record<string, unknown>;
+};
+const baseShape = (LangGraphAgent.prototype as unknown as { shapePayloadConfig: (c: unknown) => Shaped })
+  .shapePayloadConfig;
 
 function shapeAsContext(this: ResonanceAgent, config: unknown): Shaped {
   const shaped = baseShape.call(this, config);
@@ -176,7 +185,8 @@ function nameAnonymousToolMessages(event: any) {
 type Rewind = { messageId: string; content: Parameters<typeof toLangChainContent>[0] };
 
 function rewindRequest(forwardedProps: unknown): Rewind | undefined {
-  const r = (forwardedProps as { resonanceRewind?: { messageId?: unknown; content?: unknown } } | undefined)?.resonanceRewind;
+  const r = (forwardedProps as { resonanceRewind?: { messageId?: unknown; content?: unknown } } | undefined)
+    ?.resonanceRewind;
   return r && typeof r.messageId === "string" && (typeof r.content === "string" || Array.isArray(r.content))
     ? { messageId: r.messageId, content: r.content as Rewind["content"] }
     : undefined;

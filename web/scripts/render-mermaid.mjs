@@ -6,10 +6,11 @@
  *
  *   node scripts/render-mermaid.mjs ../README.md
  */
-import { chromium } from "playwright-core";
+
 import fs from "node:fs";
-import path from "node:path";
 import { createRequire } from "node:module";
+import path from "node:path";
+import { chromium } from "playwright-core";
 
 const file = process.argv[2] ?? "../README.md";
 const OUT = process.env.OUT_DIR ?? path.resolve("scripts/.out/mermaid");
@@ -30,19 +31,28 @@ await page.evaluate(() => window.mermaid.initialize({ startOnLoad: false, securi
 
 let failed = 0;
 for (const [i, block] of blocks.entries()) {
-  const result = await page.evaluate(async ({ code, i }) => {
-    try {
-      await window.mermaid.parse(code);
-      const { svg } = await window.mermaid.render(`d${i}`, code);
-      document.getElementById("out").innerHTML = `<div style="padding:16px;display:inline-block">${svg}</div>`;
-      const literalNewlines = [...document.querySelectorAll("#out .nodeLabel, #out .edgeLabel")].filter((n) =>
-        n.textContent.includes("\\n"),
-      ).length;
-      return { ok: true, literalNewlines };
-    } catch (e) {
-      return { ok: false, error: String(e?.message ?? e).split("\n").slice(0, 3).join(" ") };
-    }
-  }, { code: block.code, i });
+  const result = await page.evaluate(
+    async ({ code, i }) => {
+      try {
+        await window.mermaid.parse(code);
+        const { svg } = await window.mermaid.render(`d${i}`, code);
+        document.getElementById("out").innerHTML = `<div style="padding:16px;display:inline-block">${svg}</div>`;
+        const literalNewlines = [...document.querySelectorAll("#out .nodeLabel, #out .edgeLabel")].filter((n) =>
+          n.textContent.includes("\\n"),
+        ).length;
+        return { ok: true, literalNewlines };
+      } catch (e) {
+        return {
+          ok: false,
+          error: String(e?.message ?? e)
+            .split("\n")
+            .slice(0, 3)
+            .join(" "),
+        };
+      }
+    },
+    { code: block.code, i },
+  );
 
   const name = `diagram-${i + 1}-line-${block.line}.png`;
   if (result.ok) {
@@ -56,5 +66,8 @@ for (const [i, block] of blocks.entries()) {
   }
 }
 await browser.close();
-console.log(failed ? `\n${failed} of ${blocks.length} need attention` : `\nALL ${blocks.length} RENDER`, `— PNGs in ${OUT}`);
+console.log(
+  failed ? `\n${failed} of ${blocks.length} need attention` : `\nALL ${blocks.length} RENDER`,
+  `— PNGs in ${OUT}`,
+);
 process.exit(failed ? 1 : 0);

@@ -22,7 +22,7 @@ const check = (ok: boolean, msg: string) => {
 };
 const info = (msg: string) => console.log(`INFO — ${msg}`);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// biome-ignore lint/suspicious/noExplicitAny: drives the adapter's private fields
 function harness(agent: any): Emitted[] {
   const out: Emitted[] = [];
   agent.activeRun = { id: "run-1", threadId: "t-1", hasFunctionStreaming: false, modelMadeToolCall: false, usage: [] };
@@ -68,41 +68,62 @@ function replay(make: () => LangGraphAgent, events: object[]) {
 const stock = () => new LangGraphAgent({ deploymentUrl: "http://127.0.0.1:1", graphId: "resonance" });
 const ours = () => new ResonanceAgent({ deploymentUrl: "http://127.0.0.1:1", graphId: "resonance" });
 
-const startOf = (out: Emitted[], id: string) => out.find((e) => e.type === EventType.TOOL_CALL_START && e.toolCallId === id);
+const startOf = (out: Emitted[], id: string) =>
+  out.find((e) => e.type === EventType.TOOL_CALL_START && e.toolCallId === id);
 
 // (a)
-for (const [label, make] of [["stock adapter", stock], ["ResonanceAgent", ours]] as const) {
+for (const [label, make] of [
+  ["stock adapter", stock],
+  ["ResonanceAgent", ours],
+] as const) {
   const out = replay(make, textThenTool);
   const start = startOf(out, "call-1");
   const args = out.find((e) => e.type === EventType.TOOL_CALL_ARGS && e.toolCallId === "call-1");
   const textEnds = out.filter((e) => e.type === EventType.TEXT_MESSAGE_END).length;
   if (label === "stock adapter") {
-    info(`(a) stock adapter ${start?.toolCallName === "write_todos" ? "now keeps" : "still drops"} a tool call that follows text`);
+    info(
+      `(a) stock adapter ${start?.toolCallName === "write_todos" ? "now keeps" : "still drops"} a tool call that follows text`,
+    );
   } else {
-    check(start?.toolCallName === "write_todos", `(a) ${label}: tool call after text is emitted (TOOL_CALL_START write_todos)`);
+    check(
+      start?.toolCallName === "write_todos",
+      `(a) ${label}: tool call after text is emitted (TOOL_CALL_START write_todos)`,
+    );
     check(!!args, `(a) ${label}: its arguments stream`);
     check(textEnds === 1, `(a) ${label}: the text message closes exactly once (got ${textEnds})`);
   }
 }
 
 // (b)
-for (const [label, make] of [["stock adapter", stock], ["ResonanceAgent", ours]] as const) {
+for (const [label, make] of [
+  ["stock adapter", stock],
+  ["ResonanceAgent", ours],
+] as const) {
   const out = replay(make, namelessToolEnd);
   const start = startOf(out, "call-9");
   if (label === "stock adapter") {
     info(`(b) stock adapter names a Command tool's late start ${JSON.stringify(start?.toolCallName ?? null)}`);
   } else {
-    check(start?.toolCallName === "task", `(b) ${label}: late TOOL_CALL_START is named "task" (got ${JSON.stringify(start?.toolCallName)})`);
+    check(
+      start?.toolCallName === "task",
+      `(b) ${label}: late TOOL_CALL_START is named "task" (got ${JSON.stringify(start?.toolCallName)})`,
+    );
   }
 }
 
 // AG-UI 1.0 rejects a malformed required field outright, ending the run on
 // screen — so everything our subclass emits must pass the protocol schema.
-for (const [name, events] of [["text then tool", textThenTool], ["nameless tool end", namelessToolEnd]] as const) {
+for (const [name, events] of [
+  ["text then tool", textThenTool],
+  ["nameless tool end", namelessToolEnd],
+] as const) {
   const bad = replay(ours, events as object[])
     .map((e) => ({ e, r: EventSchemas.safeParse(e) }))
     .filter(({ r }) => !r.success);
-  check(bad.length === 0, `AG-UI 1.0 schema accepts every event from "${name}"${bad.length ? `: ${bad.map(({ e }) => e.type).join(", ")}` : ""}`);
+  check(
+    bad.length === 0,
+    `AG-UI 1.0 schema accepts every event from "${name}"${bad.length ? `: ${bad.map(({ e }) => e.type).join(", ")}` : ""}`,
+  );
 }
 
 // Standard interrupt path: one answer per open interrupt, as LangGraph's resume
@@ -122,10 +143,18 @@ for (const [name, events] of [["text then tool", textThenTool], ["nameless tool 
   ) as Record<string, { decisions: { type: string }[] }>;
   check(Object.keys(map).join() === "int-a,int-b", "resume map is keyed by interrupt id");
   check(map["int-b"].decisions[0].type === "approve", "a resolved answer passes through");
-  check(map["int-a"].decisions.length === 2 && map["int-a"].decisions.every((d) => d.type === "reject"), "a cancelled one rejects every action in its request");
+  check(
+    map["int-a"].decisions.length === 2 && map["int-a"].decisions.every((d) => d.type === "reject"),
+    "a cancelled one rejects every action in its request",
+  );
   const agent = ours() as unknown as { buildCommandResumeFromAgui: (e: unknown, c: unknown) => unknown };
-  const built = agent.buildCommandResumeFromAgui([{ interruptId: "int-b", status: "resolved", payload: { ok: 1 } }], { openInterrupts: open });
-  check(JSON.stringify(built) === JSON.stringify({ "int-b": { ok: 1 } }), "ResonanceAgent builds the resume map, not __agui_resume_map__");
+  const built = agent.buildCommandResumeFromAgui([{ interruptId: "int-b", status: "resolved", payload: { ok: 1 } }], {
+    openInterrupts: open,
+  });
+  check(
+    JSON.stringify(built) === JSON.stringify({ "int-b": { ok: 1 } }),
+    "ResonanceAgent builds the resume map, not __agui_resume_map__",
+  );
 }
 
 // Run Theater progress: a LangGraph custom event (adispatch_custom_event in a
@@ -133,7 +162,12 @@ for (const [name, events] of [["text then tool", textThenTool], ["nameless tool 
 {
   const progress = { lane: "call-7", step: "Part D", pct: 58, detail: "page 7/12" };
   const out = replay(ours, [
-    { event: "on_custom_event", name: "resonance.progress", metadata: { langgraph_checkpoint_ns: "tools:abc|tools:def" }, data: progress },
+    {
+      event: "on_custom_event",
+      name: "resonance.progress",
+      metadata: { langgraph_checkpoint_ns: "tools:abc|tools:def" },
+      data: progress,
+    },
   ]) as (Emitted & { name?: string; value?: unknown })[];
   const custom = out.find((e) => e.type === "CUSTOM");
   check(custom?.name === "resonance.progress", "a custom event is forwarded as CUSTOM with its name");
@@ -149,14 +183,31 @@ for (const [name, events] of [["text then tool", textThenTool], ["nameless tool 
     shapePayloadConfig: (c: unknown) => { config?: Record<string, unknown>; context?: Record<string, unknown> };
   };
   agent.activeRun = { schemaKeys: { context: [] } };
-  agent.headers = { "x-resonance-user": "u-42", "x-resonance-depth": "quick", "x-llm-provider": "openai", authorization: "secret" };
-  const shaped = agent.shapePayloadConfig({ recursion_limit: 50, configurable: { resonance: { user_id: "spoofed" }, other: 1 } });
+  agent.headers = {
+    "x-resonance-user": "u-42",
+    "x-resonance-depth": "quick",
+    "x-llm-provider": "openai",
+    authorization: "secret",
+  };
+  const shaped = agent.shapePayloadConfig({
+    recursion_limit: 50,
+    configurable: { resonance: { user_id: "spoofed" }, other: 1 },
+  });
   const block = shaped.context?.resonance as Record<string, unknown> | undefined;
-  check(!("configurable" in (shaped.config ?? {})), "no configurable is sent (langgraph-api refuses it beside context)");
+  check(
+    !("configurable" in (shaped.config ?? {})),
+    "no configurable is sent (langgraph-api refuses it beside context)",
+  );
   check(shaped.config?.recursion_limit === 50, "non-configurable config keys pass through");
-  check(block?.user_id === "u-42" && block?.depth === "quick" && block?.provider === "openai", "the run block comes from the stamped headers");
+  check(
+    block?.user_id === "u-42" && block?.depth === "quick" && block?.provider === "openai",
+    "the run block comes from the stamped headers",
+  );
   const forwarded = shaped.context?.copilotkit_forwarded_headers as Record<string, string>;
-  check(forwarded["x-resonance-user"] === "u-42" && !("authorization" in forwarded), "only x- headers are forwarded, as context");
+  check(
+    forwarded["x-resonance-user"] === "u-42" && !("authorization" in forwarded),
+    "only x- headers are forwarded, as context",
+  );
 }
 
 // Regenerate / edit: the browser's rewind request forks from the user
@@ -176,11 +227,25 @@ async function rewindChecks() {
   };
   agent.activeRun = { id: "r", threadId: "t", hasFunctionStreaming: false, modelMadeToolCall: false, usage: [] };
   await agent.prepareStream(
-    { threadId: "t-1", runId: "r", messages: [], tools: [], context: [], state: {}, forwardedProps: { resonanceRewind: { messageId: "u-1", content: "edited" }, keep: 1 } },
+    {
+      threadId: "t-1",
+      runId: "r",
+      messages: [],
+      tools: [],
+      context: [],
+      state: {},
+      forwardedProps: { resonanceRewind: { messageId: "u-1", content: "edited" }, keep: 1 },
+    },
     ["events"],
   );
-  check(JSON.stringify(captured?.messageCheckpoint) === JSON.stringify({ id: "u-1", type: "human", content: "edited" }), "rewind forks from the user message, with its new text");
-  check(captured?.forwardedProps?.resonanceRewind === undefined && captured?.forwardedProps?.keep === 1, "the rewind marker is stripped before the run request");
+  check(
+    JSON.stringify(captured?.messageCheckpoint) === JSON.stringify({ id: "u-1", type: "human", content: "edited" }),
+    "rewind forks from the user message, with its new text",
+  );
+  check(
+    captured?.forwardedProps?.resonanceRewind === undefined && captured?.forwardedProps?.keep === 1,
+    "the rewind marker is stripped before the run request",
+  );
 }
 
 void rewindChecks().then(() => {

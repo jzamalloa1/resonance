@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CopilotKit } from "@/lib/copilotkit/react";
 import { DEPTH_HEADER, type Depth } from "@/lib/agent/run-context";
+import { CopilotKit } from "@/lib/copilotkit/react";
 
 /**
  * CopilotKit, pointed at our runtime route. Headers are a function, evaluated

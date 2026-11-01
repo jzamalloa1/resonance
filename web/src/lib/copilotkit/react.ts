@@ -6,7 +6,7 @@
 export {
   CopilotChat,
   CopilotKit,
-  useAgent,
   UseAgentUpdate,
+  useAgent,
   useRenderTool,
 } from "@copilotkit/react-core/v2";
