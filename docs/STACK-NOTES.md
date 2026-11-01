@@ -59,6 +59,14 @@ within each section.
   per-sandbox `proxy_config={"access_control": {"allow_list": [...]}}` does not
   open them. Anything that needs the web runs in the agent process and uploads
   files into the sandbox (`runtime.backend.aupload_files`).
+- **2026-11-01 — Per-sandbox access control can't widen egress.** Re-tested on a
+  sandbox created in the LangSmith UI with an allow list of our 20 data hosts,
+  and on an SDK sandbox in deny-list mode (`deny_list: ["example.org"]`). In
+  both, every data host stays blocked and `github.com` (never listed) opens; a
+  blocked plain-HTTP request returns `403 Access denied by access control
+  policy` from the proxy (HTTPS fails in the TLS handshake). A policy above the
+  sandbox — workspace or plan — allows package registries and GitHub only.
+  Widening it is a LangChain/workspace-admin change.
 - **2026-10-31 — MDA 0.10's browser fails under `mda dev`:** every browser tool
   raises `BlockingError: Blocking call to os.getcwd` (langgraph dev's
   blockbuster). `browser.py` calls `_managed_deployment_name()`, which under
