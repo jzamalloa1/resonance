@@ -1,0 +1,35 @@
+[project]
+name = "resonance"
+version = "0.0.0"
+description = "Resonance — where else to focus patient outreach. Workspace root (dev tooling only)."
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15",
+    "pytest>=9.1",
+    "pytest-asyncio>=1.3",
+    "honcho>=2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["agent"]
+
+[tool.uv.sources]
+resonance-agent = { workspace = true }
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["agent/tests"]

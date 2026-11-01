@@ -1,0 +1,81 @@
+# Resonance
+
+**Where else should we focus patient outreach?** Resonance is an agent and an
+app for a pharma brand team. It takes in the team's current data and field
+insights, finds where the brand resonates with patients and doctors and *why*,
+then finds high-need places and doctors where it doesn't yet — and turns that
+into an approved, costed outreach plan. Every step is visible while it runs:
+subagents, progress, the files the agent writes in its sandbox, its commands.
+
+Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
+first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
+brand data built from real public data (CMS, CDC, Census). Not medical advice.
+
+> Status: **Phase 1 — platform shell (v0.1.0).** Accounts with passkeys, the
+> Midnight Aurora design system, the Explore shell with chat and Mission
+> Control. See [the roadmap](#roadmap).
+
+## Quickstart
+
+Prerequisites: [uv](https://docs.astral.sh/uv/) ≥ 0.13, Node ≥ 22, Google Chrome
+(for headless checks and PDF export).
+
+```bash
+make install            # uv workspace (Python 3.14) + web dependencies
+cp .env.example .env    # then fill in the keys — see the file for each one
+make dev                # agent on :2024, web on http://localhost:3000
+```
+
+`agent/.env` and `web/.env.local` are symlinks to the root `.env`.
+
+Open **http://localhost:3000** (localhost, not 127.0.0.1: passkeys are bound
+to the host), create an account, and add a passkey when asked. The design
+system is at `/styleboard`.
+
+## How it fits together
+
+Start with the diagrams — each is kept current on every merge to `dev`:
+
+- [System overview](docs/architecture/system-overview.md) — processes, ports, stores
+- [Agent workflow](docs/architecture/agent-workflow.md) — lead, middleware, tools, subagents, skills
+- [UI workflow](docs/architecture/ui-workflow.md) — pages, providers, hooks, data flow
+- [Query lifecycle](docs/architecture/query-lifecycle.md) — one question, end to end
+
+What changed in the stack versus the playbook this builds on:
+[docs/STACK-NOTES.md](docs/STACK-NOTES.md). The design system (tokens,
+validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
+
+```
+agent/   Managed Deep Agent: agent.py (factory), instructions.md, agent_core/, middleware/, tools/, skills/, sandbox/
+web/     Next.js 16 app + CopilotKit runtime route, accounts, SQLite (data/resonance.sqlite)
+docs/    architecture diagrams, stack notes, spikes
+```
+
+## Checks
+
+```bash
+make check     # zero model calls: ruff, pytest, mda build, tsc, Biome, adapter replay,
+               # route/ownership checks, Run Theater derivations, one @ag-ui/client
+make build     # production Next build
+make mermaid   # render and validate every diagram
+```
+
+## Workflow
+
+- `dev` is the development branch (and the GitHub default). Releases are merged
+  `dev` → `main` and tagged `vX.Y.Z`.
+- New work happens on `feat/<name>` cut from `dev`, merged back into `dev`.
+- Every feature merge updates the diagrams in `docs/architecture/`.
+
+## Roadmap
+
+0. Scaffold + spikes — done
+1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
+2. Data room + sandbox workspace explorer and live console
+3. Map stage (layers, weights, inspector) → v0.2.0
+4. Generative UI, charts, dashboards
+5. Memories, feedback, compliance
+6. Modeling: drivers, look-alikes, focus board, outreach plan → v0.3.0
+7. Reports (PDF, PPTX, XLSX)
+8. Newest-feature showcase: background region scans, browser formulary checks, lineage, replay
+9. Polish → v1.0.0

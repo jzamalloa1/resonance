@@ -34,3 +34,9 @@ playwright-report/
 # OS / editor
 .DS_Store
 .idea/
+
+# Python build metadata
+*.egg-info/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

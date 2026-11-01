@@ -1,0 +1,92 @@
+/**
+ * Zero-cost checks for the CopilotKit route's guard rails, on a throwaway
+ * database: the path classifier matches the runtime's router, and thread
+ * claims give a thread to its first user and refuse everyone else.
+ *
+ *   npm run verify:routes
+ *
+ * Runs with the react-server condition so `server-only` imports resolve.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
+process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
+
+const failures: string[] = [];
+const check = (ok: boolean, msg: string) => {
+  console.log(`${ok ? "PASS" : "FAIL"} — ${msg}`);
+  if (!ok) failures.push(msg);
+};
+
+async function main() {
+  const { classifyRuntimePath } = await import("../src/lib/server/runtime-routes");
+  const base = "/api/copilotkit";
+  const cases: [string, string, string?][] = [
+    [`${base}/info`, "info"],
+    [`${base}/agent/resonance/run`, "run"],
+    [`${base}/agent/resonance/connect`, "connect"],
+    [`${base}/agent/resonance/suggest`, "suggest"],
+    [`${base}/agent/resonance/stop/t-1`, "stop", "t-1"],
+    [`${base}/threads`, "threads"],
+    [`${base}/threads/t-2`, "threads", "t-2"],
+    [`${base}/threads/t-3/messages`, "threads", "t-3"],
+    [`${base}/threads/clear`, "threads"],
+    [`${base}/threads/subscribe`, "threads"],
+    [`${base}/memories/m-1`, "memories"],
+    [`${base}/annotate`, "annotate"],
+    [`${base}/cpk-debug-events`, "debug"],
+    [`${base}/trajectory/x/connect`, "trajectory"],
+    // The runtime matches by last segments only, so prefixes don't hide a route.
+    [`${base}/anything/agent/resonance/stop/t-4`, "stop", "t-4"],
+    [`${base}/agent/resonance/stop/a%2Fb`, "stop", "a/b"],
+    [`${base}/whatever`, "unknown"],
+  ];
+  for (const [p, kind, threadId] of cases) {
+    const got = classifyRuntimePath(p) as { kind: string; threadId?: string };
+    check(
+      got.kind === kind && (threadId === undefined || got.threadId === threadId),
+      `${p} → ${kind}${threadId ? ` (${threadId})` : ""}`,
+    );
+  }
+
+  const { db } = await import("../src/lib/server/db");
+  const { user } = await import("../src/lib/server/db/schema");
+  const threads = await import("../src/lib/server/threads");
+  const now = new Date();
+  for (const id of ["u-a", "u-b"]) {
+    db()
+      .insert(user)
+      .values({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now })
+      .run();
+  }
+  const init = { title: "  Where   else should we focus?  ", provider: "anthropic", runner: "local" as const };
+  check(threads.claimThread("t-1", "u-a", init) === "claimed", "the first run claims a thread");
+  check(threads.claimThread("t-1", "u-a", init) === "owned", "its owner runs it again");
+  check(threads.claimThread("t-1", "u-b", init) === "denied", "another user is refused");
+  check(threads.ownerOf("t-1") === "u-a", "ownership doesn't move");
+  check(
+    threads.listThreads("u-a")[0]?.title === "Where else should we focus?",
+    "the title is the first message, tidied",
+  );
+  check(threads.listThreads("u-b").length === 0, "another user's list doesn't show it");
+  check(
+    !threads.renameThread("t-1", "u-b", "x") && !threads.deleteThread("t-1", "u-b"),
+    "nor can they rename or delete it",
+  );
+  threads.saveSnapshot("t-1", { messages: [{ id: "m1", role: "user", content: "hi" }], state: { todos: [] } });
+  check(threads.getSnapshot("t-1")?.messages.length === 1, "a snapshot round-trips");
+  check(threads.deleteThread("t-1", "u-a") && threads.ownerOf("t-1") === undefined, "the owner deletes it");
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    failures.push(String(error));
+  })
+  .finally(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");
+    process.exit(failures.length ? 1 : 0);
+  });

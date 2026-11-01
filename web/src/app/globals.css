@@ -1,0 +1,411 @@
+@import "tailwindcss";
+
+/*
+ * Midnight Aurora — Resonance's design tokens.
+ *
+ * Dark-first. The theme is the `data-theme` attribute on <html> ("dark" or
+ * "light"), set before first paint by the inline script in layout.tsx from
+ * the `theme` cookie (dark | light | system). The `.dark` class rides along
+ * for CopilotKit's own styles.
+ *
+ * Chart and map colors were run through the data-viz palette validator
+ * (docs/DESIGN.md): the categorical order passes the colorblind and
+ * normal-vision gates on both surfaces; ramps are single-hue OKLCH with
+ * monotonic lightness. Never cycle or reorder the series slots.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  /* Surfaces */
+  --rs-bg: #f4f5fa;
+  --rs-bg-elevated: #ffffff;
+  --rs-panel: rgb(255 255 255 / 0.74);
+  --rs-panel-strong: rgb(255 255 255 / 0.86);
+  --rs-panel-solid: #fcfcfe;
+  --rs-hover: rgb(15 18 34 / 0.05);
+  --rs-active: rgb(15 18 34 / 0.08);
+  --rs-border: rgb(15 18 34 / 0.09);
+  --rs-border-strong: rgb(15 18 34 / 0.16);
+  --rs-shadow: 0 1px 1px rgb(15 18 34 / 0.04), 0 8px 28px -6px rgb(15 18 34 / 0.14);
+  --rs-shadow-lg: 0 2px 4px rgb(15 18 34 / 0.05), 0 24px 64px -12px rgb(15 18 34 / 0.24);
+  --rs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  /* Ink */
+  --rs-text: #0d1020;
+  --rs-text-muted: #4a5068;
+  --rs-text-subtle: #6e748a;
+  --rs-text-on-accent: #ffffff;
+  /* Brand */
+  --rs-accent: #6d3fe0;
+  --rs-accent-strong: #5b2fc9;
+  --rs-accent-soft: rgb(109 63 224 / 0.1);
+  --rs-accent-2: #0a8ca3;
+  --rs-accent-2-soft: rgb(10 140 163 / 0.1);
+  --rs-ring: rgb(109 63 224 / 0.45);
+  --rs-aurora: linear-gradient(120deg, #7c4dff 0%, #5b6cff 40%, #12b3cf 100%);
+  --rs-aurora-glow-1: rgb(124 77 255 / 0.18);
+  --rs-aurora-glow-2: rgb(18 179 207 / 0.16);
+  --rs-aurora-glow-3: rgb(232 121 249 / 0.1);
+  /* Status (fixed hues; always with an icon + label) */
+  --rs-good: #0c8a3e;
+  --rs-good-soft: rgb(12 138 62 / 0.1);
+  --rs-warning: #a86400;
+  --rs-warning-soft: rgb(234 160 0 / 0.14);
+  --rs-danger: #c8323a;
+  --rs-danger-soft: rgb(200 50 58 / 0.1);
+  /* Charts: surface, ink, grid */
+  --rs-chart-surface: #fcfcfe;
+  --rs-grid: #e3e4ec;
+  --rs-axis: #c3c5d2;
+  /* Categorical series, fixed order (validated: CVD ≥ 9.1 adjacent, light) */
+  --rs-series-1: #6250d6;
+  --rs-series-2: #eb6834;
+  --rs-series-3: #1baf7a;
+  --rs-series-4: #eda100;
+  --rs-series-5: #e87ba4;
+  --rs-series-6: #008300;
+  --rs-series-7: #2a78d6;
+  --rs-series-8: #e34948;
+  /* Diverging midpoint */
+  --rs-neutral-mid: #e7e7ed;
+  /* Glass */
+  --rs-blur: blur(20px) saturate(140%);
+  --rs-blur-strong: blur(24px) saturate(150%);
+  --rs-blur-soft: blur(12px);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --rs-bg: #07080d;
+  --rs-bg-elevated: #0c0e16;
+  --rs-panel: rgb(255 255 255 / 0.045);
+  --rs-panel-strong: rgb(15 17 27 / 0.86);
+  --rs-panel-solid: #10121b;
+  --rs-hover: rgb(255 255 255 / 0.05);
+  --rs-active: rgb(255 255 255 / 0.09);
+  --rs-border: rgb(255 255 255 / 0.08);
+  --rs-border-strong: rgb(255 255 255 / 0.15);
+  --rs-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 12px 36px -8px rgb(0 0 0 / 0.6);
+  --rs-shadow-lg: 0 2px 6px rgb(0 0 0 / 0.35), 0 32px 80px -12px rgb(0 0 0 / 0.75);
+  --rs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --rs-text: #e8eaf2;
+  --rs-text-muted: #a3a9bd;
+  --rs-text-subtle: #737a91;
+  --rs-text-on-accent: #ffffff;
+  --rs-accent: #8b5cf6;
+  --rs-accent-strong: #a283ff;
+  --rs-accent-soft: rgb(139 92 246 / 0.16);
+  --rs-accent-2: #22d3ee;
+  --rs-accent-2-soft: rgb(34 211 238 / 0.13);
+  --rs-ring: rgb(139 92 246 / 0.6);
+  --rs-aurora: linear-gradient(120deg, #8b5cf6 0%, #6366f1 42%, #22d3ee 100%);
+  --rs-aurora-glow-1: rgb(139 92 246 / 0.3);
+  --rs-aurora-glow-2: rgb(34 211 238 / 0.18);
+  --rs-aurora-glow-3: rgb(232 121 249 / 0.12);
+  --rs-good: #34d399;
+  --rs-good-soft: rgb(52 211 153 / 0.13);
+  --rs-warning: #fbbf24;
+  --rs-warning-soft: rgb(251 191 36 / 0.13);
+  --rs-danger: #f87171;
+  --rs-danger-soft: rgb(248 113 113 / 0.14);
+  --rs-chart-surface: #10121b;
+  --rs-grid: #23263a;
+  --rs-axis: #3a3e55;
+  /* Same eight hues, stepped for the dark surface (CVD ≥ 8.4 adjacent) */
+  --rs-series-1: #9085e9;
+  --rs-series-2: #d95926;
+  --rs-series-3: #199e70;
+  --rs-series-4: #c98500;
+  --rs-series-5: #d55181;
+  --rs-series-6: #008300;
+  --rs-series-7: #3987e5;
+  --rs-series-8: #e66767;
+  --rs-neutral-mid: #34353c;
+}
+
+/* Sequential and diverging ramps (OKLCH, single hue, monotonic L). On the
+   dark map, low values sit at the dark end so magnitude reads as glow. */
+:root {
+  --rs-violet-100: #efecff;
+  --rs-violet-200: #ccc1fe;
+  --rs-violet-300: #ac93fe;
+  --rs-violet-400: #8f63f6;
+  --rs-violet-500: #6e47c4;
+  --rs-violet-600: #4c3586;
+  --rs-violet-700: #2c2643;
+  --rs-cyan-100: #d1f6fe;
+  --rs-cyan-200: #75dcf0;
+  --rs-cyan-300: #1bbcd5;
+  --rs-cyan-400: #0297ac;
+  --rs-cyan-500: #047383;
+  --rs-cyan-600: #08515d;
+  --rs-cyan-700: #143035;
+  --rs-orange-100: #feeae0;
+  --rs-orange-200: #fdb996;
+  --rs-orange-300: #fa813a;
+  --rs-orange-400: #d35f04;
+  --rs-orange-500: #a24807;
+  --rs-orange-600: #743101;
+  --rs-orange-700: #3d2417;
+}
+
+@theme inline {
+  --color-bg: var(--rs-bg);
+  --color-bg-elevated: var(--rs-bg-elevated);
+  --color-panel: var(--rs-panel);
+  --color-panel-strong: var(--rs-panel-strong);
+  --color-panel-solid: var(--rs-panel-solid);
+  --color-hover: var(--rs-hover);
+  --color-active: var(--rs-active);
+  --color-line: var(--rs-border);
+  --color-line-strong: var(--rs-border-strong);
+  --color-ink: var(--rs-text);
+  --color-muted: var(--rs-text-muted);
+  --color-subtle: var(--rs-text-subtle);
+  --color-on-accent: var(--rs-text-on-accent);
+  --color-accent: var(--rs-accent);
+  --color-accent-strong: var(--rs-accent-strong);
+  --color-accent-soft: var(--rs-accent-soft);
+  --color-accent-2: var(--rs-accent-2);
+  --color-accent-2-soft: var(--rs-accent-2-soft);
+  --color-good: var(--rs-good);
+  --color-good-soft: var(--rs-good-soft);
+  --color-warning: var(--rs-warning);
+  --color-warning-soft: var(--rs-warning-soft);
+  --color-danger: var(--rs-danger);
+  --color-danger-soft: var(--rs-danger-soft);
+  --color-series-1: var(--rs-series-1);
+  --color-series-2: var(--rs-series-2);
+  --color-series-3: var(--rs-series-3);
+  --color-series-4: var(--rs-series-4);
+  --color-series-5: var(--rs-series-5);
+  --color-series-6: var(--rs-series-6);
+  --color-series-7: var(--rs-series-7);
+  --color-series-8: var(--rs-series-8);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-panel: var(--rs-shadow), var(--rs-highlight);
+  --shadow-float: var(--rs-shadow-lg), var(--rs-highlight);
+  --radius-panel: 14px;
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--rs-bg);
+    color: var(--rs-text);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: var(--rs-accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--rs-ring);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rs-border-strong) transparent;
+  }
+}
+
+@layer components {
+  /* Frosted panel over the map or aurora. The blur goes through a variable:
+     with a literal value the CSS minifier (LightningCSS) emits only
+     -webkit-backdrop-filter, which Chrome ignores. */
+  .glass {
+    background: var(--rs-panel);
+    border: 1px solid var(--rs-border);
+    box-shadow: var(--shadow-panel);
+    backdrop-filter: var(--rs-blur);
+  }
+  .glass-strong {
+    background: var(--rs-panel-strong);
+    border: 1px solid var(--rs-border);
+    box-shadow: var(--shadow-float);
+    backdrop-filter: var(--rs-blur-strong);
+  }
+  .text-aurora {
+    background: var(--rs-aurora);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-aurora {
+    background: var(--rs-aurora);
+  }
+  /* The ambient backdrop: three slow glows. */
+  .aurora-backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .aurora-backdrop::before,
+  .aurora-backdrop::after,
+  .aurora-backdrop > span {
+    content: "";
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(72px);
+    will-change: transform;
+  }
+  .aurora-backdrop::before {
+    width: 52vmax;
+    height: 52vmax;
+    left: -14vmax;
+    top: -20vmax;
+    background: radial-gradient(circle, var(--rs-aurora-glow-1), transparent 65%);
+    animation: aurora-drift-a 22s ease-in-out infinite alternate;
+  }
+  .aurora-backdrop::after {
+    width: 46vmax;
+    height: 46vmax;
+    right: -12vmax;
+    bottom: -18vmax;
+    background: radial-gradient(circle, var(--rs-aurora-glow-2), transparent 65%);
+    animation: aurora-drift-b 26s ease-in-out infinite alternate;
+  }
+  .aurora-backdrop > span {
+    width: 34vmax;
+    height: 34vmax;
+    left: 38%;
+    top: 30%;
+    background: radial-gradient(circle, var(--rs-aurora-glow-3), transparent 65%);
+    animation: aurora-drift-a 30s ease-in-out infinite alternate-reverse;
+  }
+  /* Streaming text and skeletons. */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--rs-text-subtle) 0%,
+      var(--rs-text) 45%,
+      var(--rs-accent-2) 55%,
+      var(--rs-text-subtle) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 2.2s linear infinite;
+  }
+  .grid-dots {
+    background-image: radial-gradient(var(--rs-border-strong) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+}
+
+@keyframes aurora-drift-a {
+  to {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.08);
+  }
+}
+@keyframes aurora-drift-b {
+  to {
+    transform: translate3d(-7vmax, -5vmax, 0) scale(1.12);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--rs-accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-backdrop::before,
+  .aurora-backdrop::after,
+  .aurora-backdrop > span,
+  .shimmer {
+    animation: none;
+  }
+}
+
+/*
+ * CopilotKit's chat reads shadcn-style variables scoped to [data-copilotkit]
+ * (its own .dark rule has specificity 0,2,0); `html:root` lifts ours above
+ * both its light and dark rules, and the values follow our theme.
+ */
+html:root [data-copilotkit] {
+  --background: transparent;
+  --foreground: var(--rs-text);
+  --card: var(--rs-panel-solid);
+  --card-foreground: var(--rs-text);
+  --popover: var(--rs-panel-solid);
+  --popover-foreground: var(--rs-text);
+  --primary: var(--rs-accent);
+  --primary-foreground: var(--rs-text-on-accent);
+  --secondary: var(--rs-hover);
+  --secondary-foreground: var(--rs-text);
+  --muted: var(--rs-hover);
+  --muted-foreground: var(--rs-text-muted);
+  --accent: var(--rs-active);
+  --accent-foreground: var(--rs-text);
+  --destructive: var(--rs-danger);
+  --destructive-foreground: var(--rs-danger);
+  --border: var(--rs-border);
+  --input: var(--rs-border-strong);
+  --ring: var(--rs-ring);
+  --radius: 12px;
+  --chart-1: var(--rs-series-1);
+  --chart-2: var(--rs-series-2);
+  --chart-3: var(--rs-series-3);
+  --chart-4: var(--rs-series-4);
+  --chart-5: var(--rs-series-5);
+  --cpk-default-font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --cpk-default-mono-font-family: var(--font-geist-mono), ui-monospace, monospace;
+  --a2ui-color-surface: var(--rs-panel-solid);
+  --a2ui-color-border: var(--rs-border-strong);
+  --a2ui-color-muted: var(--rs-text-muted);
+  --a2ui-color-error: var(--rs-danger);
+}
+
+/* CopilotKit's input pill hard-codes white / #303030; ours follows the theme. */
+html:root [data-copilotkit] .copilotKitInput {
+  /* biome-ignore lint/complexity/noImportantStyles: beats CopilotKit's hard-coded utility */
+  background: var(--rs-panel-solid) !important;
+  border: 1px solid var(--rs-border-strong);
+  box-shadow: var(--rs-highlight);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+html:root [data-copilotkit] .copilotKitInput:focus-within {
+  border-color: var(--rs-accent);
+  box-shadow: 0 0 0 3px var(--rs-accent-soft);
+}
+
+/* MapLibre's attribution, in glass, out of the way of the phone tab bar. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--rs-panel-strong);
+  color: var(--rs-text-subtle);
+  border: 1px solid var(--rs-border);
+  font-size: 10.5px;
+  backdrop-filter: var(--rs-blur-soft);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--rs-text-muted);
+}
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-left {
+    margin-bottom: 76px;
+  }
+}

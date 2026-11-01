@@ -1,0 +1,31 @@
+# web/ — the Resonance app
+
+Next.js 16 (App Router, Cache Components) with the CopilotKit runtime in
+`src/app/api/copilotkit/[[...slug]]/route.ts`. The patched LangGraph adapter is
+`src/lib/agent/resonance-agent.ts`; all CopilotKit imports go through
+`src/lib/copilotkit/`.
+
+```bash
+npm run dev                  # :3000 (or `make dev` from the root)
+npm run typecheck            # route types regenerated, then TS 7 from scratch
+npm run lint                 # Biome
+npm run verify:adapter       # adapter replay checks — run on every @ag-ui bump
+npm run verify:routes        # runtime-path matcher + thread ownership, throwaway DB
+npm run verify:run-theater   # lanes, plan, graph, cost from a synthetic run
+npm run db:generate          # after a schema change: write the next migration
+npm run db:auth-schema       # after changing auth plugins: regenerate Better Auth's tables
+```
+
+```
+src/app/(auth)/            login, signup (passkey first, password fallback)
+src/app/(app)/             the signed-in app: explore, settings, audit, styleboard, placeholders
+src/app/api/               auth (Better Auth), copilotkit (runtime + ownership), threads
+src/components/            ui (shadcn-style on Radix), shell, explore, mission, settings, brand
+src/lib/run/               the Run Theater model: lanes, plan, reasoning, graph, useRun()
+src/lib/server/            db (Drizzle + migrations), auth, identity, threads, history runner, audit
+src/proxy.ts               no session cookie → /login
+drizzle/                   SQL migrations, applied when the database opens
+```
+
+Read `node_modules/next/dist/docs/` before writing route code: Next 16 differs
+from older versions (see AGENTS.md).

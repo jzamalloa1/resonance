@@ -1,0 +1,62 @@
+"""Resonance — Managed Deep Agent entry point (a factory).
+
+``agent`` is a function MDA calls on every invocation with the server runtime.
+It varies what may vary per run — the lead's model (Quick/Deep), the prompt
+(the user's memories and constraints) and which tools are visible — and nothing
+else: MDA also calls it for schema lookups and state reads, with no context,
+and every call must return the same graph shape (same nodes, same subagents).
+
+Fields the managed runtime owns and that must NOT be set here:
+    backend, store, checkpointer, memory, skills, system_prompt
+The system prompt is instructions.md, the sandbox is sandbox/.
+"""
+
+from __future__ import annotations
+
+from agent_core.context import depth_of, factory_context
+from agent_core.models import active_provider, describe, model_for
+from copilotkit import CopilotKitMiddleware
+from langchain.agents.middleware import TodoListMiddleware
+from langgraph_sdk.runtime import ServerRuntime
+from managed_deepagents import DeepAgentDefinition, define_deep_agent
+from middleware.errors import FriendlyErrorMiddleware
+from middleware.guards import call_limit
+from middleware.provider_prompt import ProviderPromptMiddleware
+from middleware.provider_switch import ProviderSwitchMiddleware
+
+#: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
+#: as a literal: `mda build` rejects anything but a static string there.
+GRAPH_ID = "resonance"
+
+print(f"[resonance] {describe()}")
+
+
+def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
+    context = factory_context(runtime)
+    role = "quick" if depth_of(context) == "quick" else "lead"
+    return define_deep_agent(
+        name="resonance",
+        # The default provider's model; ProviderSwitchMiddleware swaps in the
+        # conversation's provider per call.
+        model=model_for(active_provider(), role, True),
+        # Order is explicit, outermost first:
+        #   1. CopilotKit      — shared state and frontend tools before anything
+        #                        else inspects the request.
+        #   2. Todo list       — `write_todos` + `todos` state (the Plan board).
+        #                        Neither MDA nor deepagents' default adds it.
+        #   3. Provider prompt — appends the provider's steering block.
+        #   4. Friendly errors — outside the model call it protects, so provider
+        #                        failures become a readable message.
+        #   5. Call limit      — the ceiling on a run (MDA removed its own).
+        #   6. Provider switch — innermost of ours: the conversation's provider,
+        #                        per call, still inside Friendly errors.
+        # deepagents appends its own tail (skills, caching, memory, approvals).
+        middleware=[
+            CopilotKitMiddleware(),
+            TodoListMiddleware(),
+            ProviderPromptMiddleware(),
+            FriendlyErrorMiddleware(),
+            call_limit(),
+            ProviderSwitchMiddleware(role),
+        ],
+    )
