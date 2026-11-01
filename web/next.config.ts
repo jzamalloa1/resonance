@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
+  // The dev badge sits over the rail's Settings link.
+  devIndicators: false,
+  async redirects() {
+    return [{ source: "/", destination: "/explore", permanent: false }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

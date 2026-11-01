@@ -44,6 +44,7 @@ check-web:
 	cd web && npm run lint
 	cd web && npm run verify:adapter
 	cd web && npm run verify:routes
+	cd web && npm run verify:run-theater
 	cd web && npm ls @ag-ui/client > /dev/null && echo "@ag-ui/client: one copy"
 
 build:
