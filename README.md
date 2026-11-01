@@ -11,8 +11,9 @@ Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
 first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
 brand data built from real public data (CMS, CDC, Census). Not medical advice.
 
-> Status: **Phase 0 — scaffold.** See [the build plan](#roadmap) and
-> [docs/SPIKES.md](docs/SPIKES.md).
+> Status: **Phase 1 — platform shell (v0.1.0).** Accounts with passkeys, the
+> Midnight Aurora design system, the Explore shell with chat and Mission
+> Control. See [the roadmap](#roadmap).
 
 ## Quickstart
 
@@ -27,6 +28,10 @@ make dev                # agent on :2024, web on http://localhost:3000
 
 `agent/.env` and `web/.env.local` are symlinks to the root `.env`.
 
+Open **http://localhost:3000** (localhost, not 127.0.0.1: passkeys are bound
+to the host), create an account, and add a passkey when asked. The design
+system is at `/styleboard`.
+
 ## How it fits together
 
 Start with the diagrams — each is kept current on every merge to `dev`:
@@ -37,18 +42,20 @@ Start with the diagrams — each is kept current on every merge to `dev`:
 - [Query lifecycle](docs/architecture/query-lifecycle.md) — one question, end to end
 
 What changed in the stack versus the playbook this builds on:
-[docs/STACK-NOTES.md](docs/STACK-NOTES.md).
+[docs/STACK-NOTES.md](docs/STACK-NOTES.md). The design system (tokens,
+validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 agent/   Managed Deep Agent: agent.py (factory), instructions.md, agent_core/, middleware/, tools/, skills/, sandbox/
-web/     Next.js 16 app + CopilotKit runtime route
+web/     Next.js 16 app + CopilotKit runtime route, accounts, SQLite (data/resonance.sqlite)
 docs/    architecture diagrams, stack notes, spikes
 ```
 
 ## Checks
 
 ```bash
-make check     # zero model calls: ruff, pytest, mda build, tsc, adapter replay, one @ag-ui/client
+make check     # zero model calls: ruff, pytest, mda build, tsc, Biome, adapter replay,
+               # route/ownership checks, Run Theater derivations, one @ag-ui/client
 make build     # production Next build
 make mermaid   # render and validate every diagram
 ```
@@ -62,8 +69,8 @@ make mermaid   # render and validate every diagram
 
 ## Roadmap
 
-0. Scaffold + spikes — **in progress**
-1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → v0.1.0
+0. Scaffold + spikes — done
+1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
 2. Data room + sandbox workspace explorer and live console
 3. Map stage (layers, weights, inspector) → v0.2.0
 4. Generative UI, charts, dashboards

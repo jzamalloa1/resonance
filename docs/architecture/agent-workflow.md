@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-10-31 — Phase 0 (scaffold)._
+_Last updated: 2026-11-01 — Phase 1 (platform shell; no agent changes — the user id in `context.resonance` now comes from a real session)._
 
 ```mermaid
 flowchart TB
