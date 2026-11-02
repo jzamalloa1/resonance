@@ -49,3 +49,16 @@ def test_reads_the_0_9_runtime_shape_too():
 def test_browser_values_outside_our_key_are_ignored():
     stray = _definition({"depth": "quick"}).config["model"]
     assert stray.model == "claude-opus-5-5"
+
+
+def test_specialists_are_declared_with_their_tools():
+    config = _definition({CONTEXT_KEY: {"depth": "deep"}}).config
+    specs = {s["name"]: s for s in config["subagents"]}
+    assert set(specs) == {"epidemiologist", "hcp-scout", "access-analyst"}
+    assert [t.name for t in specs["hcp-scout"]["tools"]] == ["fetch_prescribers"]
+    for spec in specs.values():
+        assert spec["skills"] == ["/skills/"]
+        assert spec["model"].model == "claude-sonnet-5-5"
+        assert "WorkspaceMiddleware" in [m.name for m in spec["middleware"]]
+    lead_tools = sorted(t.name for t in config["tools"])
+    assert lead_tools == ["fetch_access", "fetch_demographics", "fetch_health_burden", "fetch_prescribers"]

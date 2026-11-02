@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from agent_core.context import depth_of, factory_context
 from agent_core.models import active_provider, describe, model_for
+from agent_core.subagents import subagents
 from copilotkit import CopilotKitMiddleware
+from deepagents import SubAgent
 from langchain.agents.middleware import TodoListMiddleware
 from langgraph_sdk.runtime import ServerRuntime
 from managed_deepagents import DeepAgentDefinition, define_deep_agent
@@ -23,6 +25,8 @@ from middleware.errors import FriendlyErrorMiddleware
 from middleware.guards import call_limit
 from middleware.provider_prompt import ProviderPromptMiddleware
 from middleware.provider_switch import ProviderSwitchMiddleware
+from middleware.workspace import WorkspaceMiddleware
+from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
 #: as a literal: `mda build` rejects anything but a static string there.
@@ -34,26 +38,36 @@ print(f"[resonance] {describe()}")
 def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
     context = factory_context(runtime)
     role = "quick" if depth_of(context) == "quick" else "lead"
+    # A name annotated as sync subagents: `mda build` reads `subagents=[...]`
+    # without running it, to find async ones.
+    specialists: list[SubAgent] = subagents()
     return define_deep_agent(
         name="resonance",
         # The default provider's model; ProviderSwitchMiddleware swaps in the
         # conversation's provider per call.
         model=model_for(active_provider(), role, True),
+        # The lead can fetch on its own (Quick mode rarely delegates); in Deep
+        # mode it hands pulls to the specialists, in parallel.
+        tools=PUBLIC_DATA_TOOLS,
+        subagents=[*specialists],
         # Order is explicit, outermost first:
         #   1. CopilotKit      — shared state and frontend tools before anything
         #                        else inspects the request.
         #   2. Todo list       — `write_todos` + `todos` state (the Plan board).
         #                        Neither MDA nor deepagents' default adds it.
-        #   3. Provider prompt — appends the provider's steering block.
-        #   4. Friendly errors — outside the model call it protects, so provider
+        #   3. Workspace       — the sandbox file index and Console events, around
+        #                        every tool call that can touch files.
+        #   4. Provider prompt — appends the provider's steering block.
+        #   5. Friendly errors — outside the model call it protects, so provider
         #                        failures become a readable message.
-        #   5. Call limit      — the ceiling on a run (MDA removed its own).
-        #   6. Provider switch — innermost of ours: the conversation's provider,
+        #   6. Call limit      — the ceiling on a run (MDA removed its own).
+        #   7. Provider switch — innermost of ours: the conversation's provider,
         #                        per call, still inside Friendly errors.
         # deepagents appends its own tail (skills, caching, memory, approvals).
         middleware=[
             CopilotKitMiddleware(),
             TodoListMiddleware(),
+            WorkspaceMiddleware("resonance", WRITING_TOOLS),
             ProviderPromptMiddleware(),
             FriendlyErrorMiddleware(),
             call_limit(),
