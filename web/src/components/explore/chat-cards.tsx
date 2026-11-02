@@ -2,11 +2,12 @@
 
 import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
-import { useState } from "react";
-import { CopilotChatReasoningMessage } from "@/lib/copilotkit/react";
+import { useEffect, useState } from "react";
+import { CopilotChatReasoningMessage, useAgent } from "@/lib/copilotkit/react";
 import { agentColor, agentName } from "@/lib/run/agents";
-import { summarizeTool, toolLabel } from "@/lib/run/tools";
-import { useShell } from "@/lib/shell";
+import { summarizeResult, summarizeTool, toolLabel } from "@/lib/run/tools";
+import type { Progress } from "@/lib/run/use-run";
+import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
 type Status = "inProgress" | "executing" | "complete" | string;
@@ -16,22 +17,38 @@ type Status = "inProgress" | "executing" | "complete" | string;
  * renderer replaces CopilotKit's default). Mission Control is the detailed
  * view; here a call is a marker of work, expandable when there's a result.
  */
-export function ToolCard({
+export function ToolCard(props: {
+  name?: string;
+  toolCallId?: string;
+  args?: unknown;
+  status?: Status;
+  result?: unknown;
+}) {
+  if (props.name === "task") return <DelegationCard args={props.args} status={props.status} />;
+  return <CallCard {...props} />;
+}
+
+function CallCard({
   name = "tool",
+  toolCallId,
   args,
   status,
   result,
 }: {
   name?: string;
+  toolCallId?: string;
   args?: unknown;
   status?: Status;
   result?: unknown;
 }) {
   const [open, setOpen] = useState(false);
-  if (name === "task") return <DelegationCard args={args} status={status} />;
   const done = status === "complete";
-  const label = summarizeTool(name, (args ?? {}) as Record<string, unknown>);
+  const progress = useToolProgress(done ? undefined : toolCallId);
   const text = typeof result === "string" ? result : result != null ? JSON.stringify(result, null, 2) : "";
+  const label =
+    (done && summarizeResult(name, text)) ||
+    (!done && progress?.detail) ||
+    summarizeTool(name, (args ?? {}) as Record<string, unknown>);
   const canExpand = done && text.trim().length > 0;
   return (
     <div className="my-1">
@@ -51,6 +68,14 @@ export function ToolCard({
           />
         ) : null}
       </button>
+      {!done && progress?.pct != null ? (
+        <span className="mx-2.5 mt-0.5 block h-0.5 overflow-hidden rounded-full bg-hover">
+          <span
+            className="bg-aurora block h-full rounded-full transition-[width] duration-300"
+            style={{ width: `${Math.round(progress.pct * 100)}%` }}
+          />
+        </span>
+      ) : null}
       {open ? (
         <pre className="mt-1 max-h-56 overflow-auto rounded-lg border border-line bg-panel-solid p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted">
           {text}
@@ -58,6 +83,23 @@ export function ToolCard({
       ) : null}
     </div>
   );
+}
+
+/** The latest `resonance.progress` event for one tool call, while it runs. */
+function useToolProgress(callId: string | undefined): Progress | undefined {
+  const { agent } = useAgent({ agentId: AGENT_ID, updates: [] });
+  const [progress, setProgress] = useState<Progress>();
+  useEffect(() => {
+    if (!agent || !callId) return;
+    const sub = agent.subscribe({
+      onCustomEvent: ({ event }) => {
+        const p = event.value as Progress | undefined;
+        if (event.name === "resonance.progress" && p?.call === callId) setProgress(p);
+      },
+    });
+    return () => sub.unsubscribe();
+  }, [agent, callId]);
+  return progress;
 }
 
 /** A delegation to a subagent: its type and task, and a way into its lane. */

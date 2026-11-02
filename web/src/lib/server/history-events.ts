@@ -80,7 +80,7 @@ export function langchainToAgui(messages: unknown[]): Message[] {
  * What the UI's panels read from agent state; everything else stays
  * server-side. `async_tasks` is MDA's record of background subagent jobs.
  */
-const UI_STATE_KEYS = ["todos", USAGE_STATE_KEY, "async_tasks"];
+const UI_STATE_KEYS = ["todos", USAGE_STATE_KEY, "async_tasks", "workspace"];
 
 export function uiState(values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};

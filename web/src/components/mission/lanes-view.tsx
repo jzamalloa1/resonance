@@ -45,7 +45,7 @@ export function LanesView({
           lane={lane}
           span={timings.get(lane.taskId)}
           window={[t0, t1]}
-          progress={progress[lane.taskId]}
+          progress={progress}
           now={now}
         />
       ))}
@@ -63,25 +63,24 @@ function LaneRow({
   lane: Lane;
   span?: Timing;
   window: [number, number];
-  progress?: Progress;
+  progress: Record<string, Progress>;
   now: number;
 }) {
   const [open, setOpen] = useState(false);
   const color = agentColor(lane.subagentType);
   const done = lane.steps.filter((s) => s.done).length;
+  // The lane's live step: its newest unfinished call that reports progress.
+  const live = [...lane.steps].reverse().find((s) => !s.done && progress[s.id]);
+  const current = live ? progress[live.id] : undefined;
   const pct =
-    lane.status === "done"
-      ? 1
-      : progress?.pct != null
-        ? progress.pct / 100
-        : lane.steps.length
-          ? done / (lane.steps.length + 1)
-          : 0;
+    lane.status === "done" ? 1 : lane.steps.length ? (done + (current?.pct ?? 0)) / (lane.steps.length + 1) : 0;
   const start = span?.start ?? now;
   const end = span?.end ?? (lane.status === "done" ? start : now);
   const left = ((start - t0) / (t1 - t0)) * 100;
   const width = Math.max(1.5, ((end - start) / (t1 - t0)) * 100);
-  const current = progress?.step ?? [...lane.steps].reverse().find((s) => !s.done)?.label;
+  const doing = current
+    ? [current.step, current.detail].filter(Boolean).join(" · ")
+    : [...lane.steps].reverse().find((s) => !s.done)?.label;
 
   return (
     <li className="overflow-hidden rounded-xl border border-line bg-hover/60">
@@ -101,7 +100,7 @@ function LaneRow({
             </span>
           </span>
           <span className="mt-0.5 block truncate text-[12px] text-muted">
-            {lane.status === "working" && current ? current : lane.description}
+            {lane.status === "working" && doing ? doing : lane.description}
           </span>
         </span>
         <ChevronRight className={cn("size-4 shrink-0 text-subtle transition-transform", open && "rotate-90")} />
@@ -131,7 +130,9 @@ function LaneRow({
                   <Loader2 className="size-3.5 animate-spin text-accent-2" />
                 )}
                 <span className="font-medium text-ink">{toolLabel(s.tool)}</span>
-                <span className="truncate font-mono text-[11px] text-subtle">{s.label}</span>
+                <span className="truncate font-mono text-[11px] text-subtle">
+                  {!s.done && progress[s.id]?.detail ? progress[s.id].detail : s.label}
+                </span>
               </li>
             ))}
           </ol>

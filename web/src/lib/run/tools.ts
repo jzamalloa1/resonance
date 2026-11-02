@@ -49,6 +49,12 @@ export function summarizeTool(tool: string, args: Record<string, unknown>): stri
     case "web_search":
     case "tavily_search":
       return str(args.query) ?? "";
+    case "fetch_prescribers":
+      return [str(args.state), str(args.drug_class)?.toUpperCase()].filter(Boolean).join(" · ");
+    case "fetch_health_burden":
+    case "fetch_demographics":
+    case "fetch_access":
+      return str(args.state) ?? "";
     default:
       return str(args.title) ?? str(args.query) ?? str(args.name) ?? "";
   }
@@ -67,7 +73,25 @@ export const TOOL_LABELS: Record<string, string> = {
   ls: "List files",
   grep: "Search files",
   glob: "Find files",
+  fetch_health_burden: "Disease burden",
+  fetch_demographics: "Demographics",
+  fetch_prescribers: "Prescribers",
+  fetch_access: "Access to care",
 };
+
+/** A fetch tool's result (tools/publicdata.py), one line: rows and the main file. */
+export function summarizeResult(tool: string, result: string): string | undefined {
+  if (!tool.startsWith("fetch_") || !result.startsWith("{")) return undefined;
+  try {
+    const r = JSON.parse(result) as { rows?: number; prescribers?: number; files?: string[] };
+    const what =
+      r.prescribers != null ? `${r.prescribers.toLocaleString()} prescribers` : `${r.rows?.toLocaleString()} rows`;
+    const file = r.files?.at(-1)?.split("/").pop();
+    return file ? `${what} → ${file}` : what;
+  } catch {
+    return undefined;
+  }
+}
 
 export function toolLabel(tool: string): string {
   return TOOL_LABELS[tool] ?? tool.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

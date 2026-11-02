@@ -122,7 +122,7 @@ async def run(
     *,
     call_id: str | None,
     label: str,
-    timeout: int = 600,  # noqa: ASYNC109 - the command's limit in the sandbox, not ours
+    timeout: int = 600,
 ) -> RunResult:
     """Run a trusted command in the conversation's sandbox, streaming its output.
 

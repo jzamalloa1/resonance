@@ -24,7 +24,7 @@ class FakeBackend:
         self.uploads.extend(files)
         return [SimpleNamespace(path=p, error=None) for p, _ in files]
 
-    async def aexecute(self, command, timeout=None):  # noqa: ASYNC109 - mirrors the backend protocol
+    async def aexecute(self, command, timeout=None):
         self.commands.append(command)
         return SimpleNamespace(output=self.listing, exit_code=0)
 

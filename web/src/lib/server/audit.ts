@@ -21,7 +21,8 @@ export type AuditAction =
   | "thread.run"
   | "thread.denied"
   | "thread.rename"
-  | "thread.delete";
+  | "thread.delete"
+  | "workspace.download";
 
 export interface AuditEntry {
   userId?: string | null;
