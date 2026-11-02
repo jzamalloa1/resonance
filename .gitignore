@@ -12,6 +12,7 @@
 *.db
 data/artifacts/
 data/uploads/
+data/cache/
 
 # Python
 .venv/

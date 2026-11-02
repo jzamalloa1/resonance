@@ -7,7 +7,7 @@ MDA_VERSION := 0.10.0
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
-.PHONY: help install dev agent web check check-agent check-web build mermaid
+.PHONY: help install dev agent web check check-agent check-web build mermaid demo-pack
 
 help:
 	@echo "make install   — Python workspace + web dependencies"
@@ -17,6 +17,7 @@ help:
 	@echo "make check     — every zero-cost check (no model calls)"
 	@echo "make build     — production Next build"
 	@echo "make mermaid   — render and validate every diagram in docs/"
+	@echo "make demo-pack — regenerate the synthetic Velarin pack (data/demo/)"
 
 install:
 	uv sync --all-packages
@@ -52,3 +53,6 @@ build:
 
 mermaid:
 	@for f in docs/architecture/*.md; do echo "== $$f"; (cd web && OUT_DIR=../$(CHECK_DIR)/mermaid/$$(basename $$f .md) node scripts/render-mermaid.mjs ../$$f) || exit 1; done
+
+demo-pack:
+	uv run python data/demo/generate.py

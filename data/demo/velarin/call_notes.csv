@@ -1,0 +1,644 @@
+note_id,call_date,npi,rep_territory,note
+CN-00001,2025-10-07,1720390065,HOU-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00002,2025-10-07,1033311386,DFW-3,Dr. Szuszkiewicz-Garcia moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00003,2025-10-07,1376830539,TX-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00004,2025-10-08,1841394491,DFW-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00005,2025-10-11,1992352462,SAT-3,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00006,2025-10-11,1841293487,TX-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00007,2025-10-12,1063606499,HOU-2,Dr. Hunt says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00008,2025-10-12,1346204294,TX-1,Dr. Ragland mentions the Mounjaro savings program is easier to explain to patients.
+CN-00009,2025-10-12,1235334624,LRD-1,Dr. Okea likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00010,2025-10-12,1073612164,TX-1,"Dr. Williams: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00011,2025-10-13,1427266212,HOU-3,Dr. Nadeem wants clearer guidance on managing GI side effects during titration.
+CN-00012,2025-10-13,1639111511,HOU-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00013,2025-10-15,1588693154,SAT-1,Office ran out of starter samples two weeks before the next drop.
+CN-00014,2025-10-16,1811408644,DFW-1,Dr. Hernandez says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00015,2025-10-16,1992167423,DFW-4,Office ran out of starter samples two weeks before the next drop.
+CN-00016,2025-10-17,1942576723,HOU-4,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00017,2025-10-17,1316111677,HOU-4,"Dr. Sokunbi: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00018,2025-10-18,1265460026,LRD-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00019,2025-10-18,1013973791,TX-2,Dr. Pierce wants clearer guidance on managing GI side effects during titration.
+CN-00020,2025-10-19,1295701969,TX-2,Dr. Youngblood likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00021,2025-10-20,1548269566,TX-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00022,2025-10-21,1760861116,DFW-3,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00023,2025-10-21,1003004201,CRP-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00024,2025-10-21,1275920712,TX-3,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00025,2025-10-22,1669855250,DFW-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00026,2025-10-23,1154052009,RGV-2,Office ran out of starter samples two weeks before the next drop.
+CN-00027,2025-10-24,1427002336,TX-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00028,2025-10-24,1841206703,HOU-4,Dr. Nguyen asked for more samples; uses them to start patients while PA is pending.
+CN-00029,2025-10-24,1376586230,HOU-1,Dr. Schaeffer asked for more samples; uses them to start patients while PA is pending.
+CN-00030,2025-10-25,1861924623,TX-4,Dr. Smithee likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00031,2025-10-25,1124248513,SAT-4,Dr. Loya mentions the Mounjaro savings program is easier to explain to patients.
+CN-00032,2025-10-25,1306048673,TX-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00033,2025-10-26,1619975380,RGV-1,Dr. Smith moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00034,2025-10-27,1922410828,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00035,2025-10-27,1215590393,DFW-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00036,2025-10-27,1316450497,TX-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00037,2025-10-28,1588629323,TX-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00038,2025-10-28,1598770653,AUS-4,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00039,2025-10-28,1952368045,DFW-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00040,2025-10-28,1831383355,HOU-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00041,2025-10-29,1457776882,ELP-3,"Dr. Ibarra: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00042,2025-10-29,1477558245,DFW-2,Dr. Alling wants clearer guidance on managing GI side effects during titration.
+CN-00043,2025-10-29,1043679756,ELP-3,Dr. Gonzalez moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00044,2025-10-29,1366984106,HOU-3,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00045,2025-10-30,1689929820,DFW-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00046,2025-10-31,1760030100,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00047,2025-10-31,1174616619,HOU-2,Dr. Gardner wants clearer guidance on managing GI side effects during titration.
+CN-00048,2025-11-01,1447745104,DFW-1,Dr. Florez moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00049,2025-11-01,1215074638,DFW-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00050,2025-11-01,1679548721,DFW-2,Dr. Boyd moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00051,2025-11-01,1336295344,HOU-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00052,2025-11-01,1942536313,RGV-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00053,2025-11-02,1033997325,TX-2,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00054,2025-11-02,1972594141,AUS-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00055,2025-11-02,1477541886,TX-3,Dr. Nigalye says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00056,2025-11-03,1760647630,RGV-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00057,2025-11-03,1407241714,DFW-1,Dr. Sharp likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00058,2025-11-04,1750820296,TX-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00059,2025-11-04,1518253434,HOU-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00060,2025-11-06,1235126319,HOU-2,Dr. De La Cotera Jule mentions the Mounjaro savings program is easier to explain to patients.
+CN-00061,2025-11-06,1275568065,HOU-2,Dr. Cantu asked for more samples; uses them to start patients while PA is pending.
+CN-00062,2025-11-06,1427166503,CRP-4,Dr. Dennis reports injection hesitancy in new starts; wants a short video for patients.
+CN-00063,2025-11-07,1205018926,DFW-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00064,2025-11-08,1700319373,DFW-4,"Dr. Lin: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00065,2025-11-08,1790889202,TX-3,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00066,2025-11-09,1114362985,HOU-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00067,2025-11-09,1932606258,HOU-1,Dr. Mubeen mentions the Mounjaro savings program is easier to explain to patients.
+CN-00068,2025-11-09,1235126319,HOU-2,Dr. De La Cotera Jule reports injection hesitancy in new starts; wants a short video for patients.
+CN-00069,2025-11-10,1417450438,RGV-1,Dr. Sanchez likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00070,2025-11-10,1982648424,RGV-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00071,2025-11-10,1417927971,DFW-2,Dr. Seger wants clearer guidance on managing GI side effects during titration.
+CN-00072,2025-11-12,1093709834,HOU-1,Dr. Nguyen wants clearer guidance on managing GI side effects during titration.
+CN-00073,2025-11-12,1346771441,DFW-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00074,2025-11-13,1952373631,HOU-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00075,2025-11-13,1184687261,DFW-2,Dr. Jones mentions the Mounjaro savings program is easier to explain to patients.
+CN-00076,2025-11-13,1386278521,TX-2,Dr. Beauchamp likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00077,2025-11-13,1710093497,TX-4,Dr. Perry mentions the Mounjaro savings program is easier to explain to patients.
+CN-00078,2025-11-14,1497765036,TX-3,Office ran out of starter samples two weeks before the next drop.
+CN-00079,2025-11-15,1205231032,HOU-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00080,2025-11-15,1316919228,RGV-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00081,2025-11-16,1902438955,SAT-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00082,2025-11-17,1508856659,HOU-2,Dr. Han mentions the Mounjaro savings program is easier to explain to patients.
+CN-00083,2025-11-17,1407883259,HOU-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00084,2025-11-17,1568650992,ELP-3,Dr. Monroy says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00085,2025-11-18,1194806950,TX-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00086,2025-11-18,1750339719,DFW-2,Dr. Allison wants clearer guidance on managing GI side effects during titration.
+CN-00087,2025-11-18,1427062199,HOU-2,Dr. Pearce says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00088,2025-11-19,1841740990,TX-1,Dr. Garza says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00089,2025-11-19,1558517193,DFW-4,Dr. Devdhar mentions the Mounjaro savings program is easier to explain to patients.
+CN-00090,2025-11-19,1265469829,TX-2,Dr. Moss says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00091,2025-11-20,1013076058,LRD-1,Dr. Gomez-Vazquez likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00092,2025-11-23,1790983229,ELP-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00093,2025-11-24,1164469136,DFW-3,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00094,2025-11-25,1629565551,DFW-2,Dr. Stotts moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00095,2025-11-26,1376004762,DFW-3,Dr. Bond moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00096,2025-11-26,1821208786,AUS-3,Dr. Tran likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00097,2025-11-26,1093706293,SAT-4,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00098,2025-11-27,1144212440,TX-1,Dr. Parsons moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00099,2025-11-28,1811487333,TX-4,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00100,2025-11-28,1366470379,DFW-2,Dr. Chithambo asked for more samples; uses them to start patients while PA is pending.
+CN-00101,2025-11-28,1881709970,AUS-1,Dr. Haq says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00102,2025-11-29,1043494826,SAT-3,"Dr. Argumedo: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00103,2025-11-30,1770565707,SAT-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00104,2025-12-01,1366878530,RGV-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00105,2025-12-02,1700939311,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00106,2025-12-03,1144755778,CRP-1,Dr. Pacheco moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00107,2025-12-03,1033547419,RGV-2,Dr. Pinales says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00108,2025-12-04,1235131335,CRP-2,Dr. Lovoi asked for more samples; uses them to start patients while PA is pending.
+CN-00109,2025-12-05,1790186625,SAT-2,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00110,2025-12-05,1932238821,HOU-2,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00111,2025-12-05,1417308271,TX-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00112,2025-12-05,1902986128,HOU-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00113,2025-12-07,1861438525,HOU-2,Dr. Le moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00114,2025-12-07,1174985352,SAT-3,Dr. Koch moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00115,2025-12-08,1043206980,TX-1,Dr. Duchicela moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00116,2025-12-08,1275558611,SAT-2,Dr. Sosa mentions the Mounjaro savings program is easier to explain to patients.
+CN-00117,2025-12-09,1568504835,SAT-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00118,2025-12-10,1538192489,SAT-2,Office ran out of starter samples two weeks before the next drop.
+CN-00119,2025-12-10,1639598048,HOU-1,Dr. Winograd says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00120,2025-12-11,1417996109,HOU-2,Dr. Chang wants clearer guidance on managing GI side effects during titration.
+CN-00121,2025-12-11,1578572152,TX-3,Dr. Howatt reports injection hesitancy in new starts; wants a short video for patients.
+CN-00122,2025-12-11,1588650238,HOU-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00123,2025-12-11,1902963655,TX-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00124,2025-12-11,1821418658,DFW-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00125,2025-12-13,1578995379,DFW-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00126,2025-12-13,1962400895,TX-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00127,2025-12-13,1912385428,DFW-1,Dr. Bruning likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00128,2025-12-17,1225323645,AUS-2,Dr. Salinas moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00129,2025-12-17,1255866844,DFW-1,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00130,2025-12-17,1043324098,DFW-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00131,2025-12-19,1215248216,HOU-3,Dr. Vanguru moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00132,2025-12-20,1225077274,TX-1,Dr. Ganguly moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00133,2025-12-21,1619386190,RGV-1,Dr. Cantazaro says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00134,2025-12-22,1881698579,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00135,2025-12-22,1922283506,DFW-3,Dr. Fahmi likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00136,2025-12-26,1508890427,HOU-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00137,2025-12-26,1740896539,TX-2,Dr. Mccrary asked for more samples; uses them to start patients while PA is pending.
+CN-00138,2025-12-27,1710341177,HOU-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00139,2025-12-28,1356522759,TX-2,Dr. Redman reports injection hesitancy in new starts; wants a short video for patients.
+CN-00140,2026-01-01,1124039201,TX-2,Dr. Vandevender moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00141,2026-01-01,1124163811,DFW-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00142,2026-01-02,1497010144,HOU-1,Dr. Majumdar moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00143,2026-01-02,1922061548,HOU-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00144,2026-01-02,1700933264,HOU-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00145,2026-01-03,1215427687,TX-4,Dr. Pritchard reports injection hesitancy in new starts; wants a short video for patients.
+CN-00146,2026-01-03,1932406980,TX-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00147,2026-01-04,1407029812,DFW-3,Dr. Carter asked for more samples; uses them to start patients while PA is pending.
+CN-00148,2026-01-04,1881881274,CRP-1,Dr. Bryant moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00149,2026-01-05,1154854552,SAT-3,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00150,2026-01-06,1255968541,DFW-2,"Dr. Ho: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00151,2026-01-06,1750307831,RGV-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00152,2026-01-07,1699067173,AUS-4,Dr. Ericson likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00153,2026-01-07,1467480038,LRD-1,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00154,2026-01-07,1639599632,HOU-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00155,2026-01-08,1689001406,DFW-3,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00156,2026-01-08,1386693851,TX-2,Dr. Rossi says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00157,2026-01-08,1154732030,DFW-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00158,2026-01-08,1134665078,TX-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00159,2026-01-09,1912557786,DFW-3,Dr. Vang moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00160,2026-01-09,1194746685,SAT-2,Dr. Mayben reports injection hesitancy in new starts; wants a short video for patients.
+CN-00161,2026-01-10,1679527527,TX-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00162,2026-01-11,1871532002,HOU-3,Dr. Vincent reports injection hesitancy in new starts; wants a short video for patients.
+CN-00163,2026-01-11,1861871857,DFW-4,Dr. Roe moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00164,2026-01-11,1558358697,HOU-4,Dr. Le moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00165,2026-01-11,1760641187,TX-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00166,2026-01-11,1619075520,TX-1,Dr. Rose asked for more samples; uses them to start patients while PA is pending.
+CN-00167,2026-01-11,1184660839,DFW-2,"Dr. Thomison: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00168,2026-01-12,1467564492,TX-3,Dr. Whitton says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00169,2026-01-15,1679560106,HOU-3,Dr. Anwar asked for more samples; uses them to start patients while PA is pending.
+CN-00170,2026-01-16,1962499244,HOU-1,Dr. Dolle moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00171,2026-01-16,1770929846,HOU-3,Dr. Gupta moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00172,2026-01-17,1518317304,DFW-1,"Dr. Alaina: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00173,2026-01-18,1336778943,LRD-4,"Dr. King: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00174,2026-01-18,1972764827,RGV-4,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00175,2026-01-18,1336502749,DFW-2,Dr. Le mentions the Mounjaro savings program is easier to explain to patients.
+CN-00176,2026-01-18,1013351410,DFW-1,Office ran out of starter samples two weeks before the next drop.
+CN-00177,2026-01-19,1750724001,DFW-2,Dr. Thomas moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00178,2026-01-20,1447233895,DFW-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00179,2026-01-21,1972570489,HOU-2,Dr. Irfan says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00180,2026-01-22,1235368861,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00181,2026-01-26,1144213869,TX-2,"Dr. Lanka: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00182,2026-01-26,1568690865,RGV-2,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00183,2026-01-27,1487222048,HOU-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00184,2026-01-28,1740414630,TX-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00185,2026-01-29,1164739850,HOU-1,Dr. Tahir asked for more samples; uses them to start patients while PA is pending.
+CN-00186,2026-01-30,1134582885,TX-2,Dr. Harris likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00187,2026-01-30,1629050521,DFW-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00188,2026-01-30,1528002797,DFW-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00189,2026-01-31,1841293487,TX-4,Dr. King reports injection hesitancy in new starts; wants a short video for patients.
+CN-00190,2026-01-31,1063465409,TX-2,Dr. Willeford says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00191,2026-01-31,1619990967,RGV-4,Dr. Saenz-Castillo reports injection hesitancy in new starts; wants a short video for patients.
+CN-00192,2026-02-01,1790998706,HOU-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00193,2026-02-02,1407928658,TX-1,Dr. Oliver mentions the Mounjaro savings program is easier to explain to patients.
+CN-00194,2026-02-02,1154379709,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00195,2026-02-02,1477541662,HOU-3,Dr. Perez asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00196,2026-02-02,1184929622,TX-3,Dr. Heflin reports injection hesitancy in new starts; wants a short video for patients.
+CN-00197,2026-02-02,1295724730,AUS-1,"Dr. Robins: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00198,2026-02-03,1184648701,HOU-2,Dr. Rumalla moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00199,2026-02-03,1548889488,SAT-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00200,2026-02-03,1912969627,TX-4,Dr. Hardwicke likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00201,2026-02-04,1093701054,DFW-1,Dr. Rochfort reports injection hesitancy in new starts; wants a short video for patients.
+CN-00202,2026-02-05,1154375939,DFW-2,Dr. Sorsby reports injection hesitancy in new starts; wants a short video for patients.
+CN-00203,2026-02-05,1184120735,TX-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00204,2026-02-05,1871156141,HOU-2,Dr. Taffet moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00205,2026-02-07,1801324124,SAT-1,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00206,2026-02-08,1225365208,AUS-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00207,2026-02-08,1295759025,DFW-2,Dr. King moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00208,2026-02-09,1184719486,TX-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00209,2026-02-10,1003857459,DFW-2,Dr. Khalil likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00210,2026-02-10,1649224312,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00211,2026-02-10,1639134430,TX-1,Dr. Burleson reports injection hesitancy in new starts; wants a short video for patients.
+CN-00212,2026-02-10,1679865414,SAT-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00213,2026-02-11,1023087434,DFW-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00214,2026-02-12,1598786691,HOU-2,Dr. Basa moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00215,2026-02-12,1225060064,HOU-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00216,2026-02-13,1437391646,TX-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00217,2026-02-13,1235263633,HOU-4,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00218,2026-02-14,1316435977,TX-4,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00219,2026-02-16,1003075664,TX-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00220,2026-02-16,1154765691,AUS-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00221,2026-02-17,1043685829,HOU-2,Dr. Adams asked for more samples; uses them to start patients while PA is pending.
+CN-00222,2026-02-17,1124024765,TX-2,"Dr. Eckert: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00223,2026-02-17,1457993065,HOU-2,Dr. Deike says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00224,2026-02-17,1962446898,TX-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00225,2026-02-18,1801152152,TX-3,Dr. Edwards asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00226,2026-02-19,1033775572,SAT-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00227,2026-02-19,1700565785,HOU-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00228,2026-02-20,1720285661,ELP-2,Dr. Chukwu asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00229,2026-02-20,1821051665,TX-2,Dr. Batra says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00230,2026-02-20,1508945593,DFW-4,Dr. Wise likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00231,2026-02-20,1891834172,DFW-3,"Dr. Malik: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00232,2026-02-20,1043981533,HOU-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00233,2026-02-21,1154406437,SAT-4,Dr. Dobrowolski moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00234,2026-02-24,1659311850,DFW-1,Dr. Richardson reports injection hesitancy in new starts; wants a short video for patients.
+CN-00235,2026-02-24,1518253434,HOU-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00236,2026-02-25,1902276009,TX-2,Dr. Dansby says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00237,2026-02-25,1649264656,TX-3,Dr. Froelich mentions the Mounjaro savings program is easier to explain to patients.
+CN-00238,2026-02-25,1992766448,DFW-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00239,2026-02-25,1104834340,SAT-1,Dr. Stigall asked for more samples; uses them to start patients while PA is pending.
+CN-00240,2026-02-26,1730105560,HOU-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00241,2026-02-26,1760687354,AUS-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00242,2026-02-26,1144732983,TX-4,Dr. Branch reports injection hesitancy in new starts; wants a short video for patients.
+CN-00243,2026-02-27,1013238401,DFW-2,Dr. Abazid mentions the Mounjaro savings program is easier to explain to patients.
+CN-00244,2026-02-28,1821436403,HOU-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00245,2026-02-28,1669423281,DFW-2,Dr. Konduru mentions the Mounjaro savings program is easier to explain to patients.
+CN-00246,2026-02-28,1184672404,HOU-1,Dr. Mefford asked for more samples; uses them to start patients while PA is pending.
+CN-00247,2026-03-02,1942301130,TX-1,Dr. Castro asked for more samples; uses them to start patients while PA is pending.
+CN-00248,2026-03-03,1447747860,TX-1,Office ran out of starter samples two weeks before the next drop.
+CN-00249,2026-03-03,1487679213,DFW-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00250,2026-03-04,1609844356,TX-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00251,2026-03-05,1972849834,TX-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00252,2026-03-06,1124023130,TX-1,Dr. Koerth likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00253,2026-03-06,1164454369,DFW-2,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00254,2026-03-07,1619990967,RGV-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00255,2026-03-08,1841618295,HOU-2,Dr. Sison wants clearer guidance on managing GI side effects during titration.
+CN-00256,2026-03-09,1043764756,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00257,2026-03-10,1528517794,HOU-1,Dr. Reagan asked for more samples; uses them to start patients while PA is pending.
+CN-00258,2026-03-10,1346402328,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00259,2026-03-12,1356609150,DFW-1,Dr. Amos moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00260,2026-03-12,1588948806,TX-3,Dr. Cox says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00261,2026-03-13,1710953575,HOU-2,Dr. Marrufo reports injection hesitancy in new starts; wants a short video for patients.
+CN-00262,2026-03-13,1902468218,DFW-1,Dr. Ejimadu moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00263,2026-03-13,1366440265,HOU-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00264,2026-03-14,1366540791,DFW-2,Dr. Coates moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00265,2026-03-15,1912449448,RGV-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00266,2026-03-16,1831179589,AUS-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00267,2026-03-17,1821082835,TX-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00268,2026-03-17,1538112198,ELP-1,Dr. Guerra says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00269,2026-03-18,1427040427,LRD-4,Dr. Reyes says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00270,2026-03-19,1649227653,CRP-4,"Dr. Villarreal: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00271,2026-03-20,1710198544,DFW-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00272,2026-03-20,1902966443,TX-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00273,2026-03-20,1790710051,SAT-2,Dr. Caulfield likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00274,2026-03-21,1063696359,RGV-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00275,2026-03-21,1770565707,SAT-4,Dr. Ching asked for more samples; uses them to start patients while PA is pending.
+CN-00276,2026-03-21,1811483589,AUS-2,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00277,2026-03-21,1962447805,DFW-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00278,2026-03-21,1598778102,TX-3,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00279,2026-03-22,1235407214,CRP-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00280,2026-03-22,1962400895,TX-2,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00281,2026-03-22,1447440979,DFW-2,Dr. Kitowicz likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00282,2026-03-24,1073598777,HOU-4,Office ran out of starter samples two weeks before the next drop.
+CN-00283,2026-03-25,1568741056,HOU-3,Dr. Gogineni asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00284,2026-03-25,1932162617,RGV-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00285,2026-03-25,1114167962,SAT-3,Dr. Ballesteros wants clearer guidance on managing GI side effects during titration.
+CN-00286,2026-03-26,1912169459,RGV-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00287,2026-03-27,1396154431,DFW-2,Dr. Xiang mentions the Mounjaro savings program is easier to explain to patients.
+CN-00288,2026-03-27,1427041383,TX-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00289,2026-03-28,1407937592,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00290,2026-03-28,1881631596,DFW-3,Dr. Cazzaniga moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00291,2026-03-28,1902355977,SAT-4,"Dr. Huckaby: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00292,2026-03-28,1598080228,DFW-1,Dr. Wiebel says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00293,2026-03-29,1548228927,SAT-4,Dr. Bauer says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00294,2026-03-29,1861705113,DFW-4,Dr. Jahan asked for more samples; uses them to start patients while PA is pending.
+CN-00295,2026-03-29,1538190244,RGV-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00296,2026-03-29,1942741582,SAT-3,Dr. Apruzzese moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00297,2026-03-30,1518354521,TX-2,Dr. Mcqueen Robalino moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00298,2026-03-30,1215001581,DFW-2,Dr. Ireland likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00299,2026-03-30,1649224312,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00300,2026-03-31,1568571750,SAT-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00301,2026-03-31,1053799064,HOU-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00302,2026-03-31,1245301373,TX-4,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00303,2026-03-31,1164484218,DFW-1,Dr. Beadle says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00304,2026-04-02,1902837727,DFW-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00305,2026-04-02,1114911369,TX-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00306,2026-04-02,1831359561,AUS-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00307,2026-04-02,1194882241,TX-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00308,2026-04-02,1427163955,HOU-2,Dr. Casagrande likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00309,2026-04-03,1548645047,SAT-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00310,2026-04-04,1619075520,TX-1,Dr. Rose asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00311,2026-04-05,1104251453,TX-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00312,2026-04-06,1538554134,TX-1,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00313,2026-04-06,1497841688,HOU-1,Dr. Thomas reports injection hesitancy in new starts; wants a short video for patients.
+CN-00314,2026-04-07,1366615643,SAT-4,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00315,2026-04-07,1063458230,DFW-1,Dr. Dhawan mentions the Mounjaro savings program is easier to explain to patients.
+CN-00316,2026-04-07,1194011999,DFW-2,Dr. Siddiqui moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00317,2026-04-08,1619397130,HOU-1,Dr. Chitrapu moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00318,2026-04-09,1104069228,TX-1,Dr. Thedford Adley asked for more samples; uses them to start patients while PA is pending.
+CN-00319,2026-04-09,1518317304,DFW-1,Dr. Alaina likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00320,2026-04-12,1194744011,DFW-2,Dr. Feghali likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00321,2026-04-12,1912385428,DFW-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00322,2026-04-13,1689956906,HOU-3,Dr. Ceballos says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00323,2026-04-14,1235204918,TX-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00324,2026-04-14,1275846156,RGV-3,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00325,2026-04-14,1093709511,TX-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00326,2026-04-16,1336139807,DFW-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00327,2026-04-16,1609566413,HOU-4,Dr. Cooper mentions the Mounjaro savings program is easier to explain to patients.
+CN-00328,2026-04-16,1295280386,SAT-3,Dr. Ortiz likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00329,2026-04-17,1346563376,RGV-3,Dr. Vega asked for more samples; uses them to start patients while PA is pending.
+CN-00330,2026-04-18,1184612392,TX-3,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00331,2026-04-18,1841436474,SAT-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00332,2026-04-18,1871156141,HOU-2,Dr. Taffet says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00333,2026-04-18,1619979044,TX-1,Dr. Lane wants clearer guidance on managing GI side effects during titration.
+CN-00334,2026-04-20,1255866844,DFW-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00335,2026-04-20,1770589384,SAT-1,Dr. Zarate likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00336,2026-04-20,1487273538,SAT-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00337,2026-04-20,1043587124,TX-1,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00338,2026-04-21,1821527284,TX-1,Dr. Casmire Clifton says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00339,2026-04-21,1316402555,DFW-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00340,2026-04-22,1811947948,AUS-1,Dr. Fiedler says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00341,2026-04-22,1902300213,RGV-4,Dr. Sathiyaraj asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00342,2026-04-24,1952582710,RGV-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00343,2026-04-24,1619321924,ELP-1,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00344,2026-04-24,1881710499,HOU-2,Dr. Harbison moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00345,2026-04-26,1851357354,RGV-1,Dr. Savinon reports injection hesitancy in new starts; wants a short video for patients.
+CN-00346,2026-04-26,1427580562,HOU-3,Dr. Nguyen mentions the Mounjaro savings program is easier to explain to patients.
+CN-00347,2026-04-26,1093709834,HOU-1,Dr. Nguyen asked for more samples; uses them to start patients while PA is pending.
+CN-00348,2026-04-27,1588924153,HOU-4,Dr. Yang likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00349,2026-04-27,1245241231,TX-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00350,2026-04-28,1770633513,TX-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00351,2026-04-28,1063858272,HOU-3,Dr. Goodale asked for more samples; uses them to start patients while PA is pending.
+CN-00352,2026-04-28,1215167119,SAT-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00353,2026-04-28,1144279373,DFW-4,Dr. Lopez moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00354,2026-04-28,1023524089,CRP-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00355,2026-04-28,1174526560,DFW-1,Dr. Dao says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00356,2026-04-28,1922659531,DFW-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00357,2026-04-29,1508890427,HOU-4,Dr. Boccalandro reports injection hesitancy in new starts; wants a short video for patients.
+CN-00358,2026-04-29,1811178031,TX-2,Dr. Jones asked for more samples; uses them to start patients while PA is pending.
+CN-00359,2026-04-29,1285993089,TX-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00360,2026-04-30,1972589737,HOU-4,Dr. Dewitt says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00361,2026-05-01,1659307056,RGV-3,Dr. Urrego says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00362,2026-05-01,1851620140,HOU-1,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00363,2026-05-01,1982996088,DFW-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00364,2026-05-02,1063085546,RGV-3,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00365,2026-05-03,1821023110,DFW-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00366,2026-05-04,1275299158,SAT-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00367,2026-05-04,1487705034,HOU-1,Office ran out of starter samples two weeks before the next drop.
+CN-00368,2026-05-04,1205121902,TX-3,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00369,2026-05-05,1164544227,HOU-4,Dr. Jahan- Tigh moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00370,2026-05-05,1770682619,TX-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00371,2026-05-06,1124268529,TX-2,Office ran out of starter samples two weeks before the next drop.
+CN-00372,2026-05-06,1952328866,LRD-3,Dr. Zuniga Goldwater mentions the Mounjaro savings program is easier to explain to patients.
+CN-00373,2026-05-07,1518942333,SAT-4,Dr. Nichols moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00374,2026-05-07,1871557454,SAT-1,Dr. Shneker says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00375,2026-05-08,1023210382,DFW-3,Dr. Tondapu reports injection hesitancy in new starts; wants a short video for patients.
+CN-00376,2026-05-08,1356383103,HOU-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00377,2026-05-09,1366829202,SAT-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00378,2026-05-09,1174619456,HOU-3,Dr. Harris wants clearer guidance on managing GI side effects during titration.
+CN-00379,2026-05-10,1316917750,TX-1,Dr. Beaird moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00380,2026-05-10,1992048185,AUS-2,Dr. Ilangovan reports injection hesitancy in new starts; wants a short video for patients.
+CN-00381,2026-05-10,1578595864,HOU-1,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00382,2026-05-11,1528448057,TX-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00383,2026-05-12,1194024703,TX-4,Dr. Acosta likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00384,2026-05-12,1629073648,SAT-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00385,2026-05-13,1154849529,HOU-2,Dr. Stephens moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00386,2026-05-13,1215191754,DFW-1,"Dr. Paturi: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00387,2026-05-13,1942520960,DFW-1,Dr. Weldon reports injection hesitancy in new starts; wants a short video for patients.
+CN-00388,2026-05-15,1164882429,TX-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00389,2026-05-16,1538634035,DFW-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00390,2026-05-16,1093718462,AUS-3,Dr. Kheradpour likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00391,2026-05-17,1255336996,SAT-3,Dr. Bromley says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00392,2026-05-17,1669446175,RGV-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00393,2026-05-19,1366763757,TX-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00394,2026-05-20,1699865238,SAT-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00395,2026-05-22,1720512080,SAT-1,Dr. Arosemena Coronel says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00396,2026-05-24,1003245853,LRD-4,Dr. Segura wants clearer guidance on managing GI side effects during titration.
+CN-00397,2026-05-24,1093755316,DFW-3,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00398,2026-05-24,1982253605,DFW-2,Dr. Bass reports injection hesitancy in new starts; wants a short video for patients.
+CN-00399,2026-05-27,1922331776,ELP-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00400,2026-05-29,1083255988,DFW-1,Office ran out of starter samples two weeks before the next drop.
+CN-00401,2026-05-31,1245490523,HOU-4,Dr. Gill likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00402,2026-06-01,1487987897,TX-4,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00403,2026-06-02,1548817596,TX-3,Dr. Torres moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00404,2026-06-02,1114956414,HOU-1,Dr. Orahood moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00405,2026-06-02,1053065524,DFW-1,Dr. Rabner reports injection hesitancy in new starts; wants a short video for patients.
+CN-00406,2026-06-03,1336326214,SAT-1,Dr. Burris moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00407,2026-06-03,1497174320,HOU-1,Dr. Karimi likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00408,2026-06-03,1417335951,DFW-2,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00409,2026-06-04,1346405636,DFW-3,Dr. Harvey mentions the Mounjaro savings program is easier to explain to patients.
+CN-00410,2026-06-04,1386604825,DFW-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00411,2026-06-05,1588641377,SAT-4,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00412,2026-06-05,1154467116,SAT-3,Dr. Dickson asked for more samples; uses them to start patients while PA is pending.
+CN-00413,2026-06-05,1407886690,HOU-1,Dr. Lothian wants clearer guidance on managing GI side effects during titration.
+CN-00414,2026-06-06,1538193008,DFW-1,Dr. Ibrahim mentions the Mounjaro savings program is easier to explain to patients.
+CN-00415,2026-06-06,1891223194,HOU-1,Dr. Truong likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00416,2026-06-07,1629432570,HOU-1,Dr. Shih likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00417,2026-06-08,1770134751,CRP-2,Dr. Rodriguez mentions the Mounjaro savings program is easier to explain to patients.
+CN-00418,2026-06-08,1619994258,CRP-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00419,2026-06-08,1619394558,AUS-1,Dr. Adams says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00420,2026-06-09,1609491059,HOU-2,Dr. Santiesteban Ortiz mentions the Mounjaro savings program is easier to explain to patients.
+CN-00421,2026-06-10,1932337029,AUS-2,Dr. Stone reports injection hesitancy in new starts; wants a short video for patients.
+CN-00422,2026-06-10,1033602115,TX-2,Dr. Mortensen reports injection hesitancy in new starts; wants a short video for patients.
+CN-00423,2026-06-10,1720107493,CRP-4,Dr. Collins wants clearer guidance on managing GI side effects during titration.
+CN-00424,2026-06-11,1518011642,TX-3,Dr. Hoyle reports injection hesitancy in new starts; wants a short video for patients.
+CN-00425,2026-06-11,1295178499,TX-2,Dr. Burks wants clearer guidance on managing GI side effects during titration.
+CN-00426,2026-06-11,1669473559,TX-2,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00427,2026-06-13,1558765727,SAT-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00428,2026-06-13,1972630424,HOU-1,Dr. Nguyen reports injection hesitancy in new starts; wants a short video for patients.
+CN-00429,2026-06-13,1821031766,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00430,2026-06-14,1821500497,HOU-4,Dr. Montano mentions the Mounjaro savings program is easier to explain to patients.
+CN-00431,2026-06-14,1336777028,LRD-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00432,2026-06-14,1700870540,HOU-1,"Dr. Anderson: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00433,2026-06-15,1548233034,DFW-1,Dr. Fesmire moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00434,2026-06-15,1801024054,AUS-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00435,2026-06-15,1588752414,HOU-1,Dr. Nguyen says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00436,2026-06-16,1720666126,SAT-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00437,2026-06-16,1316501208,HOU-1,Dr. Sleem moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00438,2026-06-16,1023782448,RGV-1,Dr. Medina asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00439,2026-06-16,1306827951,HOU-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00440,2026-06-16,1902914179,CRP-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00441,2026-06-17,1487705034,HOU-1,"Dr. Mussaji: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00442,2026-06-18,1639599632,HOU-3,Dr. Zand says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00443,2026-06-19,1215167119,SAT-2,Dr. Fehlis wants clearer guidance on managing GI side effects during titration.
+CN-00444,2026-06-19,1588607428,TX-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00445,2026-06-20,1033640685,RGV-2,Dr. Lopez asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00446,2026-06-20,1740628213,DFW-4,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00447,2026-06-21,1811215494,SAT-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00448,2026-06-22,1780033043,TX-4,Dr. Coleman moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00449,2026-06-22,1528075348,TX-1,Dr. Fowler says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00450,2026-06-24,1215102074,DFW-1,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00451,2026-06-25,1548284433,TX-4,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00452,2026-06-25,1396273595,HOU-2,Dr. Bernander mentions the Mounjaro savings program is easier to explain to patients.
+CN-00453,2026-06-25,1811900657,TX-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00454,2026-06-26,1053560250,TX-1,Dr. Brinker says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00455,2026-06-26,1790741726,SAT-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00456,2026-06-28,1538729652,TX-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00457,2026-07-01,1487658712,HOU-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00458,2026-07-01,1447261839,HOU-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00459,2026-07-02,1356311823,DFW-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00460,2026-07-03,1366482176,LRD-3,Dr. Hinojosa asked for more samples; uses them to start patients while PA is pending.
+CN-00461,2026-07-03,1407865579,HOU-2,Dr. Alvarez says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00462,2026-07-04,1801058177,ELP-4,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00463,2026-07-04,1679885529,DFW-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00464,2026-07-04,1023104213,HOU-4,Dr. Walcott asked for more samples; uses them to start patients while PA is pending.
+CN-00465,2026-07-04,1386804078,DFW-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00466,2026-07-05,1780205526,RGV-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00467,2026-07-05,1114934403,SAT-4,Dr. Venkatesh says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00468,2026-07-05,1265760771,TX-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00469,2026-07-05,1063696359,RGV-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00470,2026-07-05,1164446308,TX-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00471,2026-07-06,1487832887,AUS-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00472,2026-07-07,1942252549,ELP-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00473,2026-07-08,1679885529,DFW-2,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00474,2026-07-08,1528427200,DFW-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00475,2026-07-08,1871860700,DFW-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00476,2026-07-09,1073589586,DFW-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00477,2026-07-10,1366928640,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00478,2026-07-10,1952931693,TX-4,Dr. Ladd likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00479,2026-07-11,1538254255,HOU-2,Dr. Via reports injection hesitancy in new starts; wants a short video for patients.
+CN-00480,2026-07-11,1386872901,AUS-2,Dr. Latta mentions the Mounjaro savings program is easier to explain to patients.
+CN-00481,2026-07-12,1720107493,CRP-4,Dr. Collins asked for more samples; uses them to start patients while PA is pending.
+CN-00482,2026-07-13,1225323645,AUS-2,Dr. Salinas wants clearer guidance on managing GI side effects during titration.
+CN-00483,2026-07-13,1639313513,HOU-4,Dr. Moran mentions the Mounjaro savings program is easier to explain to patients.
+CN-00484,2026-07-13,1932218971,CRP-2,Dr. Walker wants clearer guidance on managing GI side effects during titration.
+CN-00485,2026-07-14,1538779368,LRD-1,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00486,2026-07-14,1306141312,SAT-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00487,2026-07-15,1861674855,SAT-2,Dr. Katselnik likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00488,2026-07-15,1649688573,CRP-4,"Dr. Sarabia: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00489,2026-07-16,1790780955,HOU-2,Dr. Domask moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00490,2026-07-17,1811995723,DFW-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00491,2026-07-17,1871536714,TX-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00492,2026-07-17,1518462506,HOU-3,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00493,2026-07-17,1528621760,HOU-1,Dr. Schaffer likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00494,2026-07-17,1306048673,TX-4,Dr. Church reports injection hesitancy in new starts; wants a short video for patients.
+CN-00495,2026-07-18,1255313763,TX-4,Dr. Weber likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00496,2026-07-18,1063621175,HOU-2,Dr. Toma says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00497,2026-07-18,1205848033,HOU-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00498,2026-07-18,1740569227,HOU-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00499,2026-07-19,1619926276,DFW-3,Dr. Zegarelli asked for more samples; uses them to start patients while PA is pending.
+CN-00500,2026-07-20,1023030269,DFW-2,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00501,2026-07-20,1104976539,LRD-2,Office ran out of starter samples two weeks before the next drop.
+CN-00502,2026-07-20,1801982020,HOU-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00503,2026-07-20,1952747735,SAT-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00504,2026-07-22,1871501874,DFW-1,Office ran out of starter samples two weeks before the next drop.
+CN-00505,2026-07-22,1508034927,HOU-4,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00506,2026-07-23,1013950484,RGV-1,Dr. Pean asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00507,2026-07-24,1538292693,CRP-4,Office ran out of starter samples two weeks before the next drop.
+CN-00508,2026-07-25,1134255250,SAT-1,Dr. Tenorio likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00509,2026-07-26,1861924623,TX-4,Dr. Smithee wants clearer guidance on managing GI side effects during titration.
+CN-00510,2026-07-26,1255335782,TX-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00511,2026-07-27,1336142512,TX-3,Dr. Brown says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00512,2026-07-28,1952741084,HOU-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00513,2026-07-28,1932385911,HOU-2,Dr. Oragwu asked for more samples; uses them to start patients while PA is pending.
+CN-00514,2026-07-28,1982231684,TX-1,Dr. Wirth reports injection hesitancy in new starts; wants a short video for patients.
+CN-00515,2026-07-29,1366641631,HOU-2,Dr. Fong mentions the Mounjaro savings program is easier to explain to patients.
+CN-00516,2026-07-29,1649206087,SAT-4,"Dr. Vizcarra: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00517,2026-07-29,1457886988,HOU-1,Dr. Holeman reports injection hesitancy in new starts; wants a short video for patients.
+CN-00518,2026-07-30,1508905837,TX-4,Dr. Kahl mentions the Mounjaro savings program is easier to explain to patients.
+CN-00519,2026-07-31,1821126913,TX-4,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00520,2026-07-31,1831678226,DFW-3,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00521,2026-08-01,1710969720,HOU-1,Dr. Rogers reports injection hesitancy in new starts; wants a short video for patients.
+CN-00522,2026-08-01,1932159951,DFW-2,Dr. Castro moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00523,2026-08-02,1548297229,TX-2,A few patients reported nausea in the first weeks; slower titration helped.
+CN-00524,2026-08-02,1063696359,RGV-1,"Pt Maria Gonzalez (DOB 03/14/1961, MRN 4481234) stopped after two doses because of cost; Dr. Hernandez asked us to call her at 956-555-0142."
+CN-00525,2026-08-03,1699339606,DFW-3,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00526,2026-08-03,1346529336,HOU-3,Dr. Qamar reports injection hesitancy in new starts; wants a short video for patients.
+CN-00527,2026-08-04,1548349814,DFW-1,Dr. Raja says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00528,2026-08-04,1912101585,HOU-2,Dr. Kandala wants clearer guidance on managing GI side effects during titration.
+CN-00529,2026-08-05,1447334800,DFW-1,Dr. Dimmitt asked for more samples; uses them to start patients while PA is pending.
+CN-00530,2026-08-05,1619386190,RGV-1,Dr. Cantazaro reports injection hesitancy in new starts; wants a short video for patients.
+CN-00531,2026-08-05,1053419572,TX-3,Dr. Prasad says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00532,2026-08-06,1982708111,SAT-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00533,2026-08-06,1003820572,DFW-3,Dr. Carlton says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00534,2026-08-06,1629099635,HOU-2,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00535,2026-08-06,1518253434,HOU-1,Dr. Wu likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00536,2026-08-06,1427165992,DFW-3,Dr. Chung wants clearer guidance on managing GI side effects during titration.
+CN-00537,2026-08-07,1033376983,TX-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00538,2026-08-07,1891225934,SAT-1,Dr. Hendricks asked for more samples; uses them to start patients while PA is pending.
+CN-00539,2026-08-08,1508864729,RGV-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00540,2026-08-08,1265440275,DFW-2,Dr. Wien mentions the Mounjaro savings program is easier to explain to patients.
+CN-00541,2026-08-09,1376593905,RGV-2,Dr. Gonzalez says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00542,2026-08-09,1861656548,SAT-1,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00543,2026-08-10,1750697280,TX-1,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00544,2026-08-11,1780205526,RGV-1,"Dr. Rugama mentioned patient Robert Kline, SSN 123-45-6789, needs a PA resubmission."
+CN-00545,2026-08-13,1417308271,TX-2,Dr. Okafor asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00546,2026-08-14,1356554281,DFW-2,Dr. Boddu mentions the Mounjaro savings program is easier to explain to patients.
+CN-00547,2026-08-14,1922388057,HOU-4,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00548,2026-08-14,1508073073,SAT-4,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00549,2026-08-15,1922633155,CRP-2,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00550,2026-08-16,1316957574,TX-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00551,2026-08-16,1588695423,TX-4,Staff unaware of the copay card; left cards and hub enrollment forms.
+CN-00552,2026-08-16,1720045842,DFW-3,Dr. Ledesma moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00553,2026-08-16,1760697668,DFW-1,Dr. Smitherman moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00554,2026-08-17,1487705034,HOU-1,Dr. Mussaji asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00555,2026-08-17,1710920178,TX-1,Dr. Wilson reports injection hesitancy in new starts; wants a short video for patients.
+CN-00556,2026-08-18,1346358413,CRP-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00557,2026-08-18,1104879907,DFW-4,Dr. Lakhian likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00558,2026-08-18,1861470361,HOU-2,Dr. Liberoni says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00559,2026-08-19,1629366075,HOU-2,Dr. Edwards asked for more samples; uses them to start patients while PA is pending.
+CN-00560,2026-08-19,1770791279,RGV-2,Dr. Ambriz says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00561,2026-08-20,1275740243,RGV-1,"Patient John Alvarez, DOB 7/2/1958, lives at 1420 Palm Ave, McAllen; missed two fills."
+CN-00562,2026-08-21,1790741726,SAT-3,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00563,2026-08-21,1285668475,DFW-2,Dr. Yeoham reports injection hesitancy in new starts; wants a short video for patients.
+CN-00564,2026-08-22,1770682619,TX-2,Dr. Buzbee mentions the Mounjaro savings program is easier to explain to patients.
+CN-00565,2026-08-22,1639270291,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00566,2026-08-23,1841640414,TX-1,Dr. Scherer wants clearer guidance on managing GI side effects during titration.
+CN-00567,2026-08-23,1689628257,DFW-4,Dr. Miklius mentions the Mounjaro savings program is easier to explain to patients.
+CN-00568,2026-08-24,1801047287,HOU-4,Dr. Hickey wants clearer guidance on managing GI side effects during titration.
+CN-00569,2026-08-25,1154523231,TX-2,Dr. Splenser mentions the Mounjaro savings program is easier to explain to patients.
+CN-00570,2026-08-25,1629066964,TX-1,Dr. Bakdash moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00571,2026-08-25,1497758767,TX-4,Dr. Halbert mentions the Mounjaro savings program is easier to explain to patients.
+CN-00572,2026-08-26,1639313513,HOU-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00573,2026-08-26,1730700030,SAT-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00574,2026-08-27,1548338619,HOU-2,Office ran out of starter samples two weeks before the next drop.
+CN-00575,2026-08-27,1134610009,HOU-2,Dr. Jiang mentions the Mounjaro savings program is easier to explain to patients.
+CN-00576,2026-08-28,1659780013,HOU-4,Dr. Yehya asked for more samples; uses them to start patients while PA is pending.
+CN-00577,2026-08-28,1760737068,HOU-1,Dr. Dowlatshahi likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00578,2026-08-28,1881914158,HOU-1,Dr. O'Leary says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00579,2026-08-28,1629066964,TX-1,Dr. Bakdash likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00580,2026-08-28,1851384952,HOU-3,Dr. Nino mentions the Mounjaro savings program is easier to explain to patients.
+CN-00581,2026-08-29,1891755500,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00582,2026-08-30,1629278312,HOU-3,Dr. Ahmed moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00583,2026-08-31,1124319819,AUS-2,Dr. Rashid moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00584,2026-09-01,1982813028,DFW-1,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00585,2026-09-02,1124064779,HOU-2,Dr. Syal moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00586,2026-09-02,1346535143,HOU-4,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00587,2026-09-03,1902986128,HOU-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00588,2026-09-03,1427687771,DFW-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00589,2026-09-04,1467922930,ELP-1,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00590,2026-09-05,1487611471,DFW-2,Dr. Lopez asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00591,2026-09-05,1861559213,HOU-4,Front desk translates the savings card terms for patients; asked for Spanish copies.
+CN-00592,2026-09-06,1548297096,AUS-3,Dr. Sharman likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00593,2026-09-06,1295774339,HOU-2,Dr. Boyd likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00594,2026-09-07,1215111273,TX-4,Dr. Page moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00595,2026-09-07,1568462901,TX-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00596,2026-09-08,1982079125,HOU-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00597,2026-09-09,1326429457,HOU-4,Dr. Linares-Cano mentions the Mounjaro savings program is easier to explain to patients.
+CN-00598,2026-09-09,1073612164,TX-1,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00599,2026-09-11,1205064102,HOU-3,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00600,2026-09-11,1942252549,ELP-2,Dr. Zayas says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00601,2026-09-11,1043606619,HOU-2,Dr. Enakuaa mentions the Mounjaro savings program is easier to explain to patients.
+CN-00602,2026-09-12,1275531469,ELP-2,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00603,2026-09-12,1720216443,HOU-4,Office ran out of starter samples two weeks before the next drop.
+CN-00604,2026-09-12,1144645177,TX-4,Dr. Webb likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00605,2026-09-12,1922145168,CRP-1,Dr. Bruce wants clearer guidance on managing GI side effects during titration.
+CN-00606,2026-09-13,1487905055,HOU-2,"Dr. Sendos: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00607,2026-09-13,1841845856,RGV-3,Dr. Garcia asked for more samples; uses them to start patients while PA is pending.
+CN-00608,2026-09-14,1962702779,TX-2,Dr. Wilson reports injection hesitancy in new starts; wants a short video for patients.
+CN-00609,2026-09-14,1154406437,SAT-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00610,2026-09-14,1104879907,DFW-4,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00611,2026-09-15,1275740243,RGV-4,Most patients at this clinic prefer Spanish; requested bilingual injection guides.
+CN-00612,2026-09-16,1063614436,TX-3,Older patients nervous about self-injecting; the nurse demo with the trainer pen helped.
+CN-00613,2026-09-16,1174518633,SAT-4,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00614,2026-09-16,1598175200,CRP-1,Dr. Ruiz says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00615,2026-09-16,1356636146,TX-3,Dr. Walgama asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00616,2026-09-17,1649277336,SAT-3,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00617,2026-09-18,1780688648,TX-1,Office ran out of starter samples two weeks before the next drop.
+CN-00618,2026-09-20,1396771259,DFW-2,Dr. Orfaly says PA paperwork is the main reason they default to the preferred GLP-1.
+CN-00619,2026-09-20,1275542664,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00620,2026-09-21,1669855250,DFW-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00621,2026-09-21,1912011966,HOU-3,Dr. Cumber says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00622,2026-09-21,1215933650,HOU-1,Dr. Montes asked again for Spanish-language starter kits; current patient materials are English only.
+CN-00623,2026-09-22,1861656548,SAT-1,Dr. Ghanta moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00624,2026-09-23,1568607984,SAT-1,Dr. Charles likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00625,2026-09-24,1144857871,TX-2,Dr. Salinas moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00626,2026-09-25,1659665396,TX-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00627,2026-09-25,1982085205,HOU-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00628,2026-09-27,1124464953,HOU-4,Dr. Milian likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00629,2026-09-27,1639228141,TX-2,Step edit requires metformin failure documentation; office wants a PA checklist.
+CN-00630,2026-09-27,1407879489,HOU-2,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00631,2026-09-28,1326334392,SAT-3,Dr. Maloy moving stable patients to Velarin for the weekly schedule; asked for titration guide.
+CN-00632,2026-09-28,1184155848,AUS-1,Dr. Pineda likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00633,2026-09-29,1679680938,TX-1,Endo team prefers the weekly pen for patients already on several daily pills.
+CN-00634,2026-09-29,1366473894,HOU-1,Dr. Trippett likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00635,2026-09-30,1134773286,ELP-3,Office manager reports several Velarin scripts abandoned at the pharmacy over out-of-pocket cost.
+CN-00636,2026-10-01,1033615976,RGV-3,"Dr. Lora: 'They like the drug, they can't afford the copay after month three.' Asked about the bridge program."
+CN-00637,2026-10-02,1316948391,DFW-2,Dr. Tan says patients balk at the copay once the savings card cap is reached; two dropped off at pickup this month.
+CN-00638,2026-10-02,1770998395,TX-2,Prior authorization for Velarin still takes 5-7 days with the Medicaid plans here; staff frustrated.
+CN-00639,2026-10-02,1417941873,TX-4,Dr. Butler likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00640,2026-10-02,1104879907,DFW-4,Dr. Lakhian likes the once-weekly dosing; fewer adherence calls than with daily orals.
+CN-00641,2026-10-03,1255778791,HOU-2,Dr. Holzman wants clearer guidance on managing GI side effects during titration.
+CN-00642,2026-10-03,1124347018,SAT-1,Heavy Ozempic loyalty in this practice; open to Velarin for patients with GI issues on it.
+CN-00643,2026-10-04,1538199708,HOU-1,Dr. Asaduddin asked for more samples; uses them to start patients while PA is pending.

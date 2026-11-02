@@ -11,6 +11,8 @@ dev = [
     "pytest>=9.1",
     "pytest-asyncio>=1.3",
     "honcho>=2.0",
+    # The demo-pack generator writes the field-insights PDF (data/demo/).
+    "fpdf2>=2.8",
 ]
 
 [tool.uv]
@@ -33,3 +35,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["agent/tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Mostly prose: call-note templates and the field-insights memo.
+"data/demo/generate.py" = ["E501"]
