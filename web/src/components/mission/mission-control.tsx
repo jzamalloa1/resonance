@@ -64,7 +64,7 @@ export function MissionControl() {
         >
           <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex min-h-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3">
-              <span className="hidden items-center gap-2 text-[13px] font-semibold tracking-tight sm:flex">
+              <span className="hidden shrink-0 items-center gap-2 text-[13px] font-semibold tracking-tight whitespace-nowrap xl:flex">
                 <span
                   className={cn("size-2 rounded-full", run.running ? "animate-pulse bg-accent-2" : "bg-line-strong")}
                 />
@@ -106,7 +106,7 @@ export function MissionControl() {
                   <span className="hidden sm:inline">{formatCost(run.usage.cost)}</span>
                 </TabsTrigger>
               </TabsList>
-              <span className="ml-auto hidden text-[12px] tabular-nums text-subtle md:inline">
+              <span className="ml-auto hidden shrink-0 text-[12px] whitespace-nowrap tabular-nums text-subtle md:inline">
                 {run.running ? `running · ${formatDuration(run.elapsed)}` : run.messages.length ? "idle" : ""}
               </span>
               <Button

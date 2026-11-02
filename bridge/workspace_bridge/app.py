@@ -1,25 +1,43 @@
-"""The workspace bridge.
+"""The workspace bridge: the web app's Python sidecar.
 
-The agent records its sandbox's name in the conversation's ``workspace``
-state; the web app checks that the conversation is the user's, then asks this
-service for a listing, a preview or a file by that name. It runs next to the
-web app on 127.0.0.1 and answers only requests carrying INTERNAL_API_TOKEN.
-Read-only: nothing here writes to a sandbox.
+- **Sandboxes.** The agent records its sandbox's name in the conversation's
+  ``workspace`` state; the web app checks that the conversation is the user's,
+  then asks for a listing, a preview or a file by that name. Read-only.
+- **The PHI shield.** Every upload to the data room is scanned here
+  (``/scan``) before it is stored, with the same code the agent uses
+  (agent/compliance), so there is one set of rules.
+- **The public-data catalog** (``/catalog``), from agent/publicdata.
+
+It runs next to the web app on 127.0.0.1 and answers only requests carrying
+INTERNAL_API_TOKEN.
 
     uv run --env-file .env uvicorn --app-dir bridge workspace_bridge.app:app --port 2025
 """
 
 from __future__ import annotations
 
+import asyncio
+import base64
 import hmac
 import os
 import posixpath
 import re
+import sys
+from pathlib import Path
 from typing import Annotated, Any, Protocol
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 
 from workspace_bridge import previews
+
+# The shield and the catalog live with the agent (it must stay self-contained
+# for `mda build`); the uv workspace shares one environment, so import by path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agent"))
+
+from compliance import phi  # noqa: E402
+from publicdata.catalog import SOURCES  # noqa: E402
+
+MAX_UPLOAD = 25 * 1024 * 1024
 
 ROOT = "/workspace"
 MAX_BYTES = 25 * 1024 * 1024
@@ -160,3 +178,30 @@ async def preview(name: str, path: Annotated[str, Query(min_length=2)]) -> dict[
         return previews.preview(clean, data, size)
     except Exception as error:  # noqa: BLE001 - a malformed file still gets a reply
         return {"path": clean, "size": size, "kind": "error", "error": f"Can't preview this file: {error}"}
+
+
+def _classifier() -> phi.Classifier | None:
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    from compliance.classifier import classify  # noqa: PLC0415
+
+    return classify
+
+
+@app.post("/scan", dependencies=[Auth])
+async def scan(request: Request, name: Annotated[str, Query(min_length=1, max_length=200)]) -> dict[str, Any]:
+    """Scan one upload (the raw bytes as the body). Returns the report and, when
+    something was redacted, the bytes to store instead."""
+    data = await request.body()
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(status_code=413, detail=f"file is larger than {MAX_UPLOAD >> 20} MB")
+    result = await asyncio.to_thread(phi.scan, name, data, _classifier())
+    return {
+        "report": result.report(),
+        "sanitized": base64.b64encode(result.sanitized).decode() if result.sanitized is not None else None,
+    }
+
+
+@app.get("/catalog", dependencies=[Auth])
+async def catalog() -> list[dict[str, str]]:
+    return [source.as_dict() for source in SOURCES.values()]

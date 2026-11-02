@@ -3,12 +3,13 @@
 import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CopilotChatReasoningMessage, useAgent } from "@/lib/copilotkit/react";
+import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { agentColor, agentName } from "@/lib/run/agents";
 import { summarizeResult, summarizeTool, toolLabel } from "@/lib/run/tools";
 import type { Progress } from "@/lib/run/use-run";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
+import { ThemeCards } from "./theme-cards";
 
 type Status = "inProgress" | "executing" | "complete" | string;
 
@@ -25,6 +26,7 @@ export function ToolCard(props: {
   result?: unknown;
 }) {
   if (props.name === "task") return <DelegationCard args={props.args} status={props.status} />;
+  if (props.name === "record_themes") return <ThemeCards args={props.args} status={props.status} />;
   return <CallCard {...props} />;
 }
 
@@ -104,9 +106,25 @@ function useToolProgress(callId: string | undefined): Progress | undefined {
 
 /** A delegation to a subagent: its type and task, and a way into its lane. */
 function DelegationCard({ args, status }: { args?: unknown; status?: Status }) {
-  const shell = useShell();
   const a = (args ?? {}) as { description?: string; subagent_type?: string };
   const done = status === "complete";
+  return (
+    <>
+      <DelegationRow a={a} done={done} />
+      {done && a.subagent_type === "insights-miner" ? <PublishedThemes /> : null}
+    </>
+  );
+}
+
+/** Themes the insights miner published (a subagent's own calls stay out of the chat). */
+function PublishedThemes() {
+  const { agent } = useAgent({ agentId: AGENT_ID, updates: [UseAgentUpdate.OnStateChanged] });
+  const themes = (agent?.state as { themes?: unknown[] } | undefined)?.themes;
+  return themes?.length ? <ThemeCards args={{ themes }} status="complete" /> : null;
+}
+
+function DelegationRow({ a, done }: { a: { description?: string; subagent_type?: string }; done: boolean }) {
+  const shell = useShell();
   return (
     <button
       type="button"

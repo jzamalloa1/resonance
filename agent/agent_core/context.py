@@ -16,10 +16,26 @@ Two readers:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Literal
 
 CONTEXT_KEY = "resonance"
+
+#: The lead's context block, carried into subagents (middleware/run_context.py).
+_CARRIED: ContextVar[dict[str, Any] | None] = ContextVar("resonance_run_context", default=None)
+
+
+@contextmanager
+def carry_run_context(block: dict[str, Any]) -> Iterator[None]:
+    """Make ``block`` the run context for everything awaited inside (subagents included)."""
+    token = _CARRIED.set(block or None)
+    try:
+        yield
+    finally:
+        _CARRIED.reset(token)
+
 
 Depth = Literal["quick", "deep"]
 
@@ -50,7 +66,9 @@ def factory_context(runtime: object) -> dict[str, Any]:
 def run_context() -> dict[str, Any]:
     """The current run's context block, from inside a running graph.
 
-    Outside a run (imports, unit tests) it is ``{}``.
+    The lead reads its runtime's context; a subagent (whose graph is invoked
+    without one) reads the block the lead carried in. Outside a run (imports,
+    unit tests) it is ``{}``.
     """
     try:
         from langgraph.runtime import get_runtime  # noqa: PLC0415
@@ -60,6 +78,9 @@ def run_context() -> dict[str, Any]:
             return block
     except Exception:  # noqa: BLE001 - no runtime outside a run
         pass
+    carried = _CARRIED.get()
+    if carried:
+        return dict(carried)
     try:
         from langgraph.config import get_config  # noqa: PLC0415
 

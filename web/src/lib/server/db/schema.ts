@@ -59,3 +59,42 @@ export const audit = sqliteTable(
   },
   (t) => [index("audit_user_at_idx").on(t.userId, t.at), index("audit_at_idx").on(t.at)],
 );
+
+/**
+ * The data room: every file a user uploaded, after the PHI shield. `status`
+ * is the shield's verdict — "clean", "redacted" (the stored copy is the
+ * redacted one) or "blocked" (nothing stored; the row keeps the report). Each
+ * new upload of the same file name is a new version in its `family`. The
+ * agent fills in `profile` and, once the user approves it, `mapping`.
+ */
+export const datasets = sqliteTable(
+  "datasets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The stored file's name (a PDF kept as redacted text ends in .txt). */
+    name: text("name").notNull(),
+    /** The uploaded name, lowercased: versions of one file share it. */
+    family: text("family").notNull(),
+    version: integer("version").notNull().default(1),
+    /** "table", "text" or "other". */
+    kind: text("kind").notNull(),
+    size: integer("size").notNull(),
+    sha256: text("sha256").notNull(),
+    status: text("status").notNull(),
+    /** "upload" or "demo". */
+    source: text("source").notNull().default("upload"),
+    phi: text("phi", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    profile: text("profile", { mode: "json" }).$type<Record<string, unknown>>(),
+    mapping: text("mapping", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** "none", "proposed" or "approved". */
+    mappingStatus: text("mapping_status").notNull().default("none"),
+    /** Relative to data/uploads/; null when the shield blocked the file. */
+    storagePath: text("storage_path"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("datasets_user_family_idx").on(t.userId, t.family, t.version)],
+);

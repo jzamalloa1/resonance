@@ -5,11 +5,13 @@ import { MissionControl } from "@/components/mission/mission-control";
 import { useShell } from "@/lib/shell";
 import { Basemap } from "./basemap";
 import { ChatDock } from "./chat-dock";
+import { DropTarget } from "./drop-target";
 
 /**
  * Explore: the full-bleed map under the glass command bar, the chat dock on
- * the right and Mission Control rising from the bottom. Keyed by thread, so
- * opening another conversation starts every panel fresh.
+ * the right and Mission Control rising from the bottom; files dropped anywhere
+ * go to the data room. Keyed by thread, so opening another conversation starts
+ * every panel fresh.
  */
 export function ExploreView() {
   const { threadId, chatOpen } = useShell();
@@ -21,6 +23,7 @@ export function ExploreView() {
         <ChatDock key={threadId} />
       </Suspense>
       <MissionControl key={`mc-${threadId}`} />
+      <DropTarget />
     </div>
   );
 }

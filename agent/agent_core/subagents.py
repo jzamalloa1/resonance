@@ -10,10 +10,21 @@ from __future__ import annotations
 
 from typing import Any
 
+from middleware.canvas import CanvasStateMiddleware
 from middleware.errors import FriendlyErrorMiddleware
 from middleware.provider_prompt import ProviderPromptMiddleware
 from middleware.provider_switch import ProviderSwitchMiddleware
+from middleware.tool_access import ToolAccessMiddleware
+from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
+from tools.datasets import (
+    DATA_ROOM_TOOLS,
+    DATASET_WRITING_TOOLS,
+    INTERRUPT_ON,
+    list_datasets,
+    load_datasets,
+    record_themes,
+)
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
 
 from agent_core.models import active_provider, model_for
@@ -39,7 +50,18 @@ are installed.
 """.strip()
 
 
-def _spec(name: str, description: str, prompt: str, tools: list[Any]) -> dict[str, Any]:
+WRITERS = WRITING_TOOLS | DATASET_WRITING_TOOLS
+
+
+def _spec(
+    name: str,
+    description: str,
+    prompt: str,
+    tools: list[Any],
+    *,
+    deny: set[str] | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
         "name": name,
         "description": description,
@@ -48,11 +70,15 @@ def _spec(name: str, description: str, prompt: str, tools: list[Any]) -> dict[st
         "model": model_for(active_provider(), "worker", False),
         "skills": SKILLS,
         "middleware": [
+            CanvasStateMiddleware(),
+            *([ToolAccessMiddleware(deny)] if deny else []),
+            ToolErrorMiddleware(),
             ProviderPromptMiddleware(),
             FriendlyErrorMiddleware(),
-            WorkspaceMiddleware(name, WRITING_TOOLS),
+            WorkspaceMiddleware(name, WRITERS),
             ProviderSwitchMiddleware("worker", stream=False),
         ],
+        **(extra or {}),
     }
 
 
@@ -95,5 +121,54 @@ rurality and distance. Distances are straight-line until drive times are
 available; say so.
 """,
             [fetch_access, fetch_prescribers],
+        ),
+        _spec(
+            "data-steward",
+            "The brand team's own data: loads uploaded files from the data room into the sandbox, profiles "
+            "them, proposes how each file's columns map to the analysis (the user approves or edits), and "
+            "normalizes approved files into /workspace/data/brand/. Give it the files (or 'all') and the goal.",
+            """
+You are the data steward. The user's uploads already passed the PHI shield:
+blocked files are unusable (say so and move on), redacted ones arrive redacted.
+
+1. list_datasets, then load_datasets for the files you were given.
+2. profile_dataset for each tabular file.
+3. Propose a mapping for every tabular file with confirm_schema_mapping, all in
+   the same turn so the user reviews them together. Use the profile's role
+   hints, name the grain, and flag anything doubtful in notes. Text files
+   (notes, PDFs) need no mapping.
+4. Once mappings come back approved (possibly edited: use the edited roles),
+   write one script that normalizes each approved table into
+   /workspace/data/brand/<name>.parquet with canonical columns: `zcta` (ZIP5 as
+   a 5-character string), `zip3`, `week_start`/`month`/`quarter`, `npi`, then
+   metrics. Run it and check row counts.
+5. Report what each file is, its grain and period, data quality issues, and
+   the small cells the shield flagged.
+""",
+            [*DATA_ROOM_TOOLS],
+            extra={"interrupt_on": INTERRUPT_ON},
+        ),
+        _spec(
+            "insights-miner",
+            "Qualitative insights: reads field-insight documents and rep call notes from the data room and "
+            "turns them into themes with counts, regions and verbatim quotes, published as theme cards. "
+            "Give it the files (or 'all text files') and what to look for.",
+            """
+You are the insights miner. You read what reps and field teams wrote and find
+the themes in it: what doctors and patients say about the brand, where, and
+how often. No shell: read files with read_file (use offset and limit for long
+ones) and grep.
+
+- load_datasets for the notes and documents (a PDF arrives with a .txt copy).
+- Read everything, then group it into 4-7 themes. Count mentions honestly
+  (notes, not words). Tie each theme to territories or regions from the notes'
+  rep_territory and the places named in the text.
+- Quote verbatim, two or three per theme, with the source (file and note id).
+  Text was redacted for patient identifiers: keep [NAME], [DOB] and the like as
+  they are, and never quote a redacted note if a clean one says the same.
+- Publish with record_themes once, then report the themes briefly.
+""",
+            [list_datasets, load_datasets, record_themes],
+            deny={"execute"},
         ),
     ]

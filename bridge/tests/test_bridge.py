@@ -135,3 +135,26 @@ def test_size_cap(client, monkeypatch):
         "/sandboxes/box-1/file", params={"path": "/workspace/data/public/places_zcta_tx.csv"}, headers=AUTH
     )
     assert response.status_code == 413
+
+
+def test_scan_blocks_redacts_and_passes(client):
+    def scan(name, body):
+        response = client.post("/scan", params={"name": name}, content=body, headers=AUTH)
+        assert response.status_code == 200
+        return response.json()
+
+    blocked = scan("p.csv", b"patient_name,dob\nAna Reyes,03/14/1961\n")
+    assert blocked["report"]["status"] == "blocked" and blocked["sanitized"] is None
+    redacted = scan("n.txt", b"Patient John Alvarez called from 956-555-0142.")
+    assert redacted["report"]["status"] == "redacted"
+    import base64
+
+    assert base64.b64decode(redacted["sanitized"]).decode() == "Patient [NAME] called from [PHONE]."
+    clean = scan("agg.csv", b"zip5,nbrx\n78501,40\n")
+    assert clean["report"]["status"] == "clean" and clean["report"]["rows"] == 1
+    assert client.post("/scan", params={"name": "x.csv"}, content=b"a", headers={}).status_code == 401
+
+
+def test_catalog(client):
+    sources = client.get("/catalog", headers=AUTH).json()
+    assert {s["id"] for s in sources} >= {"places", "acs", "partd", "hpsa", "svi"}

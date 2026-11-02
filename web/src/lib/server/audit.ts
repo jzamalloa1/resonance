@@ -22,7 +22,12 @@ export type AuditAction =
   | "thread.denied"
   | "thread.rename"
   | "thread.delete"
-  | "workspace.download";
+  | "workspace.download"
+  | "dataset.upload"
+  | "dataset.blocked"
+  | "dataset.delete"
+  | "dataset.download"
+  | "dataset.mapping";
 
 export interface AuditEntry {
   userId?: string | null;

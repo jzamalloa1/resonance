@@ -139,3 +139,32 @@ async def test_middleware_ignores_tools_that_cannot_touch_files(emitted):
 
     assert await middleware.awrap_tool_call(request, handler) is message
     assert emitted == []
+
+
+def test_subagents_see_the_carried_run_context():
+    from agent_core.context import carry_run_context, run_context
+
+    assert run_context() == {}
+    with carry_run_context({"user_id": "u1", "provider": "anthropic"}):
+        assert run_context()["user_id"] == "u1"
+    assert run_context() == {}
+
+
+async def test_a_failing_tool_becomes_its_result():
+    from langgraph.errors import GraphInterrupt
+    from middleware.tool_errors import ToolErrorMiddleware
+
+    middleware = ToolErrorMiddleware()
+    request = SimpleNamespace(tool_call={"name": "list_datasets", "id": "t1"})
+
+    async def boom(_request):
+        raise RuntimeError("data room unreachable")
+
+    message = await middleware.awrap_tool_call(request, boom)
+    assert message.status == "error" and "data room unreachable" in message.content
+
+    async def approval(_request):
+        raise GraphInterrupt(())
+
+    with pytest.raises(GraphInterrupt):
+        await middleware.awrap_tool_call(request, approval)

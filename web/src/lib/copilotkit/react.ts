@@ -12,5 +12,6 @@ export {
   useAgent,
   useConfigureSuggestions,
   useCopilotKit,
+  useInterrupt,
   useRenderTool,
 } from "@copilotkit/react-core/v2";

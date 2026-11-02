@@ -1,0 +1,61 @@
+"""The web app's internal API, for tools that read or update the data room.
+
+Requests carry INTERNAL_API_TOKEN and the run's user id. That id comes from
+the run context, which the web route stamps from the session: an agent can only
+ever reach the data of the user it is working for.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+import httpx
+
+from agent_core.context import run_context
+
+USER_HEADER = "x-resonance-user"
+
+
+class AppApiError(RuntimeError):
+    pass
+
+
+def _base() -> str:
+    return (os.environ.get("APP_INTERNAL_URL") or "http://127.0.0.1:3000").rstrip("/")
+
+
+def _headers() -> dict[str, str]:
+    token = os.environ.get("INTERNAL_API_TOKEN")
+    user = str(run_context().get("user_id") or "")
+    if not token:
+        raise AppApiError("INTERNAL_API_TOKEN is not set: the agent can't reach the data room.")
+    if not user:
+        raise AppApiError("This run has no user, so it has no data room (runs come from the web app).")
+    return {"authorization": f"Bearer {token}", USER_HEADER: user}
+
+
+async def request(method: str, path: str, *, json: Any = None) -> httpx.Response:
+    async with httpx.AsyncClient(base_url=_base(), timeout=httpx.Timeout(60.0, connect=10.0)) as http:
+        response = await http.request(method, f"/api/internal{path}", headers=_headers(), json=json)
+    if response.status_code == 404:
+        raise AppApiError(f"Not found in the data room: {path}")
+    if response.status_code >= 400:
+        raise AppApiError(f"Data room error {response.status_code} on {path}")
+    return response
+
+
+async def datasets() -> list[dict[str, Any]]:
+    return (await request("GET", "/datasets")).json()["datasets"]
+
+
+async def dataset(dataset_id: str) -> dict[str, Any]:
+    return (await request("GET", f"/datasets/{dataset_id}")).json()["dataset"]
+
+
+async def dataset_bytes(dataset_id: str) -> bytes:
+    return (await request("GET", f"/datasets/{dataset_id}/file")).content
+
+
+async def update_dataset(dataset_id: str, **patch: Any) -> dict[str, Any]:
+    return (await request("PATCH", f"/datasets/{dataset_id}", json=patch)).json()["dataset"]
