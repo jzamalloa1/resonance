@@ -44,11 +44,48 @@ The catalog the agent and the data room use is `agent/publicdata/catalog.py`.
 - **Geography** — each ZCTA belongs to the county holding most of its land,
   and through it to a state.
 
-### Planned (Phase 3+)
+## For the map (Phase 3)
+
+Fetched by the workspace bridge (`bridge/workspace_bridge/geo.py`), cached in
+the same folder, served to signed-in users through `/api/geo/*`.
+
+| Source | Publisher | Vintage | Grain | Used for |
+|---|---|---|---|---|
+| Cartographic Boundary Files: ZCTAs, 1:500,000 | Census | 2020 | ZCTA | ZIP-area shapes per state (66 MB once; a state's slice simplified to ~3 MB, ~0.8 MB gzipped) |
+| Cartographic Boundary Files: Counties, 1:20,000,000 | Census | 2024 | county | the national backdrop, state outlines |
+| PLACES: County Data | CDC | 2025 release | county | diagnosed diabetes (crude %) behind the map on landing |
+| Valhalla on OpenStreetMap | FOSSGIS e.V. | live | road network | drive-time areas (15/30/45/60 min) and minutes to the nearest endocrinologists |
+
+- **Shapes** are simplified as a *coverage* (shapely 2.2 `coverage_simplify`,
+  ~300 m), so neighboring ZIP areas keep sharing edges: no slivers or
+  overlaps. Coordinates are rounded to 4 decimals (~11 m).
+- **Valhalla's public server** is a fair-use demo service: each question is
+  asked once and cached; matrix legs over 150 km are refused, so only
+  endocrinologists within 140 km (straight line) are asked about. Override
+  with `VALHALLA_URL` for your own instance.
+- **Endocrinologists** are placed at their practice ZIP's internal point (Part
+  D gives the ZIP, not the street address), so drive times are ZIP-to-ZIP.
+
+### Derived per ZIP area (`agent/analytics/features.py`)
+
+`build_area_features` joins the sources above into one row per ZCTA with at
+least 300 adults (1,646 in Texas):
+
+| Column | From | How |
+|---|---|---|
+| `endos_within_30mi`, `nearest_endo_mi` | Part D + gazetteer | Part D endocrinologists within 30 miles (straight line), and the nearest |
+| `class_openness` | Part D | GLP-1 class claims written within 15 miles per 1,000 residents 65+ |
+| `brand_nbrx`, `brand_per_1k`, `resonance_index` | brand data + PLACES | NBRx over the period; per 1,000 diabetic adults; against the state rate (100). 1–10 NBRx: all three blank |
+| prescriber `brand_share` | brand HCP activity | brand Rx / class Rx per NPI; 1–10 brand Rx: blank |
+
+The demo-pack generator computes its drivers with the same functions, so the
+map shows the features the synthetic brand was built from.
+
+### Planned (Phase 6+)
 
 NPPES (prescriber details), CMS Open Payments (industry payments by product),
 Overture Maps places (pharmacies, clinics, community centers) via DuckDB,
-Valhalla drive-time isochrones, openFDA.
+openFDA.
 
 ## The brand's data: the Velarin demo pack
 

@@ -17,6 +17,7 @@ within each section.
 | | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` (agent process, bridge) | 3.1.0 / 26.0.0 / 3.1.5 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.0 / 0.54.0 |
+| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.6 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
@@ -30,6 +31,21 @@ within each section.
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-03 — `useAgentContext` values reach the graph as
+  `state["ag-ui"]["context"]`** (`[{description, value}]`, value a JSON
+  string): the 0.0.44 adapter writes them there, and CopilotKitMiddleware
+  (Python 0.1.96) doesn't read that key for its prompt note. Our
+  `AppContextMiddleware` reads it and appends the map context to the latest
+  user message per model call, instead of the system prompt, so the cached
+  prefix survives a slider move. Verified by capturing a run request from the
+  browser (`resonance.map` item present) and a unit test.
+- **2026-11-03 — CopilotKitMiddleware's "App Context" note falls back to the
+  whole runtime context** when the run has no CopilotKit context: today that
+  is our `{resonance: {user_id, depth, provider}}` block, appended to the
+  system prompt. Harmless (stable per conversation), but anything put in
+  `context.resonance` lands in the prompt; per-turn UI state goes through
+  `useAgentContext` instead.
 
 - **2026-11-02 — Inside `<CopilotChat>`, `useAgent` is a different agent
   instance** from the one the page runs: a custom-event subscription made in a
@@ -237,6 +253,24 @@ within each section.
   both sign-in paths (`/sign-in/email`, `/passkey/verify-authentication`):
   that's where the audit rows come from.
 
+## Map (MapLibre)
+
+- **2026-11-03 — MapLibre's own layers, not deck.gl, for Phase 3**: ~2,000
+  ZIP polygons and ~15,000 prescriber points render smoothly, and **feature
+  state** (`setFeatureState({source, id: zcta}, {bin})` with `promoteId`)
+  re-colors the whole state on a slider move without touching the source.
+  deck.gl stays an option for arcs and extrusions later.
+- **2026-11-03 — A `fitBounds` right after load can land far too wide**
+  (zoom 7.2 instead of 9.3 for the same box, intermittently) while the
+  container and padding settle. Fix: `resize()` and `setPadding()` just
+  before fitting, and re-fit (rather than ease) when the panels' padding
+  changes within 3 s of a fit. Checked over repeated loads.
+- **2026-11-03 — A style switch (theme) drops custom sources and layers.**
+  They are re-added on `style.load`, and a revision counter refills data and
+  feature state.
+- **2026-11-03 — Headless Chrome needs no flags for WebGL here**; forcing
+  SwiftShader (`--use-angle=swiftshader`) left the map canvas black.
+
 ## Styling
 
 - **2026-11-02 — CopilotChat's input overlay has no background**: once a
@@ -283,6 +317,18 @@ within each section.
   7.0.2. Biome is the linter (it needs no TypeScript API).
 
 ## Data sources
+
+- **2026-11-03 — Valhalla's public server misreads `+` in a GET `json=`
+  query** (Python's default JSON separators, URL-encoded): "Failed to parse
+  json request". POST the JSON body instead. Matrix legs over 150 km are
+  refused (error 154).
+- **2026-11-03 — shapely 2.2's `coverage_simplify`** simplifies ZIP areas
+  without gaps between neighbors; Texas's 1,989 ZCTAs go from 423k to ~150k
+  vertices in about a second. pyshp reads the Census shapefile from memory,
+  so the bridge needs no GDAL.
+- **2026-11-03 — The demo pack's resonance index blanks ~30 % of Texas ZIP
+  areas** (491 of 1,646 have 1–10 NBRx over the year). That is the small-cell
+  rule doing its job; pooling or a longer window would fill some in.
 
 - **2026-11-02 — CMS data-api latency swings widely**: the same `/stats` call
   answered in 0.5 s one hour and 66 s the next, and a 5,000-row page in 5–55 s.
