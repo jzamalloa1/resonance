@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, ChevronDown, Coins, GitBranch, ListTodo, Network } from "lucide-react";
+import { Brain, ChevronDown, Coins, FolderOpen, GitBranch, ListTodo, Network, SquareTerminal } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,18 +9,21 @@ import { lastQuestion } from "@/lib/run/derive";
 import { formatCost, formatDuration, useRun } from "@/lib/run/use-run";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
+import { ConsoleView } from "./console-view";
 import { CostView } from "./cost-view";
 import { LanesView } from "./lanes-view";
 import { PlanView } from "./plan-view";
 import { ReasoningView } from "./reasoning-view";
 import { RunGraph } from "./run-graph";
+import { WorkspaceView } from "./workspace-view";
 
-type Tab = "graph" | "lanes" | "plan" | "reasoning" | "cost";
+type Tab = "graph" | "lanes" | "plan" | "workspace" | "console" | "reasoning" | "cost";
 
 /**
  * The Run Theater's control room: a bottom sheet over the map with the run as
- * a live graph, one lane per subagent, the plan, the lead's reasoning and
- * what it all cost. Opens itself the first time a run delegates.
+ * a live graph, one lane per subagent, the plan, the sandbox's files and
+ * console, the lead's reasoning and what it all cost. Opens itself the first
+ * time a run delegates.
  */
 export function MissionControl() {
   const shell = useShell();
@@ -42,6 +45,8 @@ export function MissionControl() {
 
   const live = run.lanes.filter((l) => l.status !== "done").length;
   const doneTodos = run.todos.filter((t) => t.status === "completed").length;
+  const files = Object.keys(run.workspace.files).length;
+  const runningCommands = run.console.filter((c) => c.end === undefined).length;
 
   return (
     <AnimatePresence>
@@ -59,7 +64,7 @@ export function MissionControl() {
         >
           <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="flex min-h-0 flex-1 flex-col">
             <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3">
-              <span className="hidden items-center gap-2 text-[13px] font-semibold tracking-tight sm:flex">
+              <span className="hidden shrink-0 items-center gap-2 text-[13px] font-semibold tracking-tight whitespace-nowrap xl:flex">
                 <span
                   className={cn("size-2 rounded-full", run.running ? "animate-pulse bg-accent-2" : "bg-line-strong")}
                 />
@@ -80,6 +85,18 @@ export function MissionControl() {
                   Plan
                   {run.todos.length ? <Count n={`${doneTodos}/${run.todos.length}`} /> : null}
                 </TabsTrigger>
+                <TabsTrigger value="workspace">
+                  <FolderOpen />
+                  <span className="hidden sm:inline">Workspace</span>
+                  {files ? <Count n={files} /> : null}
+                </TabsTrigger>
+                <TabsTrigger value="console">
+                  <SquareTerminal />
+                  <span className="hidden sm:inline">Console</span>
+                  {run.console.length ? (
+                    <Count n={runningCommands || run.console.length} live={runningCommands > 0} />
+                  ) : null}
+                </TabsTrigger>
                 <TabsTrigger value="reasoning">
                   <Brain />
                   <span className="hidden sm:inline">Reasoning</span>
@@ -89,7 +106,7 @@ export function MissionControl() {
                   <span className="hidden sm:inline">{formatCost(run.usage.cost)}</span>
                 </TabsTrigger>
               </TabsList>
-              <span className="ml-auto hidden text-[12px] tabular-nums text-subtle md:inline">
+              <span className="ml-auto hidden shrink-0 text-[12px] whitespace-nowrap tabular-nums text-subtle md:inline">
                 {run.running ? `running · ${formatDuration(run.elapsed)}` : run.messages.length ? "idle" : ""}
               </span>
               <Button
@@ -107,6 +124,7 @@ export function MissionControl() {
                 running={run.running}
                 calls={run.calls}
                 lanes={run.lanes}
+                progress={run.progress}
               />
             </TabsContent>
             <TabsContent value="lanes" className="flex-1">
@@ -114,6 +132,12 @@ export function MissionControl() {
             </TabsContent>
             <TabsContent value="plan" className="flex-1">
               <PlanView todos={run.todos} />
+            </TabsContent>
+            <TabsContent value="workspace" className="min-h-0 flex-1">
+              <WorkspaceView workspace={run.workspace} threadId={run.threadId} />
+            </TabsContent>
+            <TabsContent value="console" className="min-h-0 flex-1">
+              <ConsoleView commands={run.console} now={Date.now()} />
             </TabsContent>
             <TabsContent value="reasoning" className="flex-1">
               <ReasoningView notes={run.reasoning} running={run.running} />

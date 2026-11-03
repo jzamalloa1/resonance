@@ -1,7 +1,8 @@
 /**
  * Zero-cost checks for the CopilotKit route's guard rails, on a throwaway
- * database: the path classifier matches the runtime's router, and thread
- * claims give a thread to its first user and refuse everyone else.
+ * database: the path classifier matches the runtime's router, thread claims
+ * give a thread to its first user and refuse everyone else, and the internal
+ * API (the agent's way into the data room) wants the token and a user.
  *
  *   npm run verify:routes
  *
@@ -78,6 +79,14 @@ async function main() {
   threads.saveSnapshot("t-1", { messages: [{ id: "m1", role: "user", content: "hi" }], state: { todos: [] } });
   check(threads.getSnapshot("t-1")?.messages.length === 1, "a snapshot round-trips");
   check(threads.deleteThread("t-1", "u-a") && threads.ownerOf("t-1") === undefined, "the owner deletes it");
+
+  process.env.INTERNAL_API_TOKEN = "verify-token";
+  const { internalUser } = await import("../src/lib/server/internal");
+  const call = (headers: Record<string, string>) => internalUser(new Request("http://x/api/internal", { headers }));
+  check(call({ authorization: "Bearer verify-token", "x-resonance-user": "u-a" }) === "u-a", "internal: token + user");
+  check(call({ authorization: "Bearer wrong-token!", "x-resonance-user": "u-a" }) === null, "internal: wrong token");
+  check(call({ "x-resonance-user": "u-a" }) === null, "internal: no token");
+  check(call({ authorization: "Bearer verify-token" }) === null, "internal: no user");
 }
 
 main()

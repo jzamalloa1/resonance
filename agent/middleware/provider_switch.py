@@ -67,8 +67,7 @@ def _without_anthropic_caching(request: ModelRequest) -> ModelRequest:
     system = request.system_message
     if system is not None and isinstance(system.content, list):
         blocks: list[Any] = [
-            {k: v for k, v in b.items() if k != "cache_control"} if isinstance(b, dict) else b
-            for b in system.content
+            {k: v for k, v in b.items() if k != "cache_control"} if isinstance(b, dict) else b for b in system.content
         ]
         if len(blocks) == 1 and isinstance(blocks[0], dict) and set(blocks[0]) == {"type", "text"}:
             system = SystemMessage(content=blocks[0]["text"])

@@ -20,6 +20,12 @@ dependencies = [
     "langsmith>=0.14.16",
     # Text from attached PDFs (attachments middleware). Pure Python.
     "pypdf>=6",
+    # Public data and uploads, in the agent process: parse, aggregate and cache
+    # what the fetch tools pull before it goes into the sandbox; read uploaded
+    # spreadsheets for the PHI shield.
+    "pandas>=3",
+    "pyarrow>=22",
+    "openpyxl>=3.1",
 ]
 
 # NOT using `--prerelease allow` (it resolves langchain/pydantic to alphas globally).

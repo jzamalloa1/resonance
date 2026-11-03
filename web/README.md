@@ -18,11 +18,15 @@ npm run db:auth-schema       # after changing auth plugins: regenerate Better Au
 
 ```
 src/app/(auth)/            login, signup (passkey first, password fallback)
-src/app/(app)/             the signed-in app: explore, settings, audit, styleboard, placeholders
-src/app/api/               auth (Better Auth), copilotkit (runtime + ownership), threads
-src/components/            ui (shadcn-style on Radix), shell, explore, mission, settings, brand
-src/lib/run/               the Run Theater model: lanes, plan, reasoning, graph, useRun()
-src/lib/server/            db (Drizzle + migrations), auth, identity, threads, history runner, audit
+src/app/(app)/             the signed-in app: explore, data (data room), settings, audit, styleboard, placeholders
+src/app/api/               auth (Better Auth), copilotkit (runtime + ownership), threads,
+                           datasets (uploads through the PHI shield, demo pack), workspace (sandbox
+                           index, previews, downloads), internal/datasets (the agent's way in: token + user)
+src/components/            ui (shadcn-style on Radix), shell, explore (chat, cards, drop target),
+                           mission (graph, lanes, plan, workspace, console…), approvals, data-room, settings, brand
+src/lib/run/               the Run Theater model: lanes, plan, reasoning, graph, workspace, console, useRun()
+src/lib/server/            db (Drizzle + migrations), auth, identity, threads, history runner, audit,
+                           datasets, workspace (bridge client), internal (token check)
 src/proxy.ts               no session cookie → /login
 drizzle/                   SQL migrations, applied when the database opens
 ```

@@ -390,6 +390,12 @@ html:root [data-copilotkit] .copilotKitInput:focus-within {
   box-shadow: 0 0 0 3px var(--rs-accent-soft);
 }
 
+/* The input floats over the transcript with no background of its own: fade
+   the transcript out beneath it, so text never shows through the disclaimer. */
+html:root [data-copilotkit] [data-testid="copilot-input-overlay"] {
+  background: linear-gradient(to bottom, transparent, var(--rs-panel-solid) 28px);
+}
+
 /* MapLibre's attribution, in glass, out of the way of the phone tab bar. */
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: var(--rs-panel-strong);

@@ -23,7 +23,14 @@ const ROW = 92;
  * sandbox where code ran. A pure function of the conversation, so it
  * rebuilds on every update and replays from saved history.
  */
-export function buildGraph(question: string, running: boolean, calls: LeadCall[], lanes: Lane[]) {
+export function buildGraph(
+  question: string,
+  running: boolean,
+  calls: LeadCall[],
+  lanes: Lane[],
+  /** Live progress by delegation id: a working subagent shows its current step. */
+  progress: Record<string, { step?: string; detail?: string | null; pct?: number | null }> = {},
+) {
   const nodes: Node<CardData>[] = [];
   const edges: Edge[] = [];
   const column: Node<CardData>[][] = [[], [], [], [], []];
@@ -77,7 +84,7 @@ export function buildGraph(question: string, running: boolean, calls: LeadCall[]
     add(2, id, {
       kind: "agent",
       title: agentName(lane.subagentType),
-      subtitle: lane.description,
+      subtitle: liveStep(lane, progress) ?? lane.description,
       status: lane.status === "done" ? "done" : lane.status === "working" ? "running" : "idle",
       color: agentColor(lane.subagentType),
     });
@@ -129,4 +136,13 @@ export function buildGraph(question: string, running: boolean, calls: LeadCall[]
     });
   }
   return { nodes, edges };
+}
+
+function liveStep(
+  lane: Lane,
+  progress: Record<string, { step?: string; detail?: string | null; pct?: number | null }>,
+): string | undefined {
+  const p = progress[lane.taskId];
+  if (lane.status === "done" || !p?.step || p.step === "done") return undefined;
+  return [p.step, p.detail].filter(Boolean).join(" · ");
 }

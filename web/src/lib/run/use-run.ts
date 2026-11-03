@@ -4,18 +4,15 @@ import type { Message } from "@ag-ui/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readUsage, summarize, type UsageSummary } from "@/lib/agent/pricing";
 import { UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
-import { AGENT_ID } from "@/lib/shell";
+import { AGENT_ID, useShell } from "@/lib/shell";
+import { commandsFromMessages, mergeConsole } from "./console";
 import { leadCalls, readReasoning, readTodos } from "./derive";
 import { deriveLanes, isSubagentMessage } from "./lanes";
+import { useLiveRun } from "./live";
 import type { ToolCallLike } from "./tools";
+import { mergeWorkspace, readWorkspace } from "./workspace";
 
-/** A `resonance.progress` custom event, as tools emit it (Phase 2). */
-export interface Progress {
-  lane?: string;
-  step?: string;
-  pct?: number;
-  detail?: string;
-}
+export type { Progress } from "./live";
 
 export interface Timing {
   start: number;
@@ -69,19 +66,20 @@ export function useRun() {
     if (!running) setRunStart(null);
   }, [running]);
 
-  // Progress events from tools, per lane.
-  const [progress, setProgress] = useState<Record<string, Progress>>({});
-  useEffect(() => {
-    if (!agent) return;
-    const sub = agent.subscribe({
-      onCustomEvent: ({ event }) => {
-        if (event.name !== "resonance.progress") return;
-        const p = (event.value ?? {}) as Progress;
-        setProgress((prev) => ({ ...prev, [p.lane ?? "lead"]: p }));
-      },
-    });
-    return () => sub.unsubscribe();
-  }, [agent]);
+  // What only the live stream carries (progress, console output, a working
+  // subagent's files), collected once for the app by LiveRunProvider.
+  const { threadId } = useShell();
+  const { progress, files: liveFiles, console: liveConsole } = useLiveRun();
+
+  const workspace = useMemo(() => mergeWorkspace(liveFiles, readWorkspace(state)), [liveFiles, state]);
+  const consoleLog = useMemo(() => {
+    const owner = new Map<string, string>();
+    for (const lane of lanes) for (const step of lane.steps) owner.set(step.id, lane.subagentType);
+    return mergeConsole(
+      liveConsole,
+      commandsFromMessages(messages, (id) => owner.get(id) ?? "resonance"),
+    );
+  }, [liveConsole, messages, lanes]);
 
   return {
     agent,
@@ -94,6 +92,9 @@ export function useRun() {
     calls,
     timings: timings.current,
     progress,
+    workspace,
+    console: consoleLog,
+    threadId,
     elapsed: runStart ? Math.max(0, Math.round((Date.now() - runStart) / 1000)) : 0,
     tick,
   };

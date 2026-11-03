@@ -130,9 +130,7 @@ def _without_refusal(response: ModelResponse | AIMessage) -> ModelResponse | AIM
     if not any(_declined(m) for m in messages):
         return response
     replaced = [
-        AIMessage(content=_refusal_text(m), id=m.id, response_metadata=m.response_metadata)
-        if _declined(m)
-        else m
+        AIMessage(content=_refusal_text(m), id=m.id, response_metadata=m.response_metadata) if _declined(m) else m
         for m in messages
     ]
     logger.warning("Model declined the request: %s", messages[-1].response_metadata.get("stop_details"))

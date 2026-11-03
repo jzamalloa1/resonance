@@ -82,6 +82,24 @@ Badge (tones), Panel, Tooltip, DropdownMenu, Tabs, Segmented (sliding thumb),
 Switch, Dialog, Kbd, Skeleton, Toaster (sonner). The command palette is cmdk;
 the run graph is React Flow.
 
+## Patterns (Phase 2)
+
+- **PHI shield verdicts** are status colors with an icon and a word, never
+  color alone: Clean (good, shield-check), Redacted · n (warning,
+  shield-alert), Blocked (danger, shield-x). Small cells are warning text with
+  the column and share.
+- **Approval cards** wear an accent border, a "waiting for you" badge and a
+  primary button that counts edits ("Approve with 1 edit"). Editable roles
+  keep their entity color (geography, time, entity, metric) from the series
+  palette; "ignore" is struck through.
+- **Console**: a darker terminal panel; stdout in muted ink, stderr in
+  warning; exit codes as a green check or a red "exit n" chip. **Workspace**:
+  files grouped by folder in a fixed order (uploads, brand, public, out,
+  scripts), each with its maker's agent color dot, and a cyan "new" badge for
+  90 seconds after it lands.
+- **Live progress** is a 2 px aurora bar under the tool card, with the step's
+  detail ("page 4/7 · 18k claims") in place of the arguments.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go
