@@ -168,3 +168,18 @@ async def test_a_failing_tool_becomes_its_result():
 
     with pytest.raises(GraphInterrupt):
         await middleware.awrap_tool_call(request, approval)
+
+
+async def test_events_inside_a_subagent_name_the_delegation(monkeypatch):
+    from agent_core.context import TASK_CALL, carry_run_context
+
+    seen = []
+
+    async def capture(name, payload):
+        seen.append(payload)
+
+    monkeypatch.setattr(events, "adispatch_custom_event", capture)
+    await events.emit(events.PROGRESS, {"call": "c1"})
+    with carry_run_context({"user_id": "u", TASK_CALL: "task-9"}):
+        await events.emit(events.PROGRESS, {"call": "c2"})
+    assert seen == [{"call": "c1"}, {"call": "c2", "task": "task-9"}]

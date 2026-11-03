@@ -137,3 +137,28 @@ async def test_cache_builds_once(tmp_path, monkeypatch):
     assert (hit_first, hit_second, calls) == (False, True, 1)
     pd.testing.assert_frame_equal(first, second)
     assert (tmp_path / "test-key.parquet").exists()
+
+
+async def test_slow_cms_requests_send_a_heartbeat(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(partd, "HEARTBEAT", 0.05)
+
+    async def slow_get(http, url, *, params=None, attempts=4):
+        await asyncio.sleep(0.12)
+        if url.endswith("/stats"):
+            return SimpleNamespace(json=lambda: {"found_rows": 3})
+        return SimpleNamespace(json=lambda: [{"Tot_Clms": "20"}] * 3)
+
+    monkeypatch.setattr(partd, "get", slow_get)
+    seen = []
+
+    async def report(step, pct=None, detail=None):
+        seen.append(detail)
+
+    rows = await partd._paged("https://x/data", [], "Part D", report, count_claims=True)
+    assert len(rows) == 3
+    assert seen[0] == "asking CMS how many rows"
+    assert any("waiting on CMS" in d for d in seen)
+    assert seen[-1] == "page 1/1 · 0k claims"

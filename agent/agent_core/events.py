@@ -16,12 +16,19 @@ from typing import Any
 
 from langchain_core.callbacks import adispatch_custom_event
 
+from agent_core.context import current_task_call
+
 PROGRESS = "resonance.progress"
 CONSOLE = "resonance.console"
 WORKSPACE = "resonance.workspace"
 
 
 async def emit(name: str, payload: dict[str, Any]) -> None:
+    # Inside a subagent, name the delegation: its tool calls reach the browser
+    # only when they finish, so the lane is the only place to show live work.
+    task = current_task_call()
+    if task:
+        payload = {**payload, "task": task}
     try:
         await adispatch_custom_event(name, payload)
     except Exception:  # noqa: BLE001 - no run to attach to (tests, scripts)

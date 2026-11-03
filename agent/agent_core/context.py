@@ -23,6 +23,9 @@ from typing import Any, Literal
 
 CONTEXT_KEY = "resonance"
 
+#: Inside a subagent: the id of the lead's ``task`` call running it.
+TASK_CALL = "_task_call"
+
 #: The lead's context block, carried into subagents (middleware/run_context.py).
 _CARRIED: ContextVar[dict[str, Any] | None] = ContextVar("resonance_run_context", default=None)
 
@@ -94,3 +97,9 @@ def run_context() -> dict[str, Any]:
 
 def depth_of(block: Mapping[str, Any]) -> Depth:
     return "quick" if block.get("depth") == "quick" else "deep"
+
+
+def current_task_call() -> str | None:
+    """The delegation (lead ``task`` call) the current code runs under, if any."""
+    carried = _CARRIED.get()
+    return str(carried.get(TASK_CALL)) if carried and carried.get(TASK_CALL) else None

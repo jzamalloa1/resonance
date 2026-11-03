@@ -27,8 +27,10 @@ install:
 dev:
 	uv run honcho start
 
+# The dev server runs one run at a time by default, so a second conversation
+# waits for the first; N_JOBS_PER_WORKER lets eight run side by side.
 agent:
-	cd agent && $(MDA) dev . --no-browser
+	cd agent && N_JOBS_PER_WORKER=8 $(MDA) dev . --no-browser
 
 web:
 	cd web && npm run dev

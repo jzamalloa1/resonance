@@ -124,6 +124,7 @@ export function MissionControl() {
                 running={run.running}
                 calls={run.calls}
                 lanes={run.lanes}
+                progress={run.progress}
               />
             </TabsContent>
             <TabsContent value="lanes" className="flex-1">

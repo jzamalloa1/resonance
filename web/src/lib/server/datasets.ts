@@ -19,6 +19,7 @@ import { datasets } from "./db/schema";
 export const ACCEPTED = [".csv", ".tsv", ".xlsx", ".pdf", ".txt", ".md", ".json", ".geojson"];
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+// Runtime data, outside the app: the fs calls below opt out of build tracing.
 const UPLOADS = process.env.RESONANCE_UPLOADS ?? path.resolve(process.cwd(), "..", "data", "uploads");
 const BRIDGE = process.env.WORKSPACE_BRIDGE_URL ?? "http://127.0.0.1:2025";
 
@@ -133,8 +134,13 @@ export async function ingest(
   let storagePath: string | null = null;
   if (report.status !== "blocked") {
     storagePath = path.join(userId, id, stored);
-    await fs.mkdir(path.join(UPLOADS, userId, id), { recursive: true });
-    await fs.writeFile(path.join(UPLOADS, storagePath), sanitized ?? bytes);
+    await fs.mkdir(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ UPLOADS, userId, id), {
+      recursive: true,
+    });
+    await fs.writeFile(
+      /*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ UPLOADS, storagePath),
+      sanitized ?? bytes,
+    );
   }
   const row = db()
     .insert(datasets)
@@ -191,14 +197,20 @@ export function getDataset(id: string, userId: string): Dataset | undefined {
 export async function readDataset(id: string, userId: string): Promise<{ row: Dataset; bytes: Buffer } | undefined> {
   const row = owned(id, userId);
   if (!row?.storagePath) return undefined;
-  return { row: toDataset(row), bytes: await fs.readFile(path.join(UPLOADS, row.storagePath)) };
+  return {
+    row: toDataset(row),
+    bytes: await fs.readFile(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ UPLOADS, row.storagePath)),
+  };
 }
 
 export async function deleteDataset(id: string, userId: string): Promise<boolean> {
   const row = owned(id, userId);
   if (!row) return false;
   db().delete(datasets).where(eq(datasets.id, id)).run();
-  await fs.rm(path.join(UPLOADS, userId, id), { recursive: true, force: true });
+  await fs.rm(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ UPLOADS, userId, id), {
+    recursive: true,
+    force: true,
+  });
   return true;
 }
 
@@ -220,8 +232,10 @@ export function updateDataset(
 /** The Velarin demo pack (data/demo/velarin), every file but the README. */
 export async function demoPackFiles(): Promise<{ name: string; bytes: Buffer }[]> {
   const dir = path.resolve(process.cwd(), "..", "data", "demo", "velarin");
-  const names = (await fs.readdir(dir)).filter((n) => n !== "README.md").sort();
-  return Promise.all(names.map(async (name) => ({ name, bytes: await fs.readFile(path.join(dir, name)) })));
+  const names = (await fs.readdir(/*turbopackIgnore: true*/ dir)).filter((n) => n !== "README.md").sort();
+  return Promise.all(
+    names.map(async (name) => ({ name, bytes: await fs.readFile(/*turbopackIgnore: true*/ path.join(dir, name)) })),
+  );
 }
 
 export interface PublicSource {

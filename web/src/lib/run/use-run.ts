@@ -5,29 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { readUsage, summarize, type UsageSummary } from "@/lib/agent/pricing";
 import { UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { AGENT_ID, useShell } from "@/lib/shell";
-import {
-  applyConsoleEvent,
-  type ConsoleCommand,
-  type ConsoleEvent,
-  commandsFromMessages,
-  mergeConsole,
-} from "./console";
+import { commandsFromMessages, mergeConsole } from "./console";
 import { leadCalls, readReasoning, readTodos } from "./derive";
 import { deriveLanes, isSubagentMessage } from "./lanes";
+import { useLiveRun } from "./live";
 import type { ToolCallLike } from "./tools";
-import { mergeWorkspace, readWorkspace, type Workspace } from "./workspace";
+import { mergeWorkspace, readWorkspace } from "./workspace";
 
-/** A `resonance.progress` event (agent_core/events.py): one tool call's progress. */
-export interface Progress {
-  /** The tool call reporting it. */
-  call?: string;
-  label?: string;
-  step?: string;
-  /** 0..1, or null while the total is unknown. */
-  pct?: number | null;
-  detail?: string | null;
-  at?: number;
-}
+export type { Progress } from "./live";
 
 export interface Timing {
   start: number;
@@ -81,35 +66,10 @@ export function useRun() {
     if (!running) setRunStart(null);
   }, [running]);
 
-  // What only the live stream carries: progress per tool call, sandbox file
-  // changes from subagents still at work, and console output. Per conversation.
+  // What only the live stream carries (progress, console output, a working
+  // subagent's files), collected once for the app by LiveRunProvider.
   const { threadId } = useShell();
-  const [progress, setProgress] = useState<Record<string, Progress>>({});
-  const [liveFiles, setLiveFiles] = useState<Partial<Workspace>>({});
-  const [liveConsole, setLiveConsole] = useState<ConsoleCommand[]>([]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on a conversation switch
-  useEffect(() => {
-    setProgress({});
-    setLiveFiles({});
-    setLiveConsole([]);
-  }, [threadId]);
-  useEffect(() => {
-    if (!agent) return;
-    const sub = agent.subscribe({
-      onCustomEvent: ({ event }) => {
-        const value = (event.value ?? {}) as Record<string, unknown>;
-        if (event.name === "resonance.progress") {
-          const p = value as Progress;
-          if (p.call) setProgress((prev) => ({ ...prev, [p.call as string]: p }));
-        } else if (event.name === "resonance.workspace") {
-          setLiveFiles((prev) => mergeWorkspace(prev, value as Partial<Workspace>));
-        } else if (event.name === "resonance.console") {
-          setLiveConsole((prev) => applyConsoleEvent(prev, value as unknown as ConsoleEvent));
-        }
-      },
-    });
-    return () => sub.unsubscribe();
-  }, [agent]);
+  const { progress, files: liveFiles, console: liveConsole } = useLiveRun();
 
   const workspace = useMemo(() => mergeWorkspace(liveFiles, readWorkspace(state)), [liveFiles, state]);
   const consoleLog = useMemo(() => {

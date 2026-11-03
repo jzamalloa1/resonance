@@ -71,7 +71,9 @@ function LaneRow({
   const done = lane.steps.filter((s) => s.done).length;
   // The lane's live step: its newest unfinished call that reports progress.
   const live = [...lane.steps].reverse().find((s) => !s.done && progress[s.id]);
-  const current = live ? progress[live.id] : undefined;
+  const delegated = progress[lane.taskId];
+  const current =
+    lane.status === "done" ? undefined : live ? progress[live.id] : delegated?.pct !== 1 ? delegated : undefined;
   const pct =
     lane.status === "done" ? 1 : lane.steps.length ? (done + (current?.pct ?? 0)) / (lane.steps.length + 1) : 0;
   const start = span?.start ?? now;

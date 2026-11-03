@@ -9,7 +9,9 @@ with only the columns we need.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import math
+import time
 from typing import NamedTuple
 
 import pandas as pd
@@ -21,6 +23,8 @@ from .states import state as resolve_state
 
 PAGE = 5_000
 CONCURRENCY = 3
+#: CMS's API sometimes takes a minute per request: say so every few seconds.
+HEARTBEAT = 5.0
 
 
 class DrugClass(NamedTuple):
@@ -98,29 +102,52 @@ def _filters(state: str, generics: tuple[str, ...]) -> list[tuple[str, str]]:
 
 async def _paged(url: str, params: list[tuple[str, str]], step: str, report: Report, count_claims: bool) -> list[dict]:
     """Every row of a filtered CMS data-api query, CONCURRENCY pages at a time."""
-    async with client() as http:
-        stats = await get(http, f"{url}/stats", params=params)
-        total = int(stats.json().get("found_rows") or 0)
-        pages = max(1, math.ceil(total / PAGE))
-        done = 0
-        claims = 0
-        gate = asyncio.Semaphore(CONCURRENCY)
-        await report(step, 0.0, f"{total:,} rows in {pages} pages")
+    status: dict = {"pct": None, "detail": "asking CMS how many rows"}
+    since = time.monotonic()
 
-        async def page(i: int) -> list[dict]:
-            nonlocal done, claims
-            async with gate:
-                response = await get(http, url, params=[*params, ("size", str(PAGE)), ("offset", str(i * PAGE))])
-            rows = response.json()
-            done += 1
-            detail = f"page {done}/{pages}"
-            if count_claims:
-                claims += sum(int(float(r.get("Tot_Clms") or 0)) for r in rows)
-                detail += f" · {claims / 1000:.0f}k claims"
-            await report(step, done / pages, detail)
-            return rows
+    async def say(pct: float | None, detail: str) -> None:
+        nonlocal since
+        status.update(pct=pct, detail=detail)
+        since = time.monotonic()
+        await report(step, pct, detail)
 
-        results = await asyncio.gather(*(page(i) for i in range(pages)))
+    async def heartbeat() -> None:
+        while True:
+            await asyncio.sleep(HEARTBEAT)
+            waited = time.monotonic() - since
+            if waited >= HEARTBEAT:
+                await report(step, status["pct"], f"{status['detail']} · waiting on CMS {waited:.0f}s")
+
+    beat = asyncio.create_task(heartbeat())
+    try:
+        async with client() as http:
+            await say(None, status["detail"])
+            stats = await get(http, f"{url}/stats", params=params)
+            total = int(stats.json().get("found_rows") or 0)
+            pages = max(1, math.ceil(total / PAGE))
+            done = 0
+            claims = 0
+            gate = asyncio.Semaphore(CONCURRENCY)
+            await say(0.0, f"{total:,} rows in {pages} page{'s' if pages > 1 else ''}")
+
+            async def page(i: int) -> list[dict]:
+                nonlocal done, claims
+                async with gate:
+                    response = await get(http, url, params=[*params, ("size", str(PAGE)), ("offset", str(i * PAGE))])
+                rows = response.json()
+                done += 1
+                detail = f"page {done}/{pages}"
+                if count_claims:
+                    claims += sum(int(float(r.get("Tot_Clms") or 0)) for r in rows)
+                    detail += f" · {claims / 1000:.0f}k claims"
+                await say(done / pages, detail)
+                return rows
+
+            results = await asyncio.gather(*(page(i) for i in range(pages)))
+    finally:
+        beat.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await beat
     return [row for rows in results for row in rows]
 
 

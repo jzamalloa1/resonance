@@ -2,11 +2,11 @@
 
 import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { agentColor, agentName } from "@/lib/run/agents";
+import { type Progress, useToolProgress } from "@/lib/run/live";
 import { summarizeResult, summarizeTool, toolLabel } from "@/lib/run/tools";
-import type { Progress } from "@/lib/run/use-run";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { ThemeCards } from "./theme-cards";
@@ -25,7 +25,8 @@ export function ToolCard(props: {
   status?: Status;
   result?: unknown;
 }) {
-  if (props.name === "task") return <DelegationCard args={props.args} status={props.status} />;
+  if (props.name === "task")
+    return <DelegationCard toolCallId={props.toolCallId} args={props.args} status={props.status} />;
   if (props.name === "record_themes") return <ThemeCards args={props.args} status={props.status} />;
   return <CallCard {...props} />;
 }
@@ -87,30 +88,14 @@ function CallCard({
   );
 }
 
-/** The latest `resonance.progress` event for one tool call, while it runs. */
-function useToolProgress(callId: string | undefined): Progress | undefined {
-  const { agent } = useAgent({ agentId: AGENT_ID, updates: [] });
-  const [progress, setProgress] = useState<Progress>();
-  useEffect(() => {
-    if (!agent || !callId) return;
-    const sub = agent.subscribe({
-      onCustomEvent: ({ event }) => {
-        const p = event.value as Progress | undefined;
-        if (event.name === "resonance.progress" && p?.call === callId) setProgress(p);
-      },
-    });
-    return () => sub.unsubscribe();
-  }, [agent, callId]);
-  return progress;
-}
-
 /** A delegation to a subagent: its type and task, and a way into its lane. */
-function DelegationCard({ args, status }: { args?: unknown; status?: Status }) {
+function DelegationCard({ toolCallId, args, status }: { toolCallId?: string; args?: unknown; status?: Status }) {
   const a = (args ?? {}) as { description?: string; subagent_type?: string };
   const done = status === "complete";
+  const progress = useToolProgress(done ? undefined : toolCallId);
   return (
     <>
-      <DelegationRow a={a} done={done} />
+      <DelegationRow a={a} done={done} progress={progress} />
       {done && a.subagent_type === "insights-miner" ? <PublishedThemes /> : null}
     </>
   );
@@ -123,7 +108,15 @@ function PublishedThemes() {
   return themes?.length ? <ThemeCards args={{ themes }} status="complete" /> : null;
 }
 
-function DelegationRow({ a, done }: { a: { description?: string; subagent_type?: string }; done: boolean }) {
+function DelegationRow({
+  a,
+  done,
+  progress,
+}: {
+  a: { description?: string; subagent_type?: string };
+  done: boolean;
+  progress?: Progress;
+}) {
   const shell = useShell();
   return (
     <button
@@ -144,8 +137,21 @@ function DelegationRow({ a, done }: { a: { description?: string; subagent_type?:
             {done ? "done" : "working…"}
           </span>
         </span>
-        {a.description ? (
-          <span className="mt-0.5 line-clamp-2 block text-[12px] text-muted">{a.description}</span>
+        {a.description ? <span className="mt-0.5 line-clamp-2 text-[12px] text-muted">{a.description}</span> : null}
+        {!done && progress?.step && progress.step !== "done" ? (
+          <span className="mt-1.5 block">
+            <span className="block truncate font-mono text-[11px] text-accent-2">
+              {[progress.step, progress.detail].filter(Boolean).join(" · ")}
+            </span>
+            {progress.pct != null ? (
+              <span className="mt-1 block h-0.5 overflow-hidden rounded-full bg-hover">
+                <span
+                  className="bg-aurora block h-full rounded-full transition-[width] duration-300"
+                  style={{ width: `${Math.round(progress.pct * 100)}%` }}
+                />
+              </span>
+            ) : null}
+          </span>
         ) : null}
       </span>
       <ChevronRight className="mt-1 size-3.5 shrink-0 text-subtle" />
