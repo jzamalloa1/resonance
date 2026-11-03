@@ -10,6 +10,7 @@ export {
   messageRow,
   UseAgentUpdate,
   useAgent,
+  useAgentContext,
   useConfigureSuggestions,
   useCopilotKit,
   useInterrupt,

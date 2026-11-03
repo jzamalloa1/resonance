@@ -1,8 +1,9 @@
 /**
  * Zero-cost checks for the CopilotKit route's guard rails, on a throwaway
  * database: the path classifier matches the runtime's router, thread claims
- * give a thread to its first user and refuse everyone else, and the internal
- * API (the agent's way into the data room) wants the token and a user.
+ * give a thread to its first user and refuse everyone else, the internal
+ * API (the agent's way into the data room) wants the token and a user, and
+ * artifacts (map layers) are stored for one user and read back only by them.
  *
  *   npm run verify:routes
  *
@@ -14,6 +15,7 @@ import path from "node:path";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
 process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
+process.env.RESONANCE_ARTIFACTS = path.join(dir, "artifacts");
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -87,6 +89,48 @@ async function main() {
   check(call({ authorization: "Bearer wrong-token!", "x-resonance-user": "u-a" }) === null, "internal: wrong token");
   check(call({ "x-resonance-user": "u-a" }) === null, "internal: no token");
   check(call({ authorization: "Bearer verify-token" }) === null, "internal: no user");
+
+  // Artifacts: the agent publishes for its user; only that user reads them back.
+  const artifacts = await import("../src/lib/server/artifacts");
+  threads.claimThread("t-9", "u-a", init);
+  const table = {
+    columns: ["zcta", "v"],
+    data: [
+      ["78501", 1.5],
+      ["78502", null],
+    ],
+  };
+  const published = await artifacts.publishArtifact("u-a", {
+    kind: "area",
+    title: "Test layer",
+    threadId: "t-9",
+    meta: { value: "v" },
+    data: table,
+  });
+  check(published.id.startsWith("art_") && published.kind === "area", "artifact: published");
+  const twin = await artifacts.publishArtifact("u-a", {
+    kind: "area",
+    title: "Test layer",
+    threadId: "t-9",
+    meta: { value: "v" },
+    data: table,
+  });
+  check(twin.id === published.id, "artifact: the same content again reuses it");
+  const json = await artifacts.artifactJson(published.id, "u-a");
+  const parsed = json ? (JSON.parse(json) as { data: typeof table; meta: { value: string } }) : null;
+  check(parsed?.data.data[0][0] === "78501" && parsed.meta.value === "v", "artifact: read back whole");
+  check((await artifacts.artifactJson(published.id, "u-b")) === null, "artifact: another user gets nothing");
+  const refused = async (input: Record<string, unknown>, status: number, msg: string) => {
+    try {
+      await artifacts.publishArtifact("u-b", input);
+      check(false, msg);
+    } catch (error) {
+      check((error as { status?: number }).status === status, msg);
+    }
+  };
+  await refused({ kind: "area", title: "x", threadId: "t-9", data: table }, 403, "artifact: not into another's thread");
+  await refused({ kind: "chart", title: "x", data: table }, 400, "artifact: unknown kind");
+  await refused({ kind: "area", title: "x", data: { columns: ["a"], data: [[1, 2]] } }, 400, "artifact: ragged rows");
 }
 
 main()

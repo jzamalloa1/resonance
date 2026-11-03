@@ -98,3 +98,36 @@ export const datasets = sqliteTable(
   },
   (t) => [index("datasets_user_family_idx").on(t.userId, t.family, t.version)],
 );
+
+/**
+ * What agents publish for the browser to draw: map layers now (the area
+ * feature matrix, the prescribers, a model's own per-ZIP results), charts and
+ * report figures later. Immutable: a new result is a new row. The table holds
+ * the description; the rows live in data/artifacts/<user>/<id>.json
+ * (gitignored). Small cells were blanked before the agent sent them.
+ */
+export const artifacts = sqliteTable(
+  "artifacts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The conversation that made it (null outside one). */
+    threadId: text("thread_id"),
+    /** "features" (the area matrix), "area" (one per-ZIP layer) or "points". */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    size: integer("size").notNull(),
+    /** Of kind, title, meta and data: publishing the same thing twice reuses the row. */
+    sha256: text("sha256").notNull(),
+    meta: text("meta", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Relative to data/artifacts/. */
+    storagePath: text("storage_path").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    index("artifacts_user_thread_idx").on(t.userId, t.threadId),
+    index("artifacts_user_sha_idx").on(t.userId, t.sha256),
+  ],
+);

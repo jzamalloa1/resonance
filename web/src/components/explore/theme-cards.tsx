@@ -3,6 +3,8 @@
 import { ChevronRight, MapPin, MessageSquareQuote, Quote as QuoteIcon } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { maskText } from "@/lib/mask";
+import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,6 +49,7 @@ export function ThemeCards({ args, status }: { args?: unknown; status?: string }
 
 function ThemeCard({ theme: t, max }: { theme: Theme; max: number }) {
   const [open, setOpen] = useState(false);
+  const { mask } = useShell();
   const extra = (t.regions?.length ?? 0) + (t.quotes?.length ?? 0);
   return (
     <article className="rounded-xl border border-line bg-hover/70 p-3">
@@ -94,7 +97,7 @@ function ThemeCard({ theme: t, max }: { theme: Theme; max: number }) {
               )}
             >
               <QuoteIcon className="absolute top-2 left-2 size-3.5 text-accent/70" />
-              {q.text}
+              {maskText(q.text, mask)}
               {q.source ? (
                 <span className="mt-0.5 block font-mono text-[10.5px] text-subtle">
                   {q.source}

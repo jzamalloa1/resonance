@@ -69,10 +69,12 @@ export function AppShell({
   const [missionOpen, setMissionOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mask, setMaskState] = useState(false);
   const askRef = useRef<((text: string) => void) | null>(null);
 
   useEffect(() => {
     setDepthState(remembered<Depth>("rs-depth", ["quick", "deep"], "deep"));
+    setMaskState(remembered("rs-mask", ["on", "off"], "off") === "on");
     if (intelligenceAvailable) setRunnerState(remembered<RunnerMode>("rs-runner", ["local", "intelligence"], "local"));
   }, [intelligenceAvailable]);
 
@@ -132,6 +134,11 @@ export function AppShell({
       setChatOpen,
       paletteOpen,
       setPaletteOpen,
+      mask,
+      setMask: (on) => {
+        setMaskState(on);
+        remember("rs-mask", on ? "on" : "off");
+      },
       ask: (text) => {
         setChatOpen(true);
         if (askRef.current) askRef.current(text);
@@ -156,6 +163,7 @@ export function AppShell({
       missionOpen,
       chatOpen,
       paletteOpen,
+      mask,
       router,
     ],
   );

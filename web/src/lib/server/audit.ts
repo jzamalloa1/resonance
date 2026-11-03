@@ -27,7 +27,8 @@ export type AuditAction =
   | "dataset.blocked"
   | "dataset.delete"
   | "dataset.download"
-  | "dataset.mapping";
+  | "dataset.mapping"
+  | "artifact.publish";
 
 export interface AuditEntry {
   userId?: string | null;

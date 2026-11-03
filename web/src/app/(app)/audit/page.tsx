@@ -26,6 +26,7 @@ const ACTIONS: Record<string, { label: string; tone: "neutral" | "accent" | "cya
     "dataset.delete": { label: "File deleted", tone: "warning" },
     "dataset.download": { label: "File downloaded", tone: "neutral" },
     "dataset.mapping": { label: "Mapping approved", tone: "accent" },
+    "artifact.publish": { label: "Map layer published", tone: "accent" },
     "workspace.download": { label: "Sandbox file downloaded", tone: "neutral" },
   };
 
