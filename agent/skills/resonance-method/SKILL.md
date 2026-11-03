@@ -30,13 +30,16 @@ need it could serve:
    (geography, time, metric, entity), confirm the mapping with the user.
 2. **Pull public context in parallel**: disease burden and demographics
    (epidemiologist), prescribers (hcp-scout), access (access-analyst).
-3. **Where it resonates**: compute the index per ZIP area; find the hotspots.
+3. **Where it resonates**: `build_area_features` with the brand's NBRx file
+   computes the index per ZIP area and puts it on the map (see the
+   `cartography` skill); find the hotspots in its output file.
 4. **Why**: relate resonance to drivers (diabetes prevalence, age 45-64,
    endocrinologist access, GLP-1 class openness, shortage areas, coverage,
    copay friction from hub data). Correlation first; a model when asked.
 5. **Where else**: high need, low resonance, and similar on the drivers to the
-   hotspots (look-alikes). Then the doctors there: high class prescribing, low
-   brand share.
+   hotspots (look-alikes): the Opportunity layer, whose weights you can propose
+   with `set_weights`. Then the doctors there: high class prescribing, low
+   brand share (`/workspace/out/prescribers_<st>.csv`).
 6. **What to do**: channels per area, within the label and the user's
    constraints, with the evidence for each.
 

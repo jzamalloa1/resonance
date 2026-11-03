@@ -98,6 +98,9 @@ def _named_outputs(name: str, args: dict[str, Any], result: Any) -> set[str]:
     if name in ("write_file", "edit_file"):
         path = args.get("file_path") or args.get("path")
         return {str(path)} if path else set()
+    if isinstance(result, Command) and isinstance(result.update, dict):
+        # A tool that also updates state (the map tools): read its message.
+        result = next((m for m in result.update.get("messages") or [] if isinstance(m, ToolMessage)), None)
     content = getattr(result, "content", None)
     if isinstance(content, str) and content.startswith("{"):
         try:

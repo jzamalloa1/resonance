@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-02 — Phase 2 (data room, public data, specialists, workspace index)._
+_Last updated: 2026-11-03 — Phase 3 (map tools, app context, map and weights state)._
 
 ```mermaid
 flowchart TB
@@ -15,7 +15,7 @@ flowchart TB
 
   IN["Run input<br/>messages + context.resonance<br/>user_id, depth, provider"]
   F["Factory agent(runtime)<br/>called by MDA on every run<br/>same graph shape every time"]
-  MW["Author middleware, outermost first<br/>RunContext · CopilotKit · TodoList · CanvasState · ToolErrors ·<br/>Workspace · ProviderPrompt · FriendlyError · ModelCallLimit · ProviderSwitch"]
+  MW["Author middleware, outermost first<br/>RunContext · CopilotKit · TodoList · CanvasState · AppContext ·<br/>ToolErrors · Workspace · ProviderPrompt · FriendlyError ·<br/>ModelCallLimit · ProviderSwitch"]
   TAIL["deepagents tail (added by MDA)<br/>skills, prompt caching, memory, HITL per call"]
   L["Lead: resonance<br/>Deep = claude-opus-5-5 · Quick = claude-sonnet-5-5<br/>prompt = instructions.md + provider delta"]
 
@@ -34,15 +34,17 @@ flowchart TB
     D1["list_datasets · load_datasets · profile_dataset<br/>data room → /workspace/attachments (internal API)"]:::tool
     D2["confirm_schema_mapping<br/>pauses for approve / edit / reject"]:::gate
     D3["record_themes → themes state"]:::tool
+    M1["build_area_features<br/>ZIP-area features + resonance index + prescribers<br/>→ artifacts, map state, /workspace/out"]:::tool
+    M2["publish_layer · set_map_view · set_weights<br/>→ map / weights state"]:::tool
   end
 
   L --> T1 & T2 & T3 & T4 & T5
-  L --> P1 & D1 & D2 & D3
+  L --> P1 & D1 & D2 & D3 & M1 & M2
 
   subgraph SUBS["Specialists (worker model, no streaming, own middleware copy)"]
-    S1["epidemiologist<br/>fetch_health_burden, fetch_demographics"]:::sub
+    S1["epidemiologist<br/>fetch_health_burden, fetch_demographics, publish_layer"]:::sub
     S2["hcp-scout<br/>fetch_prescribers"]:::sub
-    S3["access-analyst<br/>fetch_access, fetch_prescribers"]:::sub
+    S3["access-analyst<br/>fetch_access, fetch_prescribers, publish_layer"]:::sub
     S4["data-steward<br/>data-room tools + confirm_schema_mapping (HITL)"]:::sub
     S5["insights-miner<br/>list/load_datasets, record_themes · no execute"]:::sub
     GP["general-purpose"]:::sub
@@ -50,21 +52,25 @@ flowchart TB
   T4 --> S1 & S2 & S3 & S4 & S5 & GP
   T5 --> AGP["resonance--general-purpose<br/>own graph and thread, wakes the lead"]:::sub
 
-  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance"]]
+  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data ·<br/>pharma-compliance · cartography"]]
   SK -.-> L
   SK -.-> SUBS
 
   EV["Live events (AG-UI CUSTOM, keyed by tool call,<br/>and by delegation inside a subagent)<br/>resonance.progress · resonance.console · resonance.workspace"]
   P1 --> EV
   D1 --> EV
+  M1 --> EV
+  ART[("Artifacts via the internal API<br/>small cells blanked first")]
+  M1 --> ART
+  M2 --> ART
   T3 --> EV
 
   subgraph PLANNED["Planned"]
     direction TB
     Q1["outcomes-analyst, writer (Phase 6-7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
-    Q2["publish_layer, set_map_view, set_weights, propose_focus_areas,<br/>update_dashboard, write_report, render_chart, export_target_list (Phase 3-7)"]:::planned
-    Q3["Skills: driver-modeling, outreach-playbook, cartography, outreach-plan-memo"]:::planned
-    Q4["Middleware: AppContext, LabelGuard, StateStreaming, WriteBeforeExecute"]:::planned
+    Q2["propose_focus_areas, update_dashboard, write_report,<br/>render_chart, export_target_list (Phase 4-7)"]:::planned
+    Q3["Skills: driver-modeling, outreach-playbook, outreach-plan-memo"]:::planned
+    Q4["Middleware: LabelGuard, StateStreaming, WriteBeforeExecute"]:::planned
   end
   L -.-> Q1 & Q2
   Q3 -.-> L
@@ -92,7 +98,8 @@ calls inherit it).
 | 0 | `RunContextMiddleware` | around every tool call (incl. `task`), so subagents see who the run is for |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |
-| 3 | `CanvasStateMiddleware` | declares `themes` (and later the map, weights, dashboard) in state |
+| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view) and `weights` in state |
+| 3a | `AppContextMiddleware` | what the user sees on the map (CopilotKit `useAgentContext`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
 | 4 | `ToolErrorMiddleware` | a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 5 | `WorkspaceMiddleware` | after file-touching calls: re-list `/workspace`, attribute changes, `workspace` state + events; brackets `execute` for the Console |
 | 6 | `ProviderPromptMiddleware` | appends the provider's steering block |
@@ -112,11 +119,24 @@ to take `execute` away.
 | `todos` | `write_todos` | Plan tab |
 | `workspace` | WorkspaceMiddleware (merge reducer: newest file, then exact claim) | Workspace tab; the bridge (sandbox name) |
 | `themes` | `record_themes` | theme cards in the chat |
+| `map` | `build_area_features`, `publish_layer`, `set_map_view` | the map stage: state, artifact refs (features, points), layers, view |
+| `weights` | `set_weights` | the Weights sliders (animate to the proposal) |
 | `async_tasks` | MDA's async subagents | (jobs tray, Phase 8) |
 
 ## Trusted vs model-written code
 
-Fetch tools and `profile_dataset` run fixed code (the agent process, or
-`agent/trusted/profile.py` in the sandbox, streamed to the Console) and need
-no approval. Model-written code runs through `execute`. The only approval in
-Phase 2 is the schema mapping, which the user can edit before it is saved.
+Fetch tools, `profile_dataset` and `build_area_features` run fixed code (the
+agent process, or `agent/trusted/profile.py` in the sandbox, streamed to the
+Console) and need no approval. Model-written code runs through `execute`, and
+its per-ZIP results reach the map through `publish_layer`, which blanks counts
+under 11 before anything leaves the agent. The only approval so far is the
+schema mapping, which the user can edit before it is saved;
+`build_area_features` refuses brand files whose mapping isn't approved.
+
+## The opportunity score
+
+`agent/analytics/score.py` and `web/src/lib/geo/score.ts` are the same
+arithmetic (weighted sum of clamped z-scores over the sum of |weights|, then a
+percentile), checked bit-for-bit against one fixture
+(`agent/tests/fixtures/score-parity.json`). The agent uses it to report the
+top areas; the browser re-scores the map on every slider move.

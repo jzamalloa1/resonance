@@ -68,3 +68,7 @@ def test_specialists_are_declared_with_their_tools():
     assert "execute" in access.deny
     lead_tools = {t.name for t in config["tools"]}
     assert {"fetch_prescribers", "load_datasets", "confirm_schema_mapping", "record_themes"} <= lead_tools
+    # The lead owns the map; two specialists can publish their own layers.
+    assert {"build_area_features", "publish_layer", "set_map_view", "set_weights"} <= lead_tools
+    assert "publish_layer" in [t.name for t in specs["epidemiologist"]["tools"]]
+    assert "AppContextMiddleware" in [type(m).__name__ for m in config["middleware"]]

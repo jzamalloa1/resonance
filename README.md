@@ -11,11 +11,13 @@ Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
 first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
 brand data built from real public data (CMS, CDC, Census). Not medical advice.
 
-> Status: **Phase 2 — data room and sandbox workspace** (on `dev`; last
-> release v0.1.0). Uploads pass a PHI shield; five specialist subagents pull
-> public data and the brand's files into the sandbox, with live progress, a
-> file explorer and a console; column mappings are approved (and edited) in
-> the chat. See [the roadmap](#roadmap).
+> Status: **Phase 3 — the map stage** (on `dev`; last release v0.1.0, v0.2.0
+> after testing). The agent builds every ZIP area's need, access and the
+> brand's resonance from public data and the approved brand files, and puts
+> them on the map; weight sliders re-score it in the browser; an inspector
+> shows any area in detail with drive times; a demo mask hides prescriber
+> names. Before that: uploads through a PHI shield, five specialists, a
+> sandbox file explorer and console. See [the roadmap](#roadmap).
 
 ## Quickstart
 
@@ -58,19 +60,22 @@ validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 agent/   Managed Deep Agent: agent.py (factory), instructions.md, agent_core/, middleware/,
-         tools/, skills/, publicdata/ (fetch + cache), compliance/ (PHI shield), trusted/, sandbox/
-bridge/  workspace bridge (FastAPI, 127.0.0.1): PHI shield for uploads, sandbox previews
-web/     Next.js 16 app + CopilotKit runtime route, accounts, data room, SQLite (data/resonance.sqlite)
-data/    demo/ (Velarin pack generator + pack), cache/ and uploads/ (gitignored)
+         tools/, skills/, publicdata/ (fetch + cache), analytics/ (area features, opportunity score),
+         compliance/ (PHI shield, small-cell suppression), trusted/, sandbox/
+bridge/  workspace bridge (FastAPI, 127.0.0.1): PHI shield for uploads, sandbox previews,
+         map shapes and drive times
+web/     Next.js 16 app + CopilotKit runtime route, accounts, data room, map stage,
+         SQLite (data/resonance.sqlite)
+data/    demo/ (Velarin pack generator + pack), cache/, uploads/ and artifacts/ (gitignored)
 docs/    architecture diagrams, stack notes, spikes, data sources
 ```
 
 ## Checks
 
 ```bash
-make check     # zero model calls: ruff, pytest (agent, PHI shield, bridge), mda build, tsc,
-               # Biome, adapter replay, route/ownership checks, Run Theater derivations,
-               # one @ag-ui/client
+make check     # zero model calls: ruff, pytest (agent, PHI shield, map tools, bridge), mda build,
+               # tsc, Biome, adapter replay, route/ownership/artifact checks, Run Theater
+               # derivations, map checks (scorer parity with Python, ramps), one @ag-ui/client
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build
 make mermaid   # render and validate every diagram
@@ -87,8 +92,8 @@ make mermaid   # render and validate every diagram
 
 0. Scaffold + spikes — done
 1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
-2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console — on `dev`
-3. Map stage (layers, weights, inspector) → v0.2.0
+2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console — done
+3. Map stage: artifacts, layers, weights with client-side scoring, inspector, drive times, demo mask — on `dev` → v0.2.0
 4. Generative UI, charts, dashboards
 5. Memories, feedback, compliance
 6. Modeling: drivers, look-alikes, focus board, outreach plan → v0.3.0

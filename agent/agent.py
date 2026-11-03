@@ -21,6 +21,7 @@ from deepagents import SubAgent
 from langchain.agents.middleware import TodoListMiddleware
 from langgraph_sdk.runtime import ServerRuntime
 from managed_deepagents import DeepAgentDefinition, define_deep_agent
+from middleware.app_context import AppContextMiddleware
 from middleware.canvas import CanvasStateMiddleware
 from middleware.errors import FriendlyErrorMiddleware
 from middleware.guards import call_limit
@@ -30,6 +31,7 @@ from middleware.run_context import RunContextMiddleware
 from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
 from tools.datasets import DATA_ROOM_TOOLS, DATASET_WRITING_TOOLS, INTERRUPT_ON, record_themes
+from tools.map import MAP_TOOLS, MAP_WRITING_TOOLS
 from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
@@ -51,8 +53,8 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         # conversation's provider per call.
         model=model_for(active_provider(), role, True),
         # The lead can fetch on its own (Quick mode rarely delegates); in Deep
-        # mode it hands pulls to the specialists, in parallel.
-        tools=[*PUBLIC_DATA_TOOLS, *DATA_ROOM_TOOLS, record_themes],
+        # mode it hands pulls to the specialists, in parallel. It owns the map.
+        tools=[*PUBLIC_DATA_TOOLS, *DATA_ROOM_TOOLS, record_themes, *MAP_TOOLS],
         subagents=[*specialists],
         # Approvals are per tool call: the schema mapper waits for the user.
         interrupt_on=INTERRUPT_ON,
@@ -62,7 +64,10 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         #                        else inspects the request.
         #   2. Todo list       — `write_todos` + `todos` state (the Plan board).
         #                        Neither MDA nor deepagents' default adds it.
-        #   3. Canvas state    — declares what agents publish for the UI (themes).
+        #   3. Canvas state    — declares what agents publish for the UI (themes,
+        #                        map, weights).
+        #      App context     — what the user sees on the map, on the latest
+        #                        user message (not the system prompt: caching).
         #      Tool errors     — a failing tool becomes its result, not a dead run.
         #   4. Workspace       — the sandbox file index and Console events, around
         #                        every tool call that can touch files.
@@ -78,8 +83,9 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             CopilotKitMiddleware(),
             TodoListMiddleware(),
             CanvasStateMiddleware(),
+            AppContextMiddleware(),
             ToolErrorMiddleware(),
-            WorkspaceMiddleware("resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS),
+            WorkspaceMiddleware("resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS | MAP_WRITING_TOOLS),
             ProviderPromptMiddleware(),
             FriendlyErrorMiddleware(),
             call_limit(),

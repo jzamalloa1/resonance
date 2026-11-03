@@ -102,6 +102,42 @@ SOURCES: dict[str, Source] = {
             url="https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
             note="Each ZCTA is assigned to the county holding most of its land.",
         ),
+        Source(
+            id="places_county",
+            name="PLACES: Local Data for Better Health, County Data",
+            publisher="CDC",
+            vintage="2025 release",
+            geography="county",
+            url="https://data.cdc.gov/resource/swc5-untb",
+            note="Diagnosed diabetes (crude %) per county: the map's national backdrop.",
+        ),
+        Source(
+            id="zcta_shapes",
+            name="Cartographic Boundary Files: ZIP Code Tabulation Areas, 1:500,000",
+            publisher="U.S. Census Bureau",
+            vintage="2020",
+            geography="ZCTA",
+            url="https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip",
+            note="ZIP-area shapes, simplified for the map without gaps between neighbors.",
+        ),
+        Source(
+            id="county_shapes",
+            name="Cartographic Boundary Files: Counties, 1:20,000,000",
+            publisher="U.S. Census Bureau",
+            vintage="2024",
+            geography="county",
+            url="https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_20m.zip",
+            note="County shapes for the national backdrop and state outlines.",
+        ),
+        Source(
+            id="valhalla",
+            name="Valhalla routing on OpenStreetMap",
+            publisher="FOSSGIS e.V. / OpenStreetMap contributors",
+            vintage="live",
+            geography="road network",
+            url="https://valhalla1.openstreetmap.de",
+            note="Drive-time areas and times by car (public demo server, fair use; cached).",
+        ),
     ]
 }
 

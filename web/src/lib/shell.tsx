@@ -48,6 +48,9 @@ export interface ShellValue {
   setChatOpen: (open: boolean) => void;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
+  /** Demo mask: prescriber names shown as NPIs everywhere (and the agent told). */
+  mask: boolean;
+  setMask: (on: boolean) => void;
   /** Hands a prompt to the chat dock (⌘K "Ask", welcome chips). */
   ask: (text: string) => void;
   registerAsk: (fn: ((text: string) => void) | null) => void;

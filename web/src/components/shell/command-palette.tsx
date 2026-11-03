@@ -1,7 +1,7 @@
 "use client";
 
 import { Command } from "cmdk";
-import { Activity, MessageSquare, Moon, Palette, Plus, Rabbit, Sparkles, Sun, Telescope } from "lucide-react";
+import { Activity, EyeOff, MessageSquare, Moon, Palette, Plus, Rabbit, Sparkles, Sun, Telescope } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -84,6 +84,13 @@ export function CommandPalette() {
               </Item>
               <Item value="theme light" onSelect={() => run(() => applyTheme("light"))} icon={<Sun />}>
                 Light theme
+              </Item>
+              <Item
+                value="demo mask prescriber names"
+                onSelect={() => run(() => shell.setMask(!shell.mask))}
+                icon={<EyeOff />}
+              >
+                {shell.mask ? "Show prescriber names" : "Mask prescriber names (demo mode)"}
               </Item>
             </Command.Group>
             <Command.Group heading="Go to">

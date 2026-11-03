@@ -7,6 +7,8 @@
   (``/scan``) before it is stored, with the same code the agent uses
   (agent/compliance), so there is one set of rules.
 - **The public-data catalog** (``/catalog``), from agent/publicdata.
+- **Map geometry** (``/geo/...``): ZIP-area and county shapes, drive-time
+  areas and drive times (geo.py).
 
 It runs next to the web app on 127.0.0.1 and answers only requests carrying
 INTERNAL_API_TOKEN.
@@ -26,7 +28,9 @@ import sys
 from pathlib import Path
 from typing import Annotated, Any, Protocol
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field
 
 from workspace_bridge import previews
 
@@ -36,6 +40,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agent"))
 
 from compliance import phi  # noqa: E402
 from publicdata.catalog import SOURCES  # noqa: E402
+from publicdata.states import state as resolve_state  # noqa: E402
+
+from workspace_bridge import geo  # noqa: E402
 
 MAX_UPLOAD = 25 * 1024 * 1024
 
@@ -205,3 +212,61 @@ async def scan(request: Request, name: Annotated[str, Query(min_length=1, max_le
 @app.get("/catalog", dependencies=[Auth])
 async def catalog() -> list[dict[str, str]]:
     return [source.as_dict() for source in SOURCES.values()]
+
+
+# ---------------------------------------------------------------- geometry
+
+GEOJSON = "application/geo+json"
+
+
+def _geojson(data: bytes) -> Response:
+    return Response(content=data, media_type=GEOJSON)
+
+
+async def _upstream[T](work: Any) -> T:
+    """Runs a geometry call, turning a public server's failure into a 502."""
+    try:
+        return await work
+    except httpx.HTTPError as error:
+        raise HTTPException(status_code=502, detail=f"upstream map service failed: {error}") from error
+
+
+@app.get("/geo/zcta/{state}", dependencies=[Auth])
+async def zcta_shapes(state: str) -> Response:
+    try:
+        st = resolve_state(state)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return _geojson(await _upstream(geo.zcta_shapes(st.abbr)))
+
+
+@app.get("/geo/counties", dependencies=[Auth])
+async def counties() -> Response:
+    return _geojson(await _upstream(geo.county_shapes()))
+
+
+@app.get("/geo/isochrone", dependencies=[Auth])
+async def isochrone(
+    lat: Annotated[float, Query(ge=17, le=72)], lon: Annotated[float, Query(ge=-180, le=-60)]
+) -> Response:
+    return _geojson(await _upstream(geo.isochrones(lat, lon)))
+
+
+class Point(BaseModel):
+    lat: float = Field(ge=17, le=72)
+    lon: float = Field(ge=-180, le=-60)
+
+
+class Target(Point):
+    id: str = Field(max_length=40)
+
+
+class DriveTimes(BaseModel):
+    origin: Point
+    targets: list[Target] = Field(max_length=geo.MAX_TARGETS)
+
+
+@app.post("/geo/drive-times", dependencies=[Auth])
+async def drive_times(body: DriveTimes) -> dict[str, Any]:
+    minutes = await _upstream(geo.drive_times(body.origin.model_dump(), [t.model_dump() for t in body.targets]))
+    return {"minutes": minutes, "source": SOURCES["valhalla"].cite()}

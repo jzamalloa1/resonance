@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-02 — Phase 2 (data room, specialists, approvals, live events)._
+_Last updated: 2026-11-03 — Phase 3 (the map: artifacts, layers, app context)._
 
 ```mermaid
 sequenceDiagram
@@ -57,13 +57,43 @@ through CMS's API (progress events per page), caches the result in
 `aupload_files`, and returns a summary with sources and vintage. The rows
 never pass through the model.
 
+## Putting it on the map
+
+"Show me where Velarin resonates in Texas", once the brand files are mapped:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (map stage, chat)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant Bridge as Bridge :2025 (geo)
+  participant SB as LangSmith sandbox
+
+  User->>UI: asks, with the map's app context (layer, selection, weights, mask)
+  UI->>Next: run (context item resonance.map)
+  Next->>MDA: runs.stream(...): AppContext puts the map on the latest user message
+  MDA->>MDA: build_area_features: public data (cached), access features
+  MDA->>Next: internal API: the approved NBRx and HCP files
+  MDA->>MDA: resonance index, prescriber points, small cells blanked
+  MDA->>SB: /workspace/out/area_features_tx.csv, prescribers_tx.csv
+  MDA->>Next: POST /api/internal/artifacts × 2 (features, points)
+  MDA-->>UI: STATE: map {features, points, layers, view}
+  UI->>Next: GET /api/artifacts/[id] × 2 (owner-checked)
+  UI->>Next: GET /api/geo/zcta/TX
+  Next->>Bridge: /geo/zcta/TX (Census shapes, simplified, cached)
+  UI->>UI: score.ts → percentiles → feature state, camera fits the view
+  MDA->>MDA: analysis in the sandbox, set_map_view(zctas, select)
+  MDA-->>UI: answer, the map flies to the hotspots with the inspector open
+  User->>UI: moves a weight: re-scored in the browser, no run
+```
+
 ## Coming in later phases
 
-1. `publish_layer` stores a map layer as an artifact and writes its id into
-   `map` state; the browser fetches it, owner-checked (Phase 3).
-2. Approvals for focus areas (on the Focus board) and model-written code
+1. Approvals for focus areas (on the Focus board) and model-written code
    (Phase 6).
-3. Background jobs (`start_async_task`) run on their own threads; when one
+2. Background jobs (`start_async_task`) run on their own threads; when one
    finishes, MDA starts a run on the conversation's thread by itself. The web
    server watches the thread (`GET /threads/{id}/stream`) and refreshes the
    chat (Phase 8).
