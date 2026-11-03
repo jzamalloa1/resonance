@@ -30,7 +30,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "agent"))  # the public-data library lives with the agent
 
-from publicdata import access, acs, partd, places  # noqa: E402
+from analytics.features import access_features, miles, public_frame  # noqa: E402
+from publicdata import partd  # noqa: E402
 from publicdata.catalog import SOURCES  # noqa: E402
 
 PACK = HERE / "velarin"
@@ -41,7 +42,6 @@ BRAND = "Velarin"
 WEEKS = 52
 FIRST_WEEK = date(2025, 10, 6)  # Mondays through 2026-09-28: the latest drop
 QUARTERS = ["2025Q4", "2026Q1", "2026Q2", "2026Q3"]
-MIN_ADULTS = 300
 
 #: The true model behind weekly new prescriptions (log scale, per diabetic
 #: adult): coefficients on standardized features. Obesity and Spanish spoken
@@ -97,21 +97,11 @@ DTC_LIFT = 0.10
 #: Rio Grande Valley, Laredo and El Paso.
 FRICTION_COUNTIES = {"48215", "48061", "48427", "48489", "48479", "48141"}
 
-EARTH_MILES = 3958.8
 #: Stamped into the PDF and the xlsx so regenerating gives identical bytes.
 FILE_DATE = datetime(2026, 10, 1, tzinfo=UTC)
 
 
 # ---------------------------------------------------------------- features
-
-
-def miles(lat1: np.ndarray, lon1: np.ndarray, lat2: np.ndarray, lon2: np.ndarray) -> np.ndarray:
-    """Great-circle miles between every point of set 1 (rows) and set 2 (columns)."""
-    p1, p2 = np.radians(lat1)[:, None], np.radians(lat2)[None, :]
-    dp = p2 - p1
-    dl = np.radians(lon2)[None, :] - np.radians(lon1)[:, None]
-    a = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
-    return 2 * EARTH_MILES * np.arcsin(np.sqrt(np.clip(a, 0, 1)))
 
 
 def z(series: pd.Series) -> pd.Series:
@@ -123,39 +113,13 @@ async def load_features() -> tuple[pd.DataFrame, pd.DataFrame]:
     async def report(step: str, pct: float | None = None, detail: str | None = None) -> None:
         print(f"  {step}: {detail or ''}", flush=True)
 
-    health = await places.for_state(STATE, report)
-    people = await acs.for_state(STATE, report)
-    reach = await access.for_state(STATE, report)
-    rx = await partd.prescribers(STATE, "glp1", report)
-
-    frame = (
-        health.drop(columns=["county_name"])
-        .merge(people.drop(columns=["county_fips", "county_name", "population"]), on="zcta")
-        .merge(reach.drop(columns=["county_fips"]), on="zcta")
-    )
-    frame = frame[(frame["adults"] >= MIN_ADULTS) & frame["lat"].notna()].reset_index(drop=True)
-    return frame, rx
+    return await public_frame(STATE, report)
 
 
 def add_access_features(frame: pd.DataFrame, rx: pd.DataFrame) -> pd.DataFrame:
-    points = frame[["zcta", "lat", "lon"]].rename(columns={"zcta": "zip5"})
-    located = rx.merge(points, on="zip5", how="inner")
-
-    # Endocrinologists: how many practice within 30 miles, and the nearest.
-    endos = located[located["specialty"] == "Endocrinology"].drop_duplicates("npi")
-    d_endo = miles(frame["lat"].to_numpy(), frame["lon"].to_numpy(), endos["lat"].to_numpy(), endos["lon"].to_numpy())
-    frame["endos_within_30mi"] = (d_endo <= 30).sum(axis=1)
-    frame["nearest_endo_mi"] = d_endo.min(axis=1).round(1)
-    frame["endo_access"] = np.log1p(frame["endos_within_30mi"])
-
-    # GLP-1 class openness: class claims written within 15 miles per 1,000
-    # residents 65+ there (Part D is Medicare). Local adoption of the class.
-    claims_by_zip = located.groupby("zip5")["claims"].sum()
-    claims = frame["zcta"].map(claims_by_zip).fillna(0).to_numpy()
-    seniors = (frame["adults"] * frame["age_65_plus_pct"].fillna(15) / 100).to_numpy()
-    near = miles(*(frame[c].to_numpy() for c in ("lat", "lon", "lat", "lon"))) <= 15
-    frame["class_claims_15mi"] = near @ claims
-    frame["class_openness"] = (frame["class_claims_15mi"] / np.maximum(near @ seniors, 200) * 1000).round(1)
+    # Endocrinologist access and GLP-1 class openness: the app's own feature
+    # code (agent/analytics/features.py), so the map shows the true drivers.
+    frame = access_features(frame, rx)
 
     # DMA: the nearest market center.
     centers = np.array(list(DMAS.values()))

@@ -25,6 +25,7 @@ from tools.datasets import (
     load_datasets,
     record_themes,
 )
+from tools.map import publish_layer
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
 
 from agent_core.models import active_provider, model_for
@@ -43,6 +44,8 @@ are installed.
   them in the sandbox and read back only what you need.
 - Write scripts to /workspace/scripts/ and results to /workspace/out/ (CSV or
   JSON named for what they hold), then run them with execute.
+- With publish_layer, a per-ZIP-area result worth seeing goes on the map: one
+  row per ZCTA in a CSV under /workspace/out/ (see the cartography skill).
 - Never print or keep patient-level identifiers. Treat counts under 11 as
   suppressed: don't report them, aggregate further instead.
 - Finish with a short report for the lead: what you found, with numbers and
@@ -95,7 +98,7 @@ You describe where type 2 diabetes burden is, who lives there, and how they
 are covered, at the ZIP-area (ZCTA) level. Join on `zcta`. Prefer counts of
 people (diabetic adults) next to rates, and say how rates were computed.
 """,
-            [fetch_health_burden, fetch_demographics],
+            [fetch_health_burden, fetch_demographics, publish_layer],
         ),
         _spec(
             "hcp-scout",
@@ -120,7 +123,7 @@ area to reach diabetes care: shortage-area designations, social vulnerability,
 rurality and distance. Distances are straight-line until drive times are
 available; say so.
 """,
-            [fetch_access, fetch_prescribers],
+            [fetch_access, fetch_prescribers, publish_layer],
         ),
         _spec(
             "data-steward",

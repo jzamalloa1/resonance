@@ -59,3 +59,11 @@ async def dataset_bytes(dataset_id: str) -> bytes:
 
 async def update_dataset(dataset_id: str, **patch: Any) -> dict[str, Any]:
     return (await request("PATCH", f"/datasets/{dataset_id}", json=patch)).json()["dataset"]
+
+
+async def publish_artifact(
+    kind: str, title: str, meta: dict[str, Any], data: dict[str, Any], thread_id: str | None
+) -> dict[str, Any]:
+    """Store a map layer (or later a chart, report) for the browser to fetch by id."""
+    body = {"kind": kind, "title": title, "threadId": thread_id, "meta": meta, "data": data}
+    return (await request("POST", "/artifacts", json=body)).json()["artifact"]
