@@ -239,6 +239,12 @@ within each section.
 
 ## Styling
 
+- **2026-11-02 — CopilotChat's input overlay has no background**: once a
+  conversation scrolls under it, text shows through the disclaimer. The
+  overlay (`[data-testid="copilot-input-overlay"]`) gets a fade into the panel
+  color.
+- **2026-11-02 — Don't run `next build` while `next dev` is serving**: the dev
+  server kept serving stale CSS (new rules missing) until restarted.
 - **2026-11-01 — LightningCSS (in Tailwind v4 / Turbopack) drops unprefixed
   `backdrop-filter` with a literal value** and keeps only
   `-webkit-backdrop-filter`, which Chrome ignores: no blur anywhere. Writing
