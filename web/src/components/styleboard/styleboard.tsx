@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
+import { ChartFrame } from "@/components/charts/chart-frame";
 import { ToolCard } from "@/components/explore/chat-cards";
 import { ProgressRing } from "@/components/mission/plan-view";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SAMPLES } from "@/lib/charts/samples";
 import { agentColor, agentName } from "@/lib/run/agents";
 import { applyTheme } from "@/lib/theme";
 
@@ -209,6 +211,24 @@ export function Styleboard() {
           <span>reaching beyond need</span>
           <span>balanced</span>
           <span>under-served opportunity</span>
+        </div>
+      </Block>
+
+      <Block
+        title="Charts"
+        note="One example of every ChartSpec kind, drawn by ECharts from the tokens above: the agent's charts in the chat, dashboard tiles and the Explore quadrant all come from here. Each has a table view; the quadrant brushes (drag a box)."
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
+          {SAMPLES.map((s) => (
+            <Panel key={s.spec.title} className="p-4">
+              <ChartFrame
+                spec={s.spec}
+                data={s.data}
+                height={s.spec.kind === "quadrant" || s.spec.kind === "parallel" ? 320 : 260}
+                brush={s.spec.kind === "quadrant" ? "rect" : null}
+              />
+            </Panel>
+          ))}
         </div>
       </Block>
 

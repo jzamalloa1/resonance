@@ -1,12 +1,14 @@
 "use client";
 
 import type { ReasoningMessage } from "@ag-ui/core";
-import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Brain, Check, ChevronRight, GitBranch, LayoutDashboard, Loader2, Pin, PinOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChartArtifact } from "@/components/charts/chart-artifact";
 import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
+import { useDashboardStage } from "@/lib/dashboards/stage";
 import { agentColor, agentName } from "@/lib/run/agents";
 import { type Progress, useToolProgress } from "@/lib/run/live";
-import { summarizeResult, summarizeTool, toolLabel } from "@/lib/run/tools";
+import { summarizeResult, summarizeTool, toolLabel, toolResultText } from "@/lib/run/tools";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { ThemeCards } from "./theme-cards";
@@ -28,7 +30,103 @@ export function ToolCard(props: {
   if (props.name === "task")
     return <DelegationCard toolCallId={props.toolCallId} args={props.args} status={props.status} />;
   if (props.name === "record_themes") return <ThemeCards args={props.args} status={props.status} />;
+  if (props.name === "render_chart") return <ChartCall {...props} />;
+  if (props.name === "update_dashboard") return <DashboardCall {...props} />;
   return <CallCard {...props} />;
+}
+
+function resultJson(result: unknown): Record<string, unknown> | null {
+  const text = result == null ? "" : toolResultText(result);
+  if (!text.startsWith("{")) return null;
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** A chart the agent drew: the chart itself, with a pin to the dashboard. */
+function ChartCall(props: { name?: string; toolCallId?: string; args?: unknown; status?: Status; result?: unknown }) {
+  const board = useDashboardStage();
+  const chart = props.status === "complete" ? resultJson(props.result)?.chart : undefined;
+  if (typeof chart !== "string") return <CallCard {...props} />;
+  const pinned = !!board?.dashboard?.tiles.some((t) => t.chart === chart);
+  return (
+    <div className="my-2 rounded-xl border border-line bg-panel-solid/70 p-3">
+      <ChartArtifact
+        id={chart}
+        actions={
+          board ? (
+            <button
+              type="button"
+              disabled={pinned}
+              onClick={() => void board.pin(chart)}
+              aria-label={pinned ? "On the dashboard" : "Pin to the dashboard"}
+              title={pinned ? "On the dashboard" : "Pin to the dashboard"}
+              className="grid size-6 place-items-center rounded-md text-subtle hover:bg-hover hover:text-ink disabled:text-accent disabled:hover:bg-transparent"
+            >
+              {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+            </button>
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
+/** The agent building the dashboard: its tiles stream onto the canvas as it writes them. */
+function DashboardCall({
+  toolCallId,
+  args,
+  status,
+  result,
+}: {
+  toolCallId?: string;
+  args?: unknown;
+  status?: Status;
+  result?: unknown;
+}) {
+  const board = useDashboardStage();
+  const done = status === "complete";
+  const setDraft = board?.setDraft;
+  useEffect(() => {
+    if (!setDraft || !toolCallId) return;
+    setDraft(toolCallId, done ? null : (args ?? null));
+  }, [setDraft, toolCallId, args, done]);
+  useEffect(
+    () => () => {
+      if (toolCallId) setDraft?.(toolCallId, null);
+    },
+    [setDraft, toolCallId],
+  );
+
+  const r = done ? resultJson(result) : null;
+  const update = (args as { update?: { title?: string; tiles?: unknown[] } } | undefined)?.update;
+  const errors = Array.isArray(r?.errors) ? (r.errors as string[]) : [];
+  const line = r?.error
+    ? String(r.error)
+    : done
+      ? `${String(r?.title ?? "Dashboard")} · ${(r?.tiles as unknown[] | undefined)?.length ?? 0} tiles${
+          r?.added ? `, ${r.added} new` : ""
+        }${errors.length ? ` · ${errors.length} couldn’t be added` : ""}`
+      : `Adding ${update?.tiles?.length ?? 0} tiles${update?.title ? ` to “${update.title}”` : ""}…`;
+  return (
+    <button
+      type="button"
+      onClick={() => board?.setView("dashboard")}
+      title={errors.join("\n") || undefined}
+      className="my-1.5 flex w-full items-center gap-2.5 rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-left transition-colors hover:border-accent/50"
+    >
+      <span className="bg-aurora grid size-6 shrink-0 place-items-center rounded-md text-white">
+        {done ? <LayoutDashboard className="size-3.5" /> : <Loader2 className="size-3.5 animate-spin" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12.5px] font-medium text-ink">Dashboard</span>
+        <span className={cn("block truncate text-[12px]", r?.error ? "text-danger" : "text-muted")}>{line}</span>
+      </span>
+      <span className="shrink-0 text-[12px] text-accent">Open</span>
+    </button>
+  );
 }
 
 function CallCard({

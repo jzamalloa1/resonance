@@ -128,6 +128,32 @@ the run graph is React Flow.
 - **Legends** show swatches with the break values between them (ranges don't
   fit seven across); the title carries the unit.
 
+## Patterns (Phase 4)
+
+- **Charts** (ECharts 6, `web/src/lib/charts/option.ts`) follow the dataviz
+  method: bars at most 24 px with a 4 px rounded data end, 2 px lines with an
+  8 px end dot ringed in the surface color, area washes at 10 %, hairline
+  solid grids, one value axis, a legend only for two or more series (line keys
+  in tooltips, values first), series in the validated categorical order. A
+  quadrant colors only its focus corner (slot 1) and mutes the rest; a long
+  tail is capped near the 98th percentile and drawn as edge triangles. Every
+  chart has a table view; the gallery is on `/styleboard`.
+- **Cross-filtering**: a brush or a pick in any chart over ZIP areas sets one
+  selection on the map stage. The map fades everything else (fill opacity 0.1)
+  and outlines the selection; a chip or the quadrant's footer says how many
+  and offers Zoom and Clear.
+- **Dashboards** are glass tiles on a 12-column grid (56 px rows): a title row
+  that is also the drag handle, a menu (ask, rename, remove), and a body. Stat
+  tiles follow the stat-tile contract (proportional figures, a signed delta
+  with an arrow and words, colored by whether the direction is good, a
+  sparkline in the de-emphasis ink with the latest point lit). Tiles the agent
+  is still writing are ghosts with a shimmer. Phones stack one column, small
+  tiles two to a row.
+- **Generated UI** (a2ui fences) wears our tokens through the `--a2ui-*`
+  variables (`lib/genui/catalog.tsx`), so the standard components match the
+  app in both themes; our own components (area and prescriber cards, the area
+  table) use the same quiet card as the chat's tool results.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

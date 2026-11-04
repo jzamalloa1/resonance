@@ -1,9 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { ExploreDashboard, StageSwitch } from "@/components/dashboards/explore-dashboard";
 import { MapCanvas } from "@/components/map/map-canvas";
 import { MapPanel, PANEL_WIDTH } from "@/components/map/map-panel";
+import { QuadrantLens, SelectionChip } from "@/components/map/quadrant-lens";
 import { MissionControl } from "@/components/mission/mission-control";
+import { DashboardStageProvider, useDashboardStage } from "@/lib/dashboards/stage";
+import { GenUIFunctions } from "@/lib/genui/catalog";
 import { MapStageProvider, useMapStage } from "@/lib/geo/stage";
 import { useShell } from "@/lib/shell";
 import { ChatDock } from "./chat-dock";
@@ -14,19 +18,24 @@ import { DropTarget } from "./drop-target";
  * the Layers/Area panel on the left, the chat dock on the right and Mission
  * Control rising from the bottom; files dropped anywhere go to the data
  * room. Keyed by thread, so opening another conversation starts every panel
- * fresh.
+ * fresh. The map stage wraps the chat too: the agent's charts there
+ * cross-filter the map. Once the conversation has a dashboard, a switch puts
+ * it on stage over the map.
  */
 export function ExploreView() {
   const { threadId } = useShell();
   return (
     <div className="absolute inset-0 overflow-hidden">
       <MapStageProvider key={`map-${threadId}`}>
-        <Stage />
+        <DashboardStageProvider>
+          <GenUIFunctions />
+          <Stage />
+          <Suspense fallback={null}>
+            <ChatDock />
+          </Suspense>
+          <MissionControl />
+        </DashboardStageProvider>
       </MapStageProvider>
-      <Suspense fallback={null}>
-        <ChatDock key={threadId} />
-      </Suspense>
-      <MissionControl key={`mc-${threadId}`} />
       <DropTarget />
     </div>
   );
@@ -35,6 +44,7 @@ export function ExploreView() {
 function Stage() {
   const { chatOpen, missionOpen } = useShell();
   const { panelOpen } = useMapStage();
+  const onDashboard = useDashboardStage()?.view === "dashboard";
   const wide = useWide();
   const sheet = useSheetHeight();
   const padding = useMemo(
@@ -49,7 +59,20 @@ function Stage() {
   return (
     <>
       <MapCanvas padding={padding} />
-      <MapPanel bottom={missionOpen ? sheet + 12 : 0} />
+      <StageSwitch left={panelOpen && wide && !onDashboard ? PANEL_WIDTH + 12 : 0} right={chatOpen && wide ? 444 : 0} />
+      {onDashboard ? (
+        <ExploreDashboard right={chatOpen && wide ? 444 : 0} bottom={missionOpen ? sheet + 12 : 0} />
+      ) : (
+        <>
+          <MapPanel bottom={missionOpen ? sheet + 12 : 0} />
+          <SelectionChip />
+          <QuadrantLens
+            left={panelOpen && wide ? PANEL_WIDTH + 12 : 0}
+            right={chatOpen && wide ? 444 : 0}
+            bottom={missionOpen ? sheet + 12 : 0}
+          />
+        </>
+      )}
     </>
   );
 }

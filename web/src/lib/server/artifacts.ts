@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
+import { checkSpec, parseSpec } from "@/lib/charts/spec";
 import { recordAudit } from "./audit";
 import { db } from "./db";
 import { artifacts } from "./db/schema";
@@ -11,14 +12,14 @@ import { ownerOf } from "./threads";
 
 /**
  * Artifacts: what an agent publishes for the browser to fetch by id (map
- * layers now; charts and report figures later). The agent sends the table
+ * layers, charts; report figures later). The agent sends the table
  * through the internal API with its small cells already blanked; the row
  * holds the description, the file under data/artifacts/<user>/ the rows.
  * Artifacts never change: publishing the same content again returns the
  * existing one.
  */
 
-export const KINDS = ["features", "area", "points"] as const;
+export const KINDS = ["features", "area", "points", "chart"] as const;
 export type ArtifactKind = (typeof KINDS)[number];
 export const MAX_ARTIFACT_BYTES = 20 * 1024 * 1024;
 
@@ -84,6 +85,12 @@ export async function publishArtifact(
   if (!title) throw new ArtifactError(400, "title is required");
   const meta = input.meta && typeof input.meta === "object" ? (input.meta as Record<string, unknown>) : {};
   if (!isTable(input.data)) throw new ArtifactError(400, "data must be {columns, data} with one array per row");
+  if (kind === "chart") {
+    const parsed = parseSpec(meta.spec);
+    if ("error" in parsed) throw new ArtifactError(400, `meta.spec: ${parsed.error}`);
+    const problems = checkSpec(parsed.spec, { columns: input.data.columns, rows: input.data.data });
+    if (problems.length) throw new ArtifactError(400, `meta.spec: ${problems.join("; ")}`);
+  }
   const threadId = typeof input.threadId === "string" && input.threadId ? input.threadId : null;
   if (threadId) {
     const owner = ownerOf(threadId);

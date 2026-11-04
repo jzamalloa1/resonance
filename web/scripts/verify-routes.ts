@@ -2,8 +2,10 @@
  * Zero-cost checks for the CopilotKit route's guard rails, on a throwaway
  * database: the path classifier matches the runtime's router, thread claims
  * give a thread to its first user and refuse everyone else, the internal
- * API (the agent's way into the data room) wants the token and a user, and
- * artifacts (map layers) are stored for one user and read back only by them.
+ * API (the agent's way into the data room) wants the token and a user,
+ * artifacts (map layers, charts) are stored for one user and read back only
+ * by them, and dashboards keep every version, refuse a stale edit and only
+ * hold their user's charts.
  *
  *   npm run verify:routes
  *
@@ -129,8 +131,84 @@ async function main() {
     }
   };
   await refused({ kind: "area", title: "x", threadId: "t-9", data: table }, 403, "artifact: not into another's thread");
-  await refused({ kind: "chart", title: "x", data: table }, 400, "artifact: unknown kind");
+  await refused({ kind: "pie", title: "x", data: table }, 400, "artifact: unknown kind");
   await refused({ kind: "area", title: "x", data: { columns: ["a"], data: [[1, 2]] } }, 400, "artifact: ragged rows");
+  await refused(
+    { kind: "chart", title: "x", meta: { spec: { kind: "bar", title: "x", x: "zcta", y: "nope" } }, data: table },
+    400,
+    "chart: a spec naming a missing column is refused",
+  );
+  await refused({ kind: "chart", title: "x", meta: { spec: { kind: "pie" } }, data: table }, 400, "chart: bad spec");
+  const chart = await artifacts.publishArtifact("u-a", {
+    kind: "chart",
+    title: "Values",
+    threadId: "t-9",
+    meta: { spec: { kind: "bar", title: "Values", x: "zcta", y: "v" } },
+    data: table,
+  });
+  check(chart.kind === "chart", "chart: published");
+
+  // Dashboards: versions, the user's stale edit, ownership of what tiles show.
+  const dashboards = await import("../src/lib/server/dashboards");
+  const stat = { id: "t_s", kind: "stat", title: "NBRx", layout: { x: 0, y: 0, w: 3, h: 3 }, stat: { value: 1 } };
+  const v1 = dashboards.saveDashboard("u-a", "agent", { threadId: "t-9", title: "Board", tiles: [stat] });
+  check(v1.version === 1 && v1.editedBy === "agent" && v1.tiles.length === 1, "dashboard: the agent creates v1");
+  const v2 = dashboards.saveDashboard("u-a", "user", {
+    id: v1.id,
+    tiles: [{ ...stat, title: "Mine" }],
+    baseVersion: 1,
+    note: "Renamed",
+  });
+  check(v2.version === 2 && v2.tiles[0].title === "Mine", "dashboard: the user saves v2");
+  const failsWith = (fn: () => unknown, status: number, msg: string) => {
+    try {
+      fn();
+      check(false, msg);
+    } catch (error) {
+      check((error as { status?: number }).status === status, msg);
+    }
+  };
+  failsWith(
+    () => dashboards.saveDashboard("u-a", "user", { id: v1.id, tiles: [], baseVersion: 1 }),
+    409,
+    "dashboard: a stale edit is refused (409)",
+  );
+  failsWith(
+    () => dashboards.saveDashboard("u-b", "agent", { threadId: "t-9", tiles: [] }),
+    403,
+    "dashboard: not into another user's conversation",
+  );
+  failsWith(
+    () =>
+      dashboards.saveDashboard("u-a", "agent", {
+        threadId: "t-9",
+        tiles: [{ id: "t_c", kind: "chart", title: "x", chart: "art_nope", layout: { x: 0, y: 0, w: 6, h: 5 } }],
+      }),
+    400,
+    "dashboard: a chart tile must be the user's chart",
+  );
+  failsWith(
+    () => dashboards.saveDashboard("u-a", "agent", { threadId: "t-9", tiles: [stat, stat] }),
+    400,
+    "dashboard: tile ids are unique",
+  );
+  const pinned = dashboards.pinChart("u-a", "t-9", chart.id);
+  check(
+    pinned.version === 3 && pinned.tiles.some((t) => t.chart === chart.id && t.by === "user"),
+    "dashboard: pinning a chart adds a tile",
+  );
+  check(dashboards.pinChart("u-a", "t-9", chart.id).version === 3, "dashboard: pinning twice changes nothing");
+  failsWith(() => dashboards.pinChart("u-b", "t-9", chart.id), 404, "dashboard: no pinning another user's chart");
+  check(dashboards.getDashboard(v1.id, "u-b") === null, "dashboard: another user can't read it");
+  const restored = dashboards.restoreDashboard(v1.id, "u-a", 1);
+  check(restored.version === 4 && restored.tiles[0].title === "NBRx", "dashboard: restoring v1 makes v4");
+  const history = dashboards.dashboardVersionsOf(v1.id, "u-a") ?? [];
+  check(
+    history.map((v) => v.version).join(",") === "4,3,2,1" && history[0].note === "Restored version 1",
+    "dashboard: every version is kept",
+  );
+  check(dashboards.listDashboards("u-a")[0]?.kinds.stat === 1, "dashboard: listed with its tile kinds");
+  check(dashboards.deleteDashboard(v1.id, "u-a") && !dashboards.getDashboard(v1.id, "u-a"), "dashboard: deleted");
 }
 
 main()

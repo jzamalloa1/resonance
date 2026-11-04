@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
 
 /**
@@ -130,4 +130,50 @@ export const artifacts = sqliteTable(
     index("artifacts_user_thread_idx").on(t.userId, t.threadId),
     index("artifacts_user_sha_idx").on(t.userId, t.sha256),
   ],
+);
+
+/**
+ * Dashboards: tiles on a grid (lib/dashboards/types.ts), one per conversation
+ * that built one. The agent's update_dashboard and the user's edits both save
+ * a new version; `dashboard_versions` keeps every one for history and restore.
+ */
+export const dashboards = sqliteTable(
+  "dashboards",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    title: text("title").notNull(),
+    description: text("description"),
+    tiles: text("tiles", { mode: "json" }).$type<unknown[]>().notNull(),
+    version: integer("version").notNull().default(1),
+    /** "agent" or "user": who saved the current version. */
+    editedBy: text("edited_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    index("dashboards_user_idx").on(t.userId, t.updatedAt),
+    uniqueIndex("dashboards_user_thread_idx").on(t.userId, t.threadId),
+  ],
+);
+
+export const dashboardVersions = sqliteTable(
+  "dashboard_versions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    dashboardId: text("dashboard_id")
+      .notNull()
+      .references(() => dashboards.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    author: text("author").notNull(),
+    title: text("title").notNull(),
+    /** One line on what changed. */
+    note: text("note"),
+    tiles: text("tiles", { mode: "json" }).$type<unknown[]>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [uniqueIndex("dashboard_versions_idx").on(t.dashboardId, t.version)],
 );

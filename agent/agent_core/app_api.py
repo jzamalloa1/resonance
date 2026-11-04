@@ -41,7 +41,11 @@ async def request(method: str, path: str, *, json: Any = None) -> httpx.Response
     if response.status_code == 404:
         raise AppApiError(f"Not found in the data room: {path}")
     if response.status_code >= 400:
-        raise AppApiError(f"Data room error {response.status_code} on {path}")
+        try:
+            reason = response.json().get("error")
+        except ValueError:
+            reason = None
+        raise AppApiError(f"Data room error {response.status_code} on {path}" + (f": {reason}" if reason else ""))
     return response
 
 
@@ -64,6 +68,16 @@ async def update_dataset(dataset_id: str, **patch: Any) -> dict[str, Any]:
 async def publish_artifact(
     kind: str, title: str, meta: dict[str, Any], data: dict[str, Any], thread_id: str | None
 ) -> dict[str, Any]:
-    """Store a map layer (or later a chart, report) for the browser to fetch by id."""
+    """Store a map layer or a chart (later a report figure) for the browser to fetch by id."""
     body = {"kind": kind, "title": title, "threadId": thread_id, "meta": meta, "data": data}
     return (await request("POST", "/artifacts", json=body)).json()["artifact"]
+
+
+async def dashboard(thread_id: str) -> dict[str, Any] | None:
+    """The conversation's dashboard as it is now (the user's edits included), or None."""
+    return (await request("GET", f"/dashboards?threadId={thread_id}")).json()["dashboard"]
+
+
+async def save_dashboard(body: dict[str, Any]) -> dict[str, Any]:
+    """Save a new version of the conversation's dashboard: ``{threadId, title, description, tiles, note}``."""
+    return (await request("PUT", "/dashboards", json=body)).json()["dashboard"]

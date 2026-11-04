@@ -25,12 +25,39 @@ within each section.
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
+| | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
 | | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.14 / 1.7.14 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
 | | `@xyflow/react` / `motion` / `radix-ui` / `cmdk` / `sonner` | 12.12.0 / 14.9.0 / 1.8.1 / 1.1.1 / 2.0.8 |
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-04 — Native generative UI works in 1.83, under `/v2/generative-ui`**
+  (`createGenerativeUI`, `standardUI`, `exportA2UICatalog`,
+  `useGenerativeUIFunction`; the provider takes `generativeUI`). We use the
+  **markdown transport** with `sendContext: false, includeCatalog: false`:
+  the model writes ```a2ui fences and `CopilotChatAssistantMessage` renders
+  them itself. The **tool transport** (`render_ui`, validated by the
+  runtime's `GenerativeUIMiddleware`) adds a frontend tool and puts its guide
+  in run context, which our LangGraph path keeps out of the prompt
+  (`state["ag-ui"]["context"]`, below), and a frontend tool ends the graph.
+- **2026-11-04 — With `sendContext: false` the backend writes the prompt.**
+  The full A2UI catalog export of the standard set is ~210K characters;
+  `web/scripts/export-genui.ts` writes a compact listing (types only, shared
+  layout props once, a slim cut of components: ~23K characters) plus
+  CopilotKit's own `buildGenerativeUIMarkdownGuidelines` to
+  `agent/genui/catalog.md`, which the lead's middleware appends to the system
+  prompt (static, so cached). `make check` fails if it's stale.
+- **2026-11-04 — Agent-side function calls are off in 1.83**
+  (`GENERATIVE_UI_AGENT_FUNCTION_CALLS = false` in shared): fences can bind
+  app functions to user events (`{"functionCall": …}`), but the agent can't
+  call them directly; it drives the app through backend tools as before.
+- **2026-11-04 — `standardUI.definitions` is type-only.** At run time the
+  components are a `Map` (`ui.components`), and `ui.manifestComponents` is
+  exactly what the model sees (props as JSON Schema, events, slots).
+  `standardUI.omit([...])` takes names; a component we define with the same
+  name (our `Chart`) needs the standard one omitted first.
 
 - **2026-11-03 — `useAgentContext` values reach the graph as
   `state["ag-ui"]["context"]`** (`[{description, value}]`, value a JSON
@@ -252,6 +279,24 @@ within each section.
 - **2026-11-01 — `hooks.after` sees `ctx.context.newSession`** for sign-up and
   both sign-in paths (`/sign-in/email`, `/passkey/verify-authentication`):
   that's where the audit rows come from.
+
+## Charts and dashboards
+
+- **2026-11-04 — ECharts 6 replaces `grid.containLabel`** with
+  `outerBoundsMode: "same"` + `outerBoundsContain` (`"all"` keeps axis names
+  inside the box too).
+- **2026-11-04 — A markArea's `"min"`/`"max"` are statistics of its own
+  series**, not the axis ends: a quadrant's corner areas drawn on one series
+  covered only that series' points. Explicit axis bounds (and `interval`, so
+  the top tick lands on the bound) fixed it.
+- **2026-11-04 — `setOption(…, {notMerge: true})` clears a brush.** A chart
+  that re-renders with its own selection re-dispatches the saved brush areas
+  (`brushEnd` gives them) and ignores the echo of its own selection.
+- **2026-11-04 — react-grid-layout 2** is a rewrite: `GridLayout` takes
+  `width` (from `useContainerWidth`), `gridConfig`, `dragConfig.handle` and
+  `resizeConfig`; `onDragStop`/`onResizeStop` hand over the new layout. Its
+  stylesheet ships at `react-grid-layout/css/styles.css` (the placeholder is
+  red: we restyle it).
 
 ## Map (MapLibre)
 

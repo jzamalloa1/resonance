@@ -72,3 +72,6 @@ def test_specialists_are_declared_with_their_tools():
     assert {"build_area_features", "publish_layer", "set_map_view", "set_weights"} <= lead_tools
     assert "publish_layer" in [t.name for t in specs["epidemiologist"]["tools"]]
     assert "AppContextMiddleware" in [type(m).__name__ for m in config["middleware"]]
+    # It draws charts in the chat and builds the dashboard; it knows the UI catalog.
+    assert {"render_chart", "update_dashboard"} <= lead_tools
+    assert "GenerativeUIPromptMiddleware" in [type(m).__name__ for m in config["middleware"]]

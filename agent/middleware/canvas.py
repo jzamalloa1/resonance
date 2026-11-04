@@ -11,6 +11,9 @@ subagent's update reaches the lead when its task returns.
 - ``weights``: the opportunity score's weights the agent proposed, with its
   rationale. The user's own slider moves stay in the browser and reach the
   agent as app context (middleware/app_context.py).
+- ``dashboard``: a pointer to the conversation's dashboard (id, version,
+  title), set by update_dashboard; the browser fetches that version. The
+  tiles live in the web app, where the user's edits are saved too.
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ class CanvasState(AgentState):
     themes: NotRequired[list[dict[str, Any]]]
     map: NotRequired[Annotated[dict[str, Any], merge_map]]
     weights: NotRequired[dict[str, Any]]
+    dashboard: NotRequired[dict[str, Any]]
 
 
 class CanvasStateMiddleware(AgentMiddleware):

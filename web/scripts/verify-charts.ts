@@ -1,0 +1,189 @@
+/**
+ * Zero-cost checks for charts, dashboards and generative UI in the browser:
+ * - ChartSpec parsing and checking agree with the Python twin on the shared
+ *   fixture (agent/tests/fixtures/chart-specs.json);
+ * - every sample chart builds an ECharts option in both themes, following the
+ *   mark rules (bars ≤ 24px, 2px lines, one value axis, a legend only for two
+ *   or more series), and tooltips escape the labels they show;
+ * - number formats, tile placement and the tile schema;
+ * - the generative UI catalog builds and its components parse their props.
+ *
+ *   npm run verify:charts
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { compact, formatCategory, formatValue } from "../src/lib/charts/format";
+import { buildOption } from "../src/lib/charts/option";
+import { SAMPLES } from "../src/lib/charts/samples";
+import { checkSpec, normalizeData, parseSpec } from "../src/lib/charts/spec";
+import { fallbackTheme } from "../src/lib/charts/theme";
+import { place, TilesSchema } from "../src/lib/dashboards/types";
+import { buildResonanceUI, type Implementations, PROPS } from "../src/lib/genui/definition";
+
+const failures: string[] = [];
+const check = (ok: boolean, msg: string) => {
+  console.log(`${ok ? "PASS" : "FAIL"} — ${msg}`);
+  if (!ok) failures.push(msg);
+};
+
+// ---------------------------------------------------------------- spec parity
+interface Case {
+  name: string;
+  spec: unknown;
+  columns: string[];
+  valid: boolean;
+  problems?: string[];
+}
+const { cases } = JSON.parse(
+  readFileSync(path.resolve(process.cwd(), "..", "agent", "tests", "fixtures", "chart-specs.json"), "utf8"),
+) as { cases: Case[] };
+for (const c of cases) {
+  const parsed = parseSpec(c.spec);
+  if (!("spec" in parsed)) {
+    check(!c.valid, `spec "${c.name}": invalid, as in Python`);
+    continue;
+  }
+  const problems = checkSpec(parsed.spec, { columns: c.columns, rows: [] });
+  check(
+    c.valid && JSON.stringify(problems) === JSON.stringify(c.problems),
+    `spec "${c.name}": ${problems.join("; ") || "draws"}`,
+  );
+}
+
+// ---------------------------------------------------------------- options
+type Obj = Record<string, unknown>;
+const asList = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : v ? [v as Obj] : []);
+for (const mode of ["dark", "light"] as const) {
+  const theme = fallbackTheme(mode);
+  for (const sample of SAMPLES) {
+    const label = `${mode} ${sample.spec.kind} "${sample.spec.title}"`;
+    const built = buildOption({ spec: sample.spec, data: sample.data, theme });
+    if (sample.spec.kind === "table") {
+      check(built === null, `${label}: a table is HTML`);
+      continue;
+    }
+    if (!built) {
+      check(false, `${label}: builds`);
+      continue;
+    }
+    const option = built.option;
+    const series = asList(option.series);
+    check(series.length > 0, `${label}: has series`);
+    check(asList(option.yAxis).length <= 1 && asList(option.xAxis).length <= 1, `${label}: one axis each way`);
+    const bars = series.filter((s) => s.type === "bar");
+    check(
+      bars.every((s) => (s.barMaxWidth as number) <= 24),
+      `${label}: bars at most 24px`,
+    );
+    const lines = series.filter((s) => s.type === "line" && (s.lineStyle as Obj)?.opacity !== 0);
+    check(
+      lines.every((s) => (s.lineStyle as Obj)?.width === 2),
+      `${label}: 2px lines`,
+    );
+    const named = series.filter((s) => s.type !== "line" || (s.lineStyle as Obj)?.opacity !== 0);
+    const legend = option.legend as Obj | undefined;
+    if (["bar", "line", "area"].includes(sample.spec.kind)) {
+      const many = named.length > 1;
+      check(!!legend?.show === many, `${label}: legend ${many ? "shown" : "hidden"} for ${named.length} series`);
+    }
+    check(
+      built.keys.every(
+        (k, i) =>
+          !series[i] ||
+          !Array.isArray(series[i].data) ||
+          k.length === (series[i].data as unknown[]).length ||
+          k.length === 0,
+      ),
+      `${label}: one key per mark`,
+    );
+  }
+}
+
+// Tooltips put labels into HTML: they must be escaped.
+{
+  const theme = fallbackTheme("dark");
+  const spec = { kind: "scatter" as const, title: "x", x: "a", y: "b", key: "k", label: "name" };
+  const data = { columns: ["k", "name", "a", "b"], rows: [["1", "<img src=x onerror=alert(1)>", 1, 2]] };
+  const built = buildOption({ spec, data, theme });
+  const formatter = (built?.option.tooltip as Obj).formatter as (p: unknown) => string;
+  const html = formatter({ value: [1, 2, null, 0, 1, 2], color: "#fff" });
+  check(!html.includes("<img") && html.includes("&#60;img"), "tooltip: labels are escaped");
+}
+
+// Quadrant: a long tail is capped, points beyond sit on the edge and keep their value.
+{
+  const rows = Array.from({ length: 100 }, (_, i) => [String(i), i % 10, i === 99 ? 5000 : 50 + (i % 30)]);
+  const built = buildOption({
+    spec: { kind: "quadrant", title: "q", x: "x", y: "y", key: "k" },
+    data: { columns: ["k", "x", "y"], rows },
+    theme: fallbackTheme("dark"),
+  });
+  const yMax = (built?.option.yAxis as Obj).max as number;
+  const all = asList(built?.option.series).flatMap((s) => (s.data as Obj[]) ?? []);
+  const tail = all.find((d) => (d.value as number[])[5] === 5000);
+  check(
+    yMax < 200 && (tail?.value as number[])[1] === yMax && tail?.symbol === "triangle",
+    "quadrant: long tail capped",
+  );
+}
+
+// ---------------------------------------------------------------- formats
+check(compact(1284) === "1.3K" && compact(12900) === "13K" && compact(4_200_000) === "4.2M", "format: compact");
+check(formatValue(0.186, "share") === "19%" && formatValue(12.34, "%") === "12.3%", "format: shares and percents");
+check(formatValue(null) === "—" && formatValue(-1200, "$", "compact") === "−$1.2K", "format: missing and money");
+check(
+  formatCategory("2026-03-04") === "Mar 4" && formatCategory("2026-03-04", true) === "Mar 4, 2026",
+  "format: dates",
+);
+check(
+  JSON.stringify(normalizeData([{ a: 1, b: "x" }, { a: 2 }])) ===
+    JSON.stringify({
+      columns: ["a", "b"],
+      rows: [
+        [1, "x"],
+        [2, null],
+      ],
+    }),
+  "data: records become rows",
+);
+
+// ---------------------------------------------------------------- dashboards
+{
+  const tiles = [{ layout: { x: 0, y: 0, w: 8, h: 5 } }];
+  const a = place(tiles, 3, 3);
+  const b = place([...tiles, { layout: a }], 6, 5);
+  check(a.x === 8 && a.y === 0 && b.x === 0 && b.y === 5, "place: first gap, then the next row");
+  const ok = TilesSchema.safeParse([
+    { id: "t", kind: "stat", title: "x", layout: { x: 0, y: 0, w: 3, h: 3 }, stat: { value: 1 } },
+  ]);
+  const bad = TilesSchema.safeParse([{ id: "t", kind: "stat", title: "x", layout: { x: 11, y: 0, w: 30, h: 3 } }]);
+  check(ok.success && !bad.success, "tiles: schema accepts a stat and refuses a tile wider than the grid");
+}
+
+// ---------------------------------------------------------------- generative UI
+{
+  const stub = () => null;
+  const ui = buildResonanceUI(
+    Object.fromEntries(Object.keys(PROPS).map((k) => [k, stub])) as unknown as Implementations,
+  );
+  const names = Object.keys(ui.manifestComponents);
+  check(
+    names.includes("AreaTable") && names.includes("Row") && !names.includes("Map") && !names.includes("Image"),
+    "genui: our components in, media out",
+  );
+  check(names.filter((n) => n === "Chart").length === 1, "genui: one Chart (ours)");
+  check([...ui.functions.keys()].includes("showOnMap"), "genui: showOnMap is declared");
+  check(
+    PROPS.AreaTable.safeParse({ zctas: ["78501"], columns: ["opportunity"] }).success,
+    "genui: AreaTable props parse",
+  );
+  check(!PROPS.AreaCard.safeParse({ zcta: "785" }).success, "genui: a bad ZCTA is refused");
+  check(
+    PROPS.Chart.safeParse({ kind: "bar", title: "x", x: "a", y: "b", data: [{ a: "x", b: 1 }] }).success &&
+      PROPS.Chart.safeParse({ chart: "art_1" }).success,
+    "genui: a Chart takes inline rows or a chart id",
+  );
+}
+
+console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");
+process.exit(failures.length ? 1 : 0);
