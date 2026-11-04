@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-03 — Phase 3 (the map: artifacts, layers, app context)._
+_Last updated: 2026-11-04 — Phase 4 (charts, dashboards, generated UI)._
 
 ```mermaid
 sequenceDiagram
@@ -87,6 +87,39 @@ sequenceDiagram
   MDA->>MDA: analysis in the sandbox, set_map_view(zctas, select)
   MDA-->>UI: answer, the map flies to the hotspots with the inspector open
   User->>UI: moves a weight: re-scored in the browser, no run
+```
+
+## Charts, a dashboard and generated UI
+
+"Build a brand performance dashboard", then a reply with an area table:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, dashboard canvas, map)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant SB as LangSmith sandbox
+
+  User->>UI: asks for a dashboard (map and dashboard context ride along)
+  UI->>Next: run (resonance.map, resonance.dashboard context items)
+  Next->>MDA: runs.stream(...): the system prompt carries the a2ui catalog
+  MDA->>SB: execute: weekly NBRx + forecast, hub funnel, share by specialty
+  MDA->>Next: render_chart × 4 → POST /api/internal/artifacts (kind chart)
+  MDA-->>UI: chart cards in the chat (ECharts, table view, pin)
+  MDA->>MDA: update_dashboard: arguments stream (stats, charts, map, note)
+  MDA-->>UI: TOOL_CALL_ARGS → ghost tiles appear on the canvas as written
+  MDA->>Next: GET /api/internal/dashboards (the user's current version)
+  MDA->>Next: PUT /api/internal/dashboards (new version, layout kept)
+  MDA-->>UI: STATE dashboard {id, version}
+  UI->>Next: GET /api/dashboards/[id] → tiles replace the ghosts
+  User->>UI: drags and resizes tiles
+  UI->>Next: PATCH /api/dashboards/[id] (baseVersion, 409 if the agent saved first)
+  User->>UI: asks for the top high-need areas
+  MDA-->>UI: reply with an a2ui fence (AreaTable of ZCTAs)
+  UI->>UI: CopilotKit renders our AreaTable, values read from the map stage
+  User->>UI: brushes a quadrant: the map fades every other area
 ```
 
 ## Coming in later phases

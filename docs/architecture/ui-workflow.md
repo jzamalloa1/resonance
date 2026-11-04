@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Solid = in the code today; **dashed = planned** (phase in the label).
 
-_Last updated: 2026-11-03 — Phase 3 (map stage, weights, inspector, demo mask)._
+_Last updated: 2026-11-04 — Phase 4 (generated UI, charts, quadrant cross-filter, dashboard canvas)._
 
 ```mermaid
 flowchart TB
@@ -16,24 +16,29 @@ flowchart TB
 
   subgraph APP["(app) layout — session read behind Suspense"]
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
-    CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request"]
+    CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, run meter, demo mask, theme, account"]
-    EX["/explore/[[threadId]]<br/>MapStage (MapCanvas + MapPanel) · ChatDock ·<br/>MissionControl · DropTarget"]
+    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage: MapCanvas, MapPanel, quadrant lens,<br/>Map ⇄ Dashboard switch, dashboard canvas · ChatDock ·<br/>MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
-    PG["/settings · /audit · /styleboard"]
-    SOON["/dashboards · /reports · /memories ·<br/>/feedback · /how-it-works (placeholders)"]
+    PG["/settings · /audit · /styleboard (incl. the chart gallery)"]
+    DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, versions, restore"]
+    SOON["/reports · /memories ·<br/>/feedback · /how-it-works (placeholders)"]
   end
 
   LIVE["LiveRunProvider<br/>one subscription to CUSTOM events:<br/>progress (by call and delegation), console, workspace"]
   RUNH["useRun()<br/>useAgent → messages + state, + LiveRunProvider<br/>→ lanes · plan · workspace · console · reasoning · cost · graph"]
   INT["useInterrupt (ChatDock)<br/>ApprovalCard: schema mapper, edit roles → decisions"]
-  CARDS["Tool cards<br/>live progress bar · fetch summaries ·<br/>delegation · theme cards (record_themes / state.themes)"]
+  CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles)"]
+  GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources · functions showOnMap, openDashboard"]
   RT["/api/copilotkit<br/>ownership + stamped headers"]
   TH["/api/threads"]
   DS["/api/datasets<br/>PHI shield via the bridge"]
   WS["/api/workspace/[thread]<br/>index · preview · raw · download"]
   STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>score.ts re-scores on every slider move"]
-  CTX["useAgentContext('resonance.map')<br/>layer, selected area, user weights, mask"]
+  CTX["useAgentContext('resonance.map', 'resonance.dashboard')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them"]
+  BOARD["DashboardStageProvider<br/>dashboard state pointer → fetch the version ·<br/>draft tiles from the streaming call · Map/Dashboard view ·<br/>user edits saved with baseVersion (409 → re-apply)"]
+  DAPI["/api/dashboards<br/>list, by thread, PATCH, versions, restore, pin"]
+  XF["Cross-filter<br/>a chart's brush or pick → map stage selection →<br/>the map fades the rest; chip: zoom, clear"]
   ART["/api/artifacts/[id]<br/>owner only, immutable"]
   GEO["/api/geo/*<br/>ZIP and county shapes, drive-time areas, drive times"]
 
@@ -43,6 +48,7 @@ flowchart TB
   CKP --> EX
   CKP --> DR
   CKP --> PG
+  CKP --> DBP
   CKP --> SOON
   EX -->|"CopilotChat run / connect / resume"| RT
   RAIL -->|"list, rename, delete"| TH
@@ -65,9 +71,18 @@ flowchart TB
   STAGE --> EX
   STAGE --> CTX
   CTX -->|"with the next run"| RT
+  RUNH -->|"dashboard state"| BOARD
+  CARDS -->|"draft tiles"| BOARD
+  BOARD --> DAPI
+  DBP --> DAPI
+  BOARD --> CTX
+  RT -->|"assistant text with a2ui fences"| GENUI
+  GENUI --> STAGE
+  CARDS --> XF
+  XF --> STAGE
 
   FOCUS["Focus board, look-alikes (Phase 6)"]:::planned
-  DASH["Dashboards, charts, reports (Phase 4-7)"]:::planned
+  DASH["Reports (Phase 7)"]:::planned
   EX -.-> FOCUS
   EX -.-> DASH
 ```
@@ -111,6 +126,24 @@ flowchart TB
 - **Demo mask**: prescriber names become `NPI ···1234` in the inspector,
   tooltips and theme quotes, and the agent is told to do the same.
 
+## Charts and dashboards
+
+- **Charts** (ECharts 6, one renderer for every place): the agent's
+  `render_chart` cards in the chat (table view, pin to the dashboard), small
+  inline charts in generated UI, dashboard tiles and the **quadrant lens**
+  (need × resonance for every scored ZIP area, built in the browser from the
+  area features, so it follows the weights). Charts over ZIP areas
+  cross-filter: brushing selects areas on the map; "Select the high-need,
+  low-resonance areas" does it in one click.
+- **Dashboard** (`Map ⇄ Dashboard` on Explore, and `/dashboards/[id]`): stat,
+  chart, map and note tiles on a 12-column grid. Tiles stream in as ghosts
+  while the agent writes its `update_dashboard` call; the user drags, resizes,
+  renames and removes; every change is a version (history, restore). The
+  agent sees the layout as app context and keeps it.
+- **Generated UI**: the agent's replies can carry ```a2ui fences, rendered
+  in place by CopilotKit from our catalog (`web/src/lib/genui`). Our
+  components take ids and read the values from the map stage.
+
 ## Data room
 
 `/data` lists the user's files (latest version of each), with the PHI shield's
@@ -124,9 +157,10 @@ Velarin demo pack loads through the same path as an upload.
   what only the live stream carries (progress, console output, a working
   subagent's file changes), collected once by `LiveRunProvider` and reset per
   conversation.
-- **Rich UI is a tool call or agent state**, so it survives reopening a
-  conversation (`workspace`, `themes`, `map` and `weights` are kept in the
-  saved snapshot; the Console rebuilds `execute` calls from the messages;
-  layers are artifacts fetched by id).
+- **Rich UI is a tool call, agent state or reply text**, so it survives
+  reopening a conversation (`workspace`, `themes`, `map`, `weights` and
+  `dashboard` are kept in the saved snapshot; the Console rebuilds `execute`
+  calls from the messages; layers and charts are artifacts fetched by id;
+  generated UI is rebuilt from the reply's fences).
 - **Approvals render where they are answered**: the schema mapper in the chat;
   decisions go back by interrupt id.
