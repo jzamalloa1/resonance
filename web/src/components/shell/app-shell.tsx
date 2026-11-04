@@ -4,7 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
+import type { GenerativeUIConfig } from "@/lib/copilotkit/genui";
 import { CopilotKit } from "@/lib/copilotkit/react";
+import { GENUI_THEME, resonanceUI } from "@/lib/genui/catalog";
 import { LiveRunProvider } from "@/lib/run/live";
 import {
   AGENT_ID,
@@ -45,6 +47,15 @@ function remember(key: string, value: string) {
  * runner (SSE) and Intelligence (websocket) needs a fresh instance; a
  * different user must never inherit another's agent state.
  */
+const GENERATIVE_UI: GenerativeUIConfig = {
+  ui: resonanceUI,
+  transport: "markdown",
+  sendContext: false,
+  includeCatalog: false,
+  agentIds: [AGENT_ID],
+  theme: GENUI_THEME,
+};
+
 export function AppShell({
   user,
   initialThreadId,
@@ -188,6 +199,10 @@ export function AppShell({
           useSingleEndpoint={false}
           enableInspector={process.env.NEXT_PUBLIC_ENABLE_INSPECTOR === "true"}
           headers={headers}
+          // Native generative UI over the markdown transport: the agent writes
+          // ```a2ui fences against our catalog, which it knows from its own
+          // prompt (agent/genui/catalog.md), so the browser sends none.
+          generativeUI={GENERATIVE_UI}
         >
           <LiveRunProvider>
             <div className="flex h-dvh overflow-hidden bg-bg">

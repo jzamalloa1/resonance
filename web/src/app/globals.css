@@ -465,3 +465,13 @@ html:root [data-copilotkit] [data-testid="copilot-input-overlay"] {
 .rs-range:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 3px var(--rs-ring);
 }
+
+/* Dashboard grid (react-grid-layout): the drop placeholder and resize handle in our tokens. */
+.rs-dashboard .react-grid-item.react-grid-placeholder {
+  background: var(--rs-accent);
+  opacity: 0.16;
+  border-radius: 12px;
+}
+.rs-dashboard .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--rs-text-subtle);
+}

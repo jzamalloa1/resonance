@@ -102,7 +102,7 @@ export function recolor(style: StyleSpecification, theme: Theme): StyleSpecifica
   return { ...style, layers } as StyleSpecification;
 }
 
-async function loadStyle(theme: Theme): Promise<StyleSpecification> {
+export async function loadStyle(theme: Theme): Promise<StyleSpecification> {
   const res = await fetch(STYLES[theme]);
   return recolor((await res.json()) as StyleSpecification, theme);
 }
@@ -120,7 +120,7 @@ function fit(m: MapLibreMap, box: Box, options: FitOptions, padding: Padding) {
 }
 const TRANSPARENT = "rgba(0,0,0,0)";
 
-function binColor(colors: string[]): unknown {
+export function binColor(colors: string[]): unknown {
   return ["match", ["coalesce", ["feature-state", "bin"], -1], ...colors.flatMap((c, i) => [i, c]), TRANSPARENT];
 }
 
@@ -158,7 +158,15 @@ function install(map: MapLibreMap, theme: Theme) {
     source: "zcta",
     paint: {
       "fill-color": TRANSPARENT,
-      "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.9, theme === "dark" ? 0.6 : 0.66],
+      // Hovered areas brighten; areas outside a chart's selection (xf 0) fade back.
+      "fill-opacity": [
+        "case",
+        ["boolean", ["feature-state", "hover"], false],
+        0.9,
+        ["==", ["feature-state", "xf"], 0],
+        theme === "dark" ? 0.1 : 0.14,
+        theme === "dark" ? 0.6 : 0.66,
+      ],
     },
   });
   add({
@@ -188,6 +196,16 @@ function install(map: MapLibreMap, theme: Theme) {
     paint: {
       "line-color": c.hover,
       "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 1.6, 0],
+    },
+  });
+  add({
+    id: "zcta-xf",
+    type: "line",
+    source: "zcta",
+    paint: {
+      "line-color": c.hover,
+      "line-width": ["case", ["==", ["feature-state", "xf"], 1], 1, 0],
+      "line-opacity": 0.85,
     },
   });
   add({
@@ -404,6 +422,17 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
     if (!m || !revision) return;
     m.setFilter("zcta-selected", ["==", ["get", "zcta"], stage.selected ?? ""]);
   }, [stage.selected, revision]);
+
+  // A chart's selection: in (1) or out (0); -1 when nothing is selected.
+  const crossfilter = stage.crossfilter;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision || !shapes) return;
+    for (const f of shapes.features) {
+      const id = String(f.id);
+      m.setFeatureState({ source: "zcta", id }, { xf: crossfilter ? (crossfilter.keys.has(id) ? 1 : 0) : -1 });
+    }
+  }, [shapes, crossfilter, revision]);
 
   // ------------------------------------------------------------ prescribers
   const points = stage.points;

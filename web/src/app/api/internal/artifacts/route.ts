@@ -1,7 +1,7 @@
 import { ArtifactError, MAX_ARTIFACT_BYTES, publishArtifact } from "@/lib/server/artifacts";
 import { internalUser, unauthorized } from "@/lib/server/internal";
 
-/** The agent publishes a map layer (or later a chart): `{kind, title, threadId, meta, data}`. */
+/** The agent publishes a map layer or a chart: `{kind, title, threadId, meta, data}`. */
 export async function POST(request: Request) {
   const userId = internalUser(request);
   if (!userId) return unauthorized();

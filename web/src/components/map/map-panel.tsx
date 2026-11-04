@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft, Layers, Loader2, MapPin, Sparkles } from "lucide-react";
+import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Switch } from "@/components/ui/switch";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
 import { useMapStage } from "@/lib/geo/stage";
+import { hasColumn } from "@/lib/geo/types";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { Inspector } from "./inspector";
@@ -112,6 +113,24 @@ function LayersTab() {
           </span>
           <Switch checked={stage.pointsOn} onCheckedChange={stage.setPointsOn} aria-label="Show prescribers" />
         </div>
+      ) : null}
+
+      {hasColumn(stage.features, "resonance_index") ? (
+        <button
+          type="button"
+          aria-pressed={stage.lensOpen}
+          onClick={() => stage.setLensOpen(!stage.lensOpen)}
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+            stage.lensOpen ? "border-accent/45 bg-accent-soft" : "border-line hover:bg-hover",
+          )}
+        >
+          <ScanSearch className="size-4 shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-medium text-ink">Need × resonance quadrant</span>
+            <span className="block text-[11px] text-subtle">Brush high-need areas where the brand isn’t landing</span>
+          </span>
+        </button>
       ) : null}
 
       {shown ? (

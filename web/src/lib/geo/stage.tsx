@@ -42,6 +42,14 @@ export interface ShownLayer {
 
 export type WeightSource = "default" | "agent" | "model" | "user";
 
+/** ZIP areas picked out by a chart (a brush, a quadrant): the map dims the rest. */
+export interface Crossfilter {
+  keys: ReadonlySet<string>;
+  /** Where the selection came from, e.g. the chart's title. */
+  label: string;
+  at: number;
+}
+
 export interface MapStage {
   theme: Theme;
   map: MapState | null;
@@ -76,6 +84,14 @@ export interface MapStage {
   /** Drive-time areas around the selected area's center, when shown. */
   drive: { zcta: string; shapes: Shapes } | null;
   setDrive: (drive: { zcta: string; shapes: Shapes } | null) => void;
+  crossfilter: Crossfilter | null;
+  /** Select ZIP areas from a chart (null clears). */
+  setCrossfilter: (keys: string[] | null, label?: string) => void;
+  /** Fit the camera to these ZIP areas (a local view; the agent's views still win when newer). */
+  flyTo: (zctas: string[], label?: string) => void;
+  /** The need × resonance quadrant over the map. */
+  lensOpen: boolean;
+  setLensOpen: (open: boolean) => void;
 }
 
 const MapStageContext = createContext<MapStage | null>(null);
@@ -84,6 +100,11 @@ export function useMapStage(): MapStage {
   const ctx = useContext(MapStageContext);
   if (!ctx) throw new Error("useMapStage must be used inside MapStageProvider");
   return ctx;
+}
+
+/** The map stage when there is one (charts also render outside Explore). */
+export function useOptionalMapStage(): MapStage | null {
+  return useContext(MapStageContext);
 }
 
 function useTheme(): Theme {
@@ -120,6 +141,15 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<"layers" | "area">("layers");
   const [panelOpen, setPanelOpen] = useState(true);
   const [drive, setDrive] = useState<{ zcta: string; shapes: Shapes } | null>(null);
+  const [crossfilter, setCrossfilterState] = useState<Crossfilter | null>(null);
+  const [localView, setLocalView] = useState<MapView | null>(null);
+  const [lensOpen, setLensOpen] = useState(false);
+  const setCrossfilter = useCallback((keys: string[] | null, label = "Chart selection") => {
+    setCrossfilterState(keys?.length ? { keys: new Set(keys), label, at: Date.now() } : null);
+  }, []);
+  const flyTo = useCallback((zctas: string[], label?: string) => {
+    if (zctas.length) setLocalView({ zctas: zctas.slice(0, 400), label, at: Date.now() });
+  }, []);
 
   // Phones start with the panel folded: the map comes first there.
   useEffect(() => {
@@ -268,6 +298,7 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const selectedRow = selected ? rowOf.get(selected) : undefined;
   const context = useMemo(() => {
     const value: Record<string, string | number | boolean | Record<string, string | number | null> | null> = {};
+    // Keys are snake_case: they are read by the agent (middleware/app_context.py).
     if (map?.state) value.state = map.state;
     if (shownRef) value.layer = shownRef.title;
     if (selected) {
@@ -281,15 +312,20 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
       };
     }
     if (userWeights) value.weights_set_by_user = round(userWeights);
+    if (crossfilter) {
+      const keys = [...crossfilter.keys];
+      value.chart_selection = { from: crossfilter.label, count: keys.length, zctas: keys.slice(0, 30).join(" ") };
+    }
     if (shell.mask) value.mask = true;
     return value;
-  }, [map?.state, shownRef, selected, selectedRow, features, opportunity, userWeights, shell.mask]);
+  }, [map?.state, shownRef, selected, selectedRow, features, opportunity, userWeights, crossfilter, shell.mask]);
   useAgentContext({ description: "resonance.map", value: context });
 
+  const agentView = map?.view ?? null;
   const value: MapStage = {
     theme,
     map,
-    view: map?.view ?? null,
+    view: localView && (!agentView || localView.at > agentView.at) ? localView : agentView,
     features,
     points,
     loading: featuresRes.loading || pointsRes.loading,
@@ -322,6 +358,14 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
     setPanelOpen,
     drive,
     setDrive,
+    crossfilter,
+    setCrossfilter,
+    flyTo,
+    lensOpen,
+    setLensOpen: (open) => {
+      setLensOpen(open);
+      if (!open) setCrossfilterState(null);
+    },
   };
   return <MapStageContext.Provider value={value}>{children}</MapStageContext.Provider>;
 }

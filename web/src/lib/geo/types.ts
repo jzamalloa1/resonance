@@ -70,7 +70,7 @@ export interface SourceMeta {
 
 export interface Artifact {
   id: string;
-  kind: "features" | "area" | "points";
+  kind: "features" | "area" | "points" | "chart";
   title: string;
   threadId: string | null;
   meta: {
@@ -89,6 +89,8 @@ export interface Artifact {
     color?: string;
     suppressed?: Record<string, number>;
     min_adults?: number;
+    /** A chart's spec (kind "chart"). */
+    spec?: unknown;
   };
   data: { columns: string[]; data: unknown[][] };
   createdAt: number;
