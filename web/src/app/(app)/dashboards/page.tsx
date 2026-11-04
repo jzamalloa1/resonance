@@ -11,10 +11,10 @@ import { timeAgo } from "@/lib/utils";
 export const metadata: Metadata = { title: "Dashboards" };
 
 const KINDS = [
-  { kind: "stat", icon: Hash, label: "stats" },
-  { kind: "chart", icon: ChartColumn, label: "charts" },
-  { kind: "map", icon: MapIcon, label: "maps" },
-  { kind: "text", icon: StickyNote, label: "notes" },
+  { kind: "stat", icon: Hash, label: "stat" },
+  { kind: "chart", icon: ChartColumn, label: "chart" },
+  { kind: "map", icon: MapIcon, label: "map" },
+  { kind: "text", icon: StickyNote, label: "note" },
 ] as const;
 
 export default function DashboardsPage() {
@@ -76,6 +76,7 @@ async function List() {
               {KINDS.filter((k) => d.kinds[k.kind]).map(({ kind, icon: Icon, label }) => (
                 <span key={kind} className="flex items-center gap-1">
                   <Icon className="size-3" /> {d.kinds[kind]} {label}
+                  {d.kinds[kind] === 1 ? "" : "s"}
                 </span>
               ))}
               <span className="ml-auto">
