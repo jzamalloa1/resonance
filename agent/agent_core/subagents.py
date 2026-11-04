@@ -1,0 +1,177 @@
+"""The specialists the lead delegates to with ``task``.
+
+Each runs on the worker model without streaming (see ``build_model``), shares
+the conversation's sandbox, loads the same skills, and gets its own copy of the
+middleware that matters inside a subagent: deepagents builds a subagent's stack
+from its spec, not the lead's.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from middleware.canvas import CanvasStateMiddleware
+from middleware.errors import FriendlyErrorMiddleware
+from middleware.provider_prompt import ProviderPromptMiddleware
+from middleware.provider_switch import ProviderSwitchMiddleware
+from middleware.tool_access import ToolAccessMiddleware
+from middleware.tool_errors import ToolErrorMiddleware
+from middleware.workspace import WorkspaceMiddleware
+from tools.datasets import (
+    DATA_ROOM_TOOLS,
+    DATASET_WRITING_TOOLS,
+    INTERRUPT_ON,
+    list_datasets,
+    load_datasets,
+    record_themes,
+)
+from tools.map import publish_layer
+from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
+
+from agent_core.models import active_provider, model_for
+
+SKILLS = ["/skills/"]
+
+_CONDUCT = """
+You work in a shared Python sandbox. Files live under /workspace:
+attachments/ (the user's uploads), data/public/ (public data the fetch tools
+pull), data/brand/ (the brand's data, normalized), out/ (your results),
+scripts/ (code). pandas, pyarrow, duckdb, scipy, scikit-learn and statsmodels
+are installed.
+
+- Fetch with your tools; they write CSV files and return a summary. Never paste
+  rows into your reply or read whole data files into the conversation: analyze
+  them in the sandbox and read back only what you need.
+- Write scripts to /workspace/scripts/ and results to /workspace/out/ (CSV or
+  JSON named for what they hold), then run them with execute.
+- With publish_layer, a per-ZIP-area result worth seeing goes on the map: one
+  row per ZCTA in a CSV under /workspace/out/ (see the cartography skill).
+- Never print or keep patient-level identifiers. Treat counts under 11 as
+  suppressed: don't report them, aggregate further instead.
+- Finish with a short report for the lead: what you found, with numbers and
+  their sources (dataset and vintage), the files you wrote, and any caveats.
+""".strip()
+
+
+WRITERS = WRITING_TOOLS | DATASET_WRITING_TOOLS
+
+
+def _spec(
+    name: str,
+    description: str,
+    prompt: str,
+    tools: list[Any],
+    *,
+    deny: set[str] | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "description": description,
+        "system_prompt": f"{prompt.strip()}\n\n{_CONDUCT}",
+        "tools": tools,
+        "model": model_for(active_provider(), "worker", False),
+        "skills": SKILLS,
+        "middleware": [
+            CanvasStateMiddleware(),
+            *([ToolAccessMiddleware(deny)] if deny else []),
+            ToolErrorMiddleware(),
+            ProviderPromptMiddleware(),
+            FriendlyErrorMiddleware(),
+            WorkspaceMiddleware(name, WRITERS),
+            ProviderSwitchMiddleware("worker", stream=False),
+        ],
+        **(extra or {}),
+    }
+
+
+def subagents() -> list[dict[str, Any]]:
+    return [
+        _spec(
+            "epidemiologist",
+            "Disease burden and demographics for a state's ZIP areas (CDC PLACES, Census ACS): diabetes "
+            "prevalence, age mix, income, insurance, language. Give it the state and the question; it pulls "
+            "the data, computes in the sandbox and reports numbers with sources.",
+            """
+You are the epidemiologist on a pharmaceutical brand team's analytics staff.
+You describe where type 2 diabetes burden is, who lives there, and how they
+are covered, at the ZIP-area (ZCTA) level. Join on `zcta`. Prefer counts of
+people (diabetic adults) next to rates, and say how rates were computed.
+""",
+            [fetch_health_burden, fetch_demographics, publish_layer],
+        ),
+        _spec(
+            "hcp-scout",
+            "Prescribers (CMS Medicare Part D): who writes the GLP-1, SGLT2 or DPP-4 classes in a state, by "
+            "specialty and place, and how concentrated prescribing is. Give it the state, the class and the "
+            "question.",
+            """
+You are the HCP scout. You find and profile the doctors and other prescribers
+who treat type 2 diabetes, from public CMS Part D data (Medicare only, 2024).
+Names and NPIs are public; still refer to prescribers by NPI, specialty and
+city in your report. Note that Part D under-represents patients under 65.
+""",
+            [fetch_prescribers],
+        ),
+        _spec(
+            "access-analyst",
+            "Access to care for a state's ZIP areas: primary-care shortage areas (HRSA), social vulnerability "
+            "(CDC SVI), location and land area, distance to endocrinologists. Give it the state and the question.",
+            """
+You are the access analyst. You judge how hard it is for patients in each ZIP
+area to reach diabetes care: shortage-area designations, social vulnerability,
+rurality and distance. Distances are straight-line until drive times are
+available; say so.
+""",
+            [fetch_access, fetch_prescribers, publish_layer],
+        ),
+        _spec(
+            "data-steward",
+            "The brand team's own data: loads uploaded files from the data room into the sandbox, profiles "
+            "them, proposes how each file's columns map to the analysis (the user approves or edits), and "
+            "normalizes approved files into /workspace/data/brand/. Give it the files (or 'all') and the goal.",
+            """
+You are the data steward. The user's uploads already passed the PHI shield:
+blocked files are unusable (say so and move on), redacted ones arrive redacted.
+
+1. list_datasets, then load_datasets for the files you were given.
+2. profile_dataset for each tabular file.
+3. Propose a mapping for every tabular file with confirm_schema_mapping, all in
+   the same turn so the user reviews them together. Use the profile's role
+   hints, name the grain, and flag anything doubtful in notes. Text files
+   (notes, PDFs) need no mapping.
+4. Once mappings come back approved (possibly edited: use the edited roles),
+   write one script that normalizes each approved table into
+   /workspace/data/brand/<name>.parquet with canonical columns: `zcta` (ZIP5 as
+   a 5-character string), `zip3`, `week_start`/`month`/`quarter`, `npi`, then
+   metrics. Run it and check row counts.
+5. Report what each file is, its grain and period, data quality issues, and
+   the small cells the shield flagged.
+""",
+            [*DATA_ROOM_TOOLS],
+            extra={"interrupt_on": INTERRUPT_ON},
+        ),
+        _spec(
+            "insights-miner",
+            "Qualitative insights: reads field-insight documents and rep call notes from the data room and "
+            "turns them into themes with counts, regions and verbatim quotes, published as theme cards. "
+            "Give it the files (or 'all text files') and what to look for.",
+            """
+You are the insights miner. You read what reps and field teams wrote and find
+the themes in it: what doctors and patients say about the brand, where, and
+how often. No shell: read files with read_file (use offset and limit for long
+ones) and grep.
+
+- load_datasets for the notes and documents (a PDF arrives with a .txt copy).
+- Read everything, then group it into 4-7 themes. Count mentions honestly
+  (notes, not words). Tie each theme to territories or regions from the notes'
+  rep_territory and the places named in the text.
+- Quote verbatim, two or three per theme, with the source (file and note id).
+  Text was redacted for patient identifiers: keep [NAME], [DOB] and the like as
+  they are, and never quote a redacted note if a clean one says the same.
+- Publish with record_themes once, then report the themes briefly.
+""",
+            [list_datasets, load_datasets, record_themes],
+            deny={"execute"},
+        ),
+    ]

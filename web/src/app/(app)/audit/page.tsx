@@ -21,6 +21,13 @@ const ACTIONS: Record<string, { label: string; tone: "neutral" | "accent" | "cya
     "thread.denied": { label: "Access denied", tone: "danger" },
     "thread.rename": { label: "Renamed", tone: "neutral" },
     "thread.delete": { label: "Deleted", tone: "warning" },
+    "dataset.upload": { label: "File uploaded", tone: "cyan" },
+    "dataset.blocked": { label: "Blocked by PHI shield", tone: "danger" },
+    "dataset.delete": { label: "File deleted", tone: "warning" },
+    "dataset.download": { label: "File downloaded", tone: "neutral" },
+    "dataset.mapping": { label: "Mapping approved", tone: "accent" },
+    "artifact.publish": { label: "Map layer published", tone: "accent" },
+    "workspace.download": { label: "Sandbox file downloaded", tone: "neutral" },
   };
 
 export default function AuditPage() {
@@ -28,7 +35,7 @@ export default function AuditPage() {
     <PageFrame
       wide
       title="Audit log"
-      description="Every sign-in, passkey change and agent run on your account, newest first. Uploads and exports join it as they arrive."
+      description="Every sign-in, passkey change, agent run, upload, PHI shield block, approved mapping and download on your account, newest first."
     >
       <Suspense fallback={<Skeleton className="h-64 w-full rounded-panel" />}>
         <AuditTable />

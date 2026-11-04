@@ -7,16 +7,18 @@ MDA_VERSION := 0.10.0
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
-.PHONY: help install dev agent web check check-agent check-web build mermaid
+.PHONY: help install dev agent web bridge check check-agent check-web build mermaid demo-pack
 
 help:
 	@echo "make install   — Python workspace + web dependencies"
-	@echo "make dev       — agent (:2024) + web (:3000) together"
+	@echo "make dev       — agent (:2024) + web (:3000) + bridge (:2025) together"
 	@echo "make agent     — mda dev only"
 	@echo "make web       — next dev only"
+	@echo "make bridge    — workspace bridge only (127.0.0.1:2025)"
 	@echo "make check     — every zero-cost check (no model calls)"
 	@echo "make build     — production Next build"
 	@echo "make mermaid   — render and validate every diagram in docs/"
+	@echo "make demo-pack — regenerate the synthetic Velarin pack (data/demo/)"
 
 install:
 	uv sync --all-packages
@@ -25,16 +27,21 @@ install:
 dev:
 	uv run honcho start
 
+# The dev server runs one run at a time by default, so a second conversation
+# waits for the first; N_JOBS_PER_WORKER lets eight run side by side.
 agent:
-	cd agent && $(MDA) dev . --no-browser
+	cd agent && N_JOBS_PER_WORKER=8 $(MDA) dev . --no-browser
 
 web:
 	cd web && npm run dev
 
+bridge:
+	uv run --env-file .env uvicorn --app-dir bridge workspace_bridge.app:app --host 127.0.0.1 --port 2025
+
 check: check-agent check-web
 
 check-agent:
-	uv run ruff check agent
+	uv run ruff check agent bridge data/demo
 	uv run --all-packages pytest -q
 	cd agent && $(MDA) build . --out ../$(CHECK_DIR)/mda-build > /dev/null 2>&1 && echo "mda build: ok" || { echo "mda build FAILED (rerun without redirect)"; exit 1; }
 	@grep -E '^version = "[0-9.]+(a|b|rc|\.dev)[0-9]+"' uv.lock && { echo "pre-release in uv.lock"; exit 1; } || echo "uv.lock: no pre-releases"
@@ -45,6 +52,7 @@ check-web:
 	cd web && npm run verify:adapter
 	cd web && npm run verify:routes
 	cd web && npm run verify:run-theater
+	cd web && npm run verify:map
 	cd web && npm ls @ag-ui/client > /dev/null && echo "@ag-ui/client: one copy"
 
 build:
@@ -52,3 +60,6 @@ build:
 
 mermaid:
 	@for f in docs/architecture/*.md; do echo "== $$f"; (cd web && OUT_DIR=../$(CHECK_DIR)/mermaid/$$(basename $$f .md) node scripts/render-mermaid.mjs ../$$f) || exit 1; done
+
+demo-pack:
+	uv run python data/demo/generate.py

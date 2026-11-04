@@ -1,0 +1,103 @@
+{
+  "brand": "Velarin",
+  "state": "TX",
+  "seed": 20261101,
+  "weeks": [
+    "2025-10-06",
+    "2026-09-28"
+  ],
+  "outcome": "log weekly NBRx per diabetic adult (before launch ramp, season and DTC lift)",
+  "drivers": {
+    "diabetes_pct": 0.45,
+    "age_45_64_pct": 0.3,
+    "endo_access": 0.35,
+    "class_openness": 0.4,
+    "hpsa_designated": -0.3,
+    "copay_friction": -0.35,
+    "uninsured_pct": -0.15
+  },
+  "noise_sd": 0.18,
+  "not_drivers": [
+    "obesity_pct",
+    "spanish_at_home_pct",
+    "checkup_pct",
+    "svi_overall"
+  ],
+  "features": {
+    "diabetes_pct": "CDC PLACES diagnosed diabetes, crude % of adults",
+    "age_45_64_pct": "ACS share of residents aged 45-64",
+    "endo_access": "log(1 + endocrinologists practicing within 30 miles), from Part D prescribers",
+    "class_openness": "GLP-1 class Part D claims within 15 miles per 1,000 residents 65+",
+    "hpsa_designated": "county has a designated primary-care HPSA (HRSA), 0/1",
+    "copay_friction": "latent: Medicaid %, uninsured %, low income, plus a Rio Grande Valley / Laredo / El Paso effect",
+    "uninsured_pct": "ACS % uninsured"
+  },
+  "dtc": {
+    "lift_at_peak_adstock": 0.1,
+    "adstock_decay": 0.6,
+    "flights": {
+      "Dallas-Ft. Worth": [
+        [
+          4,
+          8
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "Houston": [
+        [
+          4,
+          8
+        ],
+        [
+          30,
+          8
+        ]
+      ],
+      "San Antonio": [
+        [
+          12,
+          6
+        ],
+        [
+          36,
+          6
+        ]
+      ],
+      "Austin": [
+        [
+          12,
+          6
+        ],
+        [
+          36,
+          6
+        ]
+      ],
+      "Harlingen-Weslaco-Brownsville-McAllen": [
+        [
+          20,
+          8
+        ]
+      ],
+      "El Paso": [
+        [
+          20,
+          8
+        ]
+      ]
+    }
+  },
+  "hcp": "brand share of a ZIP's TRx per prescriber \u221d class Rx \u00d7 specialty affinity \u00d7 (1 + 0.25\u00b7log1p(rep calls))",
+  "hub": "abandonment = logistic(-1.6 + 0.85 \u00d7 copay_friction)",
+  "sources": {
+    "places": "CDC PLACES: Local Data for Better Health (2025 release)",
+    "acs": "U.S. Census Bureau American Community Survey 5-year estimates (2020-2024)",
+    "partd": "CMS Medicare Part D Prescribers by Provider and Drug (2024)",
+    "partd_provider": "CMS Medicare Part D Prescribers by Provider (2024)",
+    "hpsa": "HRSA Health Professional Shortage Areas: Primary Care (current designations)",
+    "svi": "CDC/ATSDR Social Vulnerability Index (2022)"
+  }
+}

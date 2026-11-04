@@ -1,0 +1,22 @@
+[project]
+name = "workspace-bridge"
+version = "0.0.0"
+description = "Resonance workspace bridge: reads a conversation's LangSmith sandbox for the web app (listings, previews, downloads). Binds 127.0.0.1; internal token."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi>=0.162",
+    "uvicorn>=0.38",
+    # The sandbox client (langsmith.sandbox); same pin as the agent.
+    "langsmith>=0.14.16",
+    # Previews: CSV/Parquet/XLSX heads.
+    "pandas>=3",
+    "pyarrow>=22",
+    "openpyxl>=3.1",
+    # Map shapes: Census shapefiles read without GDAL, simplified as a coverage.
+    "pyshp>=3.1",
+    "shapely>=2.2",
+]
+
+# A service run from this folder (`uvicorn --app-dir bridge`), not a package.
+[tool.uv]
+package = false

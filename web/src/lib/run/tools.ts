@@ -49,6 +49,28 @@ export function summarizeTool(tool: string, args: Record<string, unknown>): stri
     case "web_search":
     case "tavily_search":
       return str(args.query) ?? "";
+    case "fetch_prescribers":
+      return [str(args.state), str(args.drug_class)?.toUpperCase()].filter(Boolean).join(" · ");
+    case "fetch_health_burden":
+    case "fetch_demographics":
+    case "fetch_access":
+    case "build_area_features":
+      return str(args.state) ?? "";
+    case "publish_layer":
+      return str(args.title) ?? "";
+    case "set_map_view": {
+      const zctas = Array.isArray(args.zctas) ? args.zctas.length : 0;
+      return (
+        str(args.label) ??
+        (str(args.select)
+          ? `ZIP ${str(args.select)}`
+          : zctas
+            ? `${zctas} ZIP areas`
+            : (str(args.state) ?? str(args.layer) ?? ""))
+      );
+    }
+    case "set_weights":
+      return str(args.rationale) ?? "";
     default:
       return str(args.title) ?? str(args.query) ?? str(args.name) ?? "";
   }
@@ -67,7 +89,47 @@ export const TOOL_LABELS: Record<string, string> = {
   ls: "List files",
   grep: "Search files",
   glob: "Find files",
+  fetch_health_burden: "Disease burden",
+  fetch_demographics: "Demographics",
+  fetch_prescribers: "Prescribers",
+  fetch_access: "Access to care",
+  build_area_features: "Build the map",
+  publish_layer: "Publish layer",
+  set_map_view: "Point the map",
+  set_weights: "Propose weights",
 };
+
+/** A fetch or map tool's result (tools/publicdata.py, tools/map.py), in one line. */
+export function summarizeResult(tool: string, result: string): string | undefined {
+  if (!result.startsWith("{")) return undefined;
+  if (tool === "build_area_features" || tool === "publish_layer") {
+    try {
+      const r = JSON.parse(result) as {
+        error?: string;
+        areas?: number;
+        prescribers?: { prescribers?: number };
+        brand?: { brand?: string } | null;
+        title?: string;
+      };
+      if (r.error) return r.error;
+      if (tool === "publish_layer") return `${r.title} · ${r.areas?.toLocaleString()} ZIP areas on the map`;
+      const who = r.prescribers?.prescribers ? ` · ${r.prescribers.prescribers.toLocaleString()} prescribers` : "";
+      return `${r.areas?.toLocaleString()} ZIP areas${who}${r.brand ? ` · ${r.brand.brand} resonance` : ""} on the map`;
+    } catch {
+      return undefined;
+    }
+  }
+  if (!tool.startsWith("fetch_")) return undefined;
+  try {
+    const r = JSON.parse(result) as { rows?: number; prescribers?: number; files?: string[] };
+    const what =
+      r.prescribers != null ? `${r.prescribers.toLocaleString()} prescribers` : `${r.rows?.toLocaleString()} rows`;
+    const file = r.files?.at(-1)?.split("/").pop();
+    return file ? `${what} → ${file}` : what;
+  } catch {
+    return undefined;
+  }
+}
 
 export function toolLabel(tool: string): string {
   return TOOL_LABELS[tool] ?? tool.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

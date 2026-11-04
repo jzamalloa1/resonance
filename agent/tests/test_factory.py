@@ -49,3 +49,26 @@ def test_reads_the_0_9_runtime_shape_too():
 def test_browser_values_outside_our_key_are_ignored():
     stray = _definition({"depth": "quick"}).config["model"]
     assert stray.model == "claude-opus-5-5"
+
+
+def test_specialists_are_declared_with_their_tools():
+    config = _definition({CONTEXT_KEY: {"depth": "deep"}}).config
+    specs = {s["name"]: s for s in config["subagents"]}
+    assert set(specs) == {"epidemiologist", "hcp-scout", "access-analyst", "data-steward", "insights-miner"}
+    assert [t.name for t in specs["hcp-scout"]["tools"]] == ["fetch_prescribers"]
+    for spec in specs.values():
+        assert spec["skills"] == ["/skills/"]
+        assert spec["model"].model == "claude-sonnet-5-5"
+        assert "WorkspaceMiddleware" in [m.name for m in spec["middleware"]]
+    # The schema mapper pauses for the user, in the steward and on the lead.
+    assert "confirm_schema_mapping" in specs["data-steward"]["interrupt_on"]
+    assert "confirm_schema_mapping" in config["interrupt_on"]
+    # The insights miner reads; it has no shell.
+    access = next(m for m in specs["insights-miner"]["middleware"] if m.name == "ToolAccessMiddleware")
+    assert "execute" in access.deny
+    lead_tools = {t.name for t in config["tools"]}
+    assert {"fetch_prescribers", "load_datasets", "confirm_schema_mapping", "record_themes"} <= lead_tools
+    # The lead owns the map; two specialists can publish their own layers.
+    assert {"build_area_features", "publish_layer", "set_map_view", "set_weights"} <= lead_tools
+    assert "publish_layer" in [t.name for t in specs["epidemiologist"]["tools"]]
+    assert "AppContextMiddleware" in [type(m).__name__ for m in config["middleware"]]

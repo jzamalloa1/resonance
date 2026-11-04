@@ -11,16 +11,19 @@ dev = [
     "pytest>=9.1",
     "pytest-asyncio>=1.3",
     "honcho>=2.0",
+    # The demo-pack generator writes the field-insights PDF (data/demo/).
+    "fpdf2>=2.8",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["agent"]
+members = ["agent", "bridge"]
 
 [tool.uv.sources]
 resonance-agent = { workspace = true }
+workspace-bridge = { workspace = true }
 
 [tool.ruff]
 line-length = 120
@@ -28,8 +31,15 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+# `timeout` parameters here are a sandbox command's limit (the backend and
+# LangSmith sandbox protocols), not a timeout on our own awaits.
+ignore = ["ASYNC109"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["agent/tests"]
+testpaths = ["agent/tests", "bridge/tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Mostly prose: call-note templates and the field-insights memo.
+"data/demo/generate.py" = ["E501"]

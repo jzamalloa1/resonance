@@ -15,6 +15,11 @@ within each section.
 | | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.7 / 1.7.3 / 1.2.19 / 0.14.16 |
 | | `langchain-anthropic` / `langchain-openai` | 1.7.7 / 1.7.3 |
 | | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
+| | `pandas` / `pyarrow` / `openpyxl` (agent process, bridge) | 3.1.0 / 26.0.0 / 3.1.5 |
+| Bridge | `fastapi` / `uvicorn` | 0.162.0 / 0.54.0 |
+| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.6 |
+| Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
+| Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
 | Web | `@copilotkit/react-core`, `runtime` | 1.83.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
@@ -26,6 +31,47 @@ within each section.
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-03 — `useAgentContext` values reach the graph as
+  `state["ag-ui"]["context"]`** (`[{description, value}]`, value a JSON
+  string): the 0.0.44 adapter writes them there, and CopilotKitMiddleware
+  (Python 0.1.96) doesn't read that key for its prompt note. Our
+  `AppContextMiddleware` reads it and appends the map context to the latest
+  user message per model call, instead of the system prompt, so the cached
+  prefix survives a slider move. Verified by capturing a run request from the
+  browser (`resonance.map` item present) and a unit test.
+- **2026-11-03 — CopilotKitMiddleware's "App Context" note falls back to the
+  whole runtime context** when the run has no CopilotKit context: today that
+  is our `{resonance: {user_id, depth, provider}}` block, appended to the
+  system prompt. Harmless (stable per conversation), but anything put in
+  `context.resonance` lands in the prompt; per-turn UI state goes through
+  `useAgentContext` instead.
+
+- **2026-11-02 — Inside `<CopilotChat>`, `useAgent` is a different agent
+  instance** from the one the page runs: a custom-event subscription made in a
+  tool card hears nothing. Live events are collected once, in
+  `LiveRunProvider` (inside the CopilotKit provider), and every panel and card
+  reads them from context.
+- **2026-11-02 — A non-streaming subagent's tool calls reach the browser only
+  when they finish** (@ag-ui/langgraph emits START/ARGS/END from
+  `on_tool_end`), so live progress can't be matched to a call the browser
+  hasn't seen. Inside a subagent our events also carry `task`, the lead's
+  delegation (`task` call) id — the lane, graph node and chat card key on it.
+- **2026-11-02 — Approvals use `useInterrupt` on the standard path.** With
+  `emitInterruptOutcome: true`, RUN_FINISHED carries AG-UI interrupts whose
+  `metadata.langgraph.raw` is deepagents' HITL value `{action_requests,
+  review_configs}`; `resolve({decisions})` goes back through
+  `buildCommandResumeFromAgui` → `{interrupt_id: decisions}`. Several calls
+  needing approval in one model turn arrive as **one** interrupt with several
+  action requests (the schema mapper reviews them together). An interrupt
+  raised inside a subagent surfaces on the lead's thread and resuming it
+  continues the subagent, edited arguments included (verified live).
+- **2026-11-02 — `useRenderTool` render props carry `toolCallId`**, so a tool
+  card can follow its own `resonance.progress` events.
+- **2026-11-02 — A subagent's tool calls never render in the chat** (our
+  `transformMessages` drops subagent rows), so whatever a subagent publishes
+  for the user is read from state (`themes` under the insights miner's
+  delegation card).
 
 - **2026-11-01 — An explicit thread id hides CopilotChat's welcome screen.**
   `CopilotChatView` shows `welcomeScreen` only when `!hasExplicitThreadId`, and
@@ -85,6 +131,44 @@ within each section.
   at CopilotKit 2.0.
 
 ## MDA
+
+- **2026-11-02 — `mda dev` runs one run at a time** ("Starting 1 background
+  workers"): a second conversation's run sits `pending` until the first ends.
+  `mda dev` has no flag for it, but it honors `N_JOBS_PER_WORKER` from the
+  environment; `make agent` and the Procfile set 8.
+- **2026-11-02 — Subagents don't receive the run's `context`.** deepagents'
+  `task` invokes the subagent graph with a config only, and langgraph-api 0.18
+  doesn't copy `context` into `configurable`, so inside a subagent
+  `get_runtime().context` is empty: tools can't tell who the run is for, and
+  ProviderSwitch silently falls back to the default provider. Fixed with
+  `RunContextMiddleware` (outermost on the lead): it sets the lead's block in a
+  ContextVar around every tool call; the subagent runs inside `task` and
+  inherits it. Note the block's keys are snake_case (`user_id`).
+- **2026-11-02 — A tool exception ends the run** (AG-UI RUN_ERROR) — the
+  ToolNode doesn't turn it into a result. `ToolErrorMiddleware` does, and lets
+  `GraphBubbleUp` (interrupts) through.
+- **2026-11-02 — `mda dev` runs a copy of `agent/` from `agent/.mda/dev/`**
+  (rebuilt on save). Paths from `__file__` point into that copy: the public
+  data cache walks up to the folder holding both `agent/` and `data/`.
+- **2026-11-02 — `sandbox/setup.sh` is baked on save** into a recipe snapshot
+  (`dev-<hash>--setup-<hash>`); the log only says "checking for a ready recipe
+  snapshot" — confirm with `SandboxClient().list_snapshots()`. The box: Python
+  3.14.4, 1 vCPU, 2 GB RAM, 16 GB disk; the system Python is PEP 668
+  "externally managed", so `pip install --break-system-packages`.
+- **2026-11-02 — Tools reach the sandbox through `runtime.backend`** (MDA's
+  lazy per-thread backend: `aupload_files`, `aexecute`, `adownload_files`;
+  `.id` is `pending:…` until first use, then the sandbox's name). Authored
+  middleware gets it as `request.runtime.backend`.
+- **2026-11-02 — Live stdout needs the sandbox client.** deepagents' `execute`
+  returns output at the end. `AsyncSandbox.run(on_stdout=, on_stderr=)` streams,
+  but the callbacks are **synchronous** (called inside the WebSocket loop):
+  buffer and flush from a task. `FileStat` has `size_bytes`, not `size`.
+- **2026-11-02 — Subagent state reaches the lead** through `task`'s Command
+  update for keys both schemas declare (unchanged keys are skipped). Parallel
+  subagents writing the same key need a reducer (`workspace` has one).
+- **2026-11-02 — `mda build` reads `subagents=[...]` statically** (to find
+  async subagents) and warns on a call there: bind the list to a name
+  annotated `list[SubAgent]` and spread it.
 
 - **2026-10-31 — Sandbox egress is limited to package registries** (this
   workspace): `pypi.org` and `github.com` answer; `example.com`, `data.cms.gov`,
@@ -169,8 +253,32 @@ within each section.
   both sign-in paths (`/sign-in/email`, `/passkey/verify-authentication`):
   that's where the audit rows come from.
 
+## Map (MapLibre)
+
+- **2026-11-03 — MapLibre's own layers, not deck.gl, for Phase 3**: ~2,000
+  ZIP polygons and ~15,000 prescriber points render smoothly, and **feature
+  state** (`setFeatureState({source, id: zcta}, {bin})` with `promoteId`)
+  re-colors the whole state on a slider move without touching the source.
+  deck.gl stays an option for arcs and extrusions later.
+- **2026-11-03 — A `fitBounds` right after load can land far too wide**
+  (zoom 7.2 instead of 9.3 for the same box, intermittently) while the
+  container and padding settle. Fix: `resize()` and `setPadding()` just
+  before fitting, and re-fit (rather than ease) when the panels' padding
+  changes within 3 s of a fit. Checked over repeated loads.
+- **2026-11-03 — A style switch (theme) drops custom sources and layers.**
+  They are re-added on `style.load`, and a revision counter refills data and
+  feature state.
+- **2026-11-03 — Headless Chrome needs no flags for WebGL here**; forcing
+  SwiftShader (`--use-angle=swiftshader`) left the map canvas black.
+
 ## Styling
 
+- **2026-11-02 — CopilotChat's input overlay has no background**: once a
+  conversation scrolls under it, text shows through the disclaimer. The
+  overlay (`[data-testid="copilot-input-overlay"]`) gets a fade into the panel
+  color.
+- **2026-11-02 — Don't run `next build` while `next dev` is serving**: the dev
+  server kept serving stale CSS (new rules missing) until restarted.
 - **2026-11-01 — LightningCSS (in Tailwind v4 / Turbopack) drops unprefixed
   `backdrop-filter` with a literal value** and keeps only
   `-webkit-backdrop-filter`, which Chrome ignores: no blur anywhere. Writing
@@ -209,6 +317,34 @@ within each section.
   7.0.2. Biome is the linter (it needs no TypeScript API).
 
 ## Data sources
+
+- **2026-11-03 — Valhalla's public server misreads `+` in a GET `json=`
+  query** (Python's default JSON separators, URL-encoded): "Failed to parse
+  json request". POST the JSON body instead. Matrix legs over 150 km are
+  refused (error 154).
+- **2026-11-03 — shapely 2.2's `coverage_simplify`** simplifies ZIP areas
+  without gaps between neighbors; Texas's 1,989 ZCTAs go from 423k to ~150k
+  vertices in about a second. pyshp reads the Census shapefile from memory,
+  so the bridge needs no GDAL.
+- **2026-11-03 — The demo pack's resonance index blanks ~30 % of Texas ZIP
+  areas** (491 of 1,646 have 1–10 NBRx over the year). That is the small-cell
+  rule doing its job; pooling or a longer window would fill some in.
+
+- **2026-11-02 — CMS data-api latency swings widely**: the same `/stats` call
+  answered in 0.5 s one hour and 66 s the next, and a 5,000-row page in 5–55 s.
+  The Part D fetch sends a heartbeat ("waiting on CMS 40s") every 5 s, and the
+  disk cache makes every repeat instant.
+- **2026-11-02 — CMS data-api:** `column=` selects columns (a page of 5,000
+  narrow rows in 0.8 s), `filter[g][condition][operator]=IN` with
+  `filter[g][condition][value][]=…` filters a drug class, `/stats` gives
+  `found_rows`. Pages of the by-drug table take ~5 s each.
+- **2026-11-02 — PLACES ZCTA (2025 release)** has no state column (filter
+  through the ZCTA → county file) and leaves transportation and food
+  insecurity blank.
+- **2026-11-02 — ACS 2024 5-year is the latest** (2025 answers 404); ZCTA
+  geography is national-only in the API.
+- **2026-11-01 — openFDA has no product named Velarin** (labels, Drugs@FDA,
+  NDC).
 
 - **2026-10-29 — The Census ACS API requires a key** (keyless requests redirect
   to `missing_key.html`). Free signup.

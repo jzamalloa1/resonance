@@ -19,6 +19,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { LeadCall } from "@/lib/run/derive";
 import { buildGraph, type CardData, type Status } from "@/lib/run/graph";
 import type { Lane } from "@/lib/run/lanes";
+import type { Progress } from "@/lib/run/live";
 import { cn } from "@/lib/utils";
 import { EmptyTab } from "./empty-tab";
 
@@ -133,15 +134,17 @@ export function RunGraph({
   running,
   calls,
   lanes,
+  progress,
 }: {
   question: string;
   running: boolean;
   calls: LeadCall[];
   lanes: Lane[];
+  progress?: Record<string, Progress>;
 }) {
   const { nodes, edges } = useMemo(
-    () => buildGraph(question, running, calls, lanes),
-    [question, running, calls, lanes],
+    () => buildGraph(question, running, calls, lanes, progress),
+    [question, running, calls, lanes, progress],
   );
   if (!question) {
     return (

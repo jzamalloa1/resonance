@@ -5,10 +5,18 @@ import { ArrowUpRight, MessageSquareText, PanelRightClose, Plus, Sparkles } from
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApprovalCard, readApproval } from "@/components/approvals/approval-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
-import { CopilotChat, UseAgentUpdate, useAgent, useCopilotKit, useRenderTool } from "@/lib/copilotkit/react";
+import {
+  CopilotChat,
+  UseAgentUpdate,
+  useAgent,
+  useCopilotKit,
+  useInterrupt,
+  useRenderTool,
+} from "@/lib/copilotkit/react";
 import { withoutSubagentRows } from "@/lib/run/lanes";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
@@ -26,11 +34,17 @@ const STARTERS = [
       "What usually explains where a once-weekly GLP-1 resonates with patients and doctors? Give me a testable list of drivers.",
   },
   {
-    title: "Show me your plan",
+    title: "Get my data ready",
     message:
-      "Before we start: plan how you'd find high-need, low-reach areas for a type 2 diabetes brand, step by step.",
+      "Look at my data room: have the data steward load, profile and map the brand files, and the insights miner pull the themes from the notes and documents. Then tell me what we have to work with.",
   },
 ];
+
+/** An interrupt's raw LangGraph value: the AG-UI interrupt's `metadata.langgraph.raw`, or the value itself. */
+function approvalValue(value: unknown): unknown {
+  const raw = (value as { metadata?: { langgraph?: { raw?: unknown } } } | null)?.metadata?.langgraph?.raw;
+  return raw ?? value;
+}
 
 /** The conversation with the agent: a glass dock on the right, full screen on a phone. */
 export function ChatDock() {
@@ -44,6 +58,16 @@ export function ChatDock() {
   const empty = (agent?.messages.length ?? 0) === 0;
 
   useRenderTool({ name: "*", render: (p) => <ToolCard {...(p as ComponentProps<typeof ToolCard>)} /> });
+  // Approvals the agent waits on (the schema mapper, for now), in the chat.
+  useInterrupt({
+    agentId: AGENT_ID,
+    enabled: (event) => readApproval(approvalValue(event.value)) !== null,
+    render: ({ interrupt, event, resolve }) => {
+      const approval = readApproval(approvalValue(interrupt ?? event.value));
+      if (!approval) return <span hidden />;
+      return <ApprovalCard {...approval} onDecide={(decisions) => resolve({ decisions })} />;
+    },
+  });
   // CopilotChat skips its own welcome screen when the thread id is explicit
   // (ours always is), so the dock draws one above the input until the first
   // message, once the thread has finished connecting.

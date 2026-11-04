@@ -65,11 +65,24 @@ Machado 2009 CVD simulation) against our chart surfaces (`#fcfcfe` light,
 - Color follows the entity: each subagent keeps its slot everywhere (lanes,
   graph, chat). Unlisted agents are neutral gray, always labeled.
 
-**Map ramps (single-hue OKLCH, monotonic lightness, 13 steps 100–700):**
-violet (resonance index), cyan, orange. **Diverging** opportunity gap: orange
-(reaching beyond need) ↔ neutral gray (`#e7e7ed` / `#34353c`) ↔ cyan
-(under-served opportunity). On the dark map the scale runs dark → light, so
-magnitude reads as glow.
+**Map ramps** (`web/src/lib/geo/ramps.ts`; generated in OKLCH, lightness
+checked monotonic by `npm run verify:map`), seven classes each:
+
+| Job | Ramp | Dark map | Light map |
+|---|---|---|---|
+| Magnitude (Opportunity percentile, prevalence, any rate) | cyan, one hue | dark → glow (`#123240` → `#7af4fb`): low recedes into the night | light → deep (`#d8f5f6` → `#004a67`) |
+| Above/below a reference (resonance index around 100) | amber ↔ gray ↔ cyan, equal arms | gray `#424242` middle, arms brighten outward | light gray `#e8e8e6` middle, arms deepen outward |
+| Prescribers by brand share (second sequential on screen) | violet, five steps | `#634d99` → `#d2ceff` | `#c1b4ec` → `#491e98` |
+
+- Sequential layers are classed by **quantiles** (each class holds about a
+  seventh of the areas); an index diverges by **ratio** (½, ¾, 0.9 | 1.1,
+  4⁄3, 2 × the midpoint); other diverging layers by quantiles of the distance
+  from the midpoint.
+- Blank means no value: fewer than 300 adults, suppressed (under 11) or
+  missing. A gray prescriber dot means its brand share is suppressed or
+  unknown.
+- Fills sit at 60 % (dark) / 66 % (light) opacity so roads and labels read
+  through; hover raises one area to 90 %. Labels stay above our layers.
 
 **Status colors** are reserved for state and always come with an icon and a
 label (PHI blocked, small cell, on-label…).
@@ -81,6 +94,39 @@ shadcn-style, hand-written on Radix (`web/src/components/ui/`): Button
 Badge (tones), Panel, Tooltip, DropdownMenu, Tabs, Segmented (sliding thumb),
 Switch, Dialog, Kbd, Skeleton, Toaster (sonner). The command palette is cmdk;
 the run graph is React Flow.
+
+## Patterns (Phase 2)
+
+- **PHI shield verdicts** are status colors with an icon and a word, never
+  color alone: Clean (good, shield-check), Redacted · n (warning,
+  shield-alert), Blocked (danger, shield-x). Small cells are warning text with
+  the column and share.
+- **Approval cards** wear an accent border, a "waiting for you" badge and a
+  primary button that counts edits ("Approve with 1 edit"). Editable roles
+  keep their entity color (geography, time, entity, metric) from the series
+  palette; "ignore" is struck through.
+- **Console**: a darker terminal panel; stdout in muted ink, stderr in
+  warning; exit codes as a green check or a red "exit n" chip. **Workspace**:
+  files grouped by folder in a fixed order (uploads, brand, public, out,
+  scripts), each with its maker's agent color dot, and a cyan "new" badge for
+  90 seconds after it lands.
+- **Live progress** is a 2 px aurora bar under the tool card, with the step's
+  detail ("page 4/7 · 18k claims") in place of the arguments.
+
+## Patterns (Phase 3)
+
+- **The map panel** is one glass column (Layers | Area) rather than several
+  floating cards: the map keeps the middle of the screen, and the camera pads
+  by the panel, the chat and Mission Control so the fitted area is the
+  visible one.
+- **Weights** are centered sliders (zero in the middle, a tick there): cyan
+  numbers drive, amber numbers hold back, gray is off. The source badge says
+  whose weights they are (default, the agent's with its rationale, yours).
+- **Inspector rows** put the area's value next to the state median in subtle
+  text; the two headline numbers (opportunity percentile, resonance index)
+  get tiles.
+- **Legends** show swatches with the break values between them (ranges don't
+  fit seven across); the title carries the unit.
 
 ## Gotchas
 

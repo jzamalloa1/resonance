@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Gauge, Rabbit, Search, Telescope } from "lucide-react";
+import { Activity, Eye, EyeOff, Gauge, Rabbit, Search, Telescope } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { Kbd } from "@/components/ui/kbd";
 import { Segmented } from "@/components/ui/segmented";
@@ -76,9 +76,33 @@ export function TopBar() {
         />
       ) : null}
       <RunMeter />
+      <MaskToggle />
       <ThemeToggle />
       <UserMenu />
     </header>
+  );
+}
+
+/** Demo mask: prescriber names become NPI labels everywhere (and the agent is told). */
+function MaskToggle() {
+  const shell = useShell();
+  return (
+    <Tooltip content={shell.mask ? "Demo mask on: prescribers shown by NPI" : "Mask prescriber names for a demo"}>
+      <button
+        type="button"
+        aria-pressed={shell.mask}
+        aria-label="Demo mask"
+        onClick={() => shell.setMask(!shell.mask)}
+        className={cn(
+          "grid size-8 place-items-center rounded-[10px] border transition-colors",
+          shell.mask
+            ? "border-accent/40 bg-accent-soft text-accent"
+            : "border-transparent text-muted hover:bg-hover hover:text-ink",
+        )}
+      >
+        {shell.mask ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </Tooltip>
   );
 }
 

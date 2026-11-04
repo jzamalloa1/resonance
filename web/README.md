@@ -12,17 +12,27 @@ npm run lint                 # Biome
 npm run verify:adapter       # adapter replay checks — run on every @ag-ui bump
 npm run verify:routes        # runtime-path matcher + thread ownership, throwaway DB
 npm run verify:run-theater   # lanes, plan, graph, cost from a synthetic run
+npm run verify:map           # scorer parity with Python, ramps, map helpers, the demo mask
 npm run db:generate          # after a schema change: write the next migration
 npm run db:auth-schema       # after changing auth plugins: regenerate Better Auth's tables
 ```
 
 ```
 src/app/(auth)/            login, signup (passkey first, password fallback)
-src/app/(app)/             the signed-in app: explore, settings, audit, styleboard, placeholders
-src/app/api/               auth (Better Auth), copilotkit (runtime + ownership), threads
-src/components/            ui (shadcn-style on Radix), shell, explore, mission, settings, brand
-src/lib/run/               the Run Theater model: lanes, plan, reasoning, graph, useRun()
-src/lib/server/            db (Drizzle + migrations), auth, identity, threads, history runner, audit
+src/app/(app)/             the signed-in app: explore, data (data room), settings, audit, styleboard, placeholders
+src/app/api/               auth (Better Auth), copilotkit (runtime + ownership), threads,
+                           datasets (uploads through the PHI shield, demo pack), workspace (sandbox
+                           index, previews, downloads), artifacts/[id] (map layers, owner only),
+                           geo (shapes, drive times via the bridge), internal/datasets and
+                           internal/artifacts (the agent's way in: token + user)
+src/components/            ui (shadcn-style on Radix), shell, explore (chat, cards, drop target),
+                           map (canvas, Layers/Area panel, weights, inspector, legend),
+                           mission (graph, lanes, plan, workspace, console…), approvals, data-room, settings, brand
+src/lib/run/               the Run Theater model: lanes, plan, reasoning, graph, workspace, console, useRun()
+src/lib/geo/               the map stage: MapStageProvider, score.ts (= agent/analytics/score.py), ramps,
+                           artifact and shape loading; src/lib/mask.ts for the demo mask
+src/lib/server/            db (Drizzle + migrations), auth, identity, threads, history runner, audit,
+                           datasets, artifacts, workspace and geo (bridge clients), internal (token check)
 src/proxy.ts               no session cookie → /login
 drizzle/                   SQL migrations, applied when the database opens
 ```

@@ -1,0 +1,327 @@
+"use client";
+
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { UseAgentUpdate, useAgent, useAgentContext } from "@/lib/copilotkit/react";
+import { AGENT_ID, useShell } from "@/lib/shell";
+import { type Shapes, useArtifact } from "./data";
+import { type Classes, classOf, divergingClasses, percentileClasses, sequentialClasses, type Theme } from "./ramps";
+import { score } from "./score";
+import {
+  type AgentWeights,
+  type Artifact,
+  type LayerRef,
+  type MapState,
+  type MapView,
+  numbers,
+  readMap,
+  readWeights,
+  strings,
+} from "./types";
+
+/**
+ * The map stage's shared state: what the agent published (the `map` and
+ * `weights` state keys, artifacts fetched by id) and what the user is doing
+ * with it (the shown layer, the selected area, their own weights). The map
+ * canvas, the Layers and Area panels and the agent's app context all read it.
+ *
+ * Weights: the agent's proposal (or the features' defaults) until the user
+ * moves a slider; a new proposal from the agent wins again and the sliders
+ * animate to it. Scores are recomputed in the browser (score.ts) on every
+ * change.
+ */
+
+export interface ShownLayer {
+  layer: LayerRef;
+  artifact: Artifact | null;
+  /** Class index per ZCTA (-1: no value). */
+  bins: Map<string, number>;
+  /** Value per ZCTA (the percentile for the score). */
+  values: Map<string, number | null>;
+  classes: Classes;
+}
+
+export type WeightSource = "default" | "agent" | "model" | "user";
+
+export interface MapStage {
+  theme: Theme;
+  map: MapState | null;
+  /** Newest agent view: the canvas fits it once per `at`. */
+  view: MapView | null;
+  features: Artifact | null;
+  points: Artifact | null;
+  loading: boolean;
+  error: string | null;
+  layers: LayerRef[];
+  areaLayers: LayerRef[];
+  shown: ShownLayer | null;
+  setShown: (id: string) => void;
+  pointsOn: boolean;
+  setPointsOn: (on: boolean) => void;
+  selected: string | null;
+  select: (zcta: string | null) => void;
+  /** Row of each ZCTA in the features table. */
+  rowOf: Map<string, number>;
+  /** Opportunity percentile per ZCTA under the current weights. */
+  opportunity: Map<string, number>;
+  weights: Record<string, number>;
+  weightSource: WeightSource;
+  agentWeights: AgentWeights | null;
+  defaults: Record<string, number>;
+  setWeight: (key: string, value: number) => void;
+  resetWeights: (to: "agent" | "default") => void;
+  tab: "layers" | "area";
+  setTab: (tab: "layers" | "area") => void;
+  panelOpen: boolean;
+  setPanelOpen: (open: boolean) => void;
+  /** Drive-time areas around the selected area's center, when shown. */
+  drive: { zcta: string; shapes: Shapes } | null;
+  setDrive: (drive: { zcta: string; shapes: Shapes } | null) => void;
+}
+
+const MapStageContext = createContext<MapStage | null>(null);
+
+export function useMapStage(): MapStage {
+  const ctx = useContext(MapStageContext);
+  if (!ctx) throw new Error("useMapStage must be used inside MapStageProvider");
+  return ctx;
+}
+
+function useTheme(): Theme {
+  const [theme, setTheme] = useState<Theme>("dark");
+  useEffect(() => {
+    const read = () => setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+    read();
+    window.addEventListener("rs-theme", read);
+    return () => window.removeEventListener("rs-theme", read);
+  }, []);
+  return theme;
+}
+
+function round(weights: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+}
+
+export function MapStageProvider({ children }: { children: ReactNode }) {
+  const shell = useShell();
+  const { agent } = useAgent({ agentId: AGENT_ID, updates: [UseAgentUpdate.OnStateChanged] });
+  const state = agent?.state;
+  const map = useMemo(() => readMap(state), [state]);
+  const agentWeights = useMemo(() => readWeights(state), [state]);
+  const theme = useTheme();
+
+  const featuresRes = useArtifact(map?.features?.artifact);
+  const pointsRes = useArtifact(map?.points?.artifact);
+  const features = featuresRes.data;
+  const points = pointsRes.data;
+
+  const [shownId, setShownId] = useState<string | null>(null);
+  const [pointsOn, setPointsOn] = useState(true);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<"layers" | "area">("layers");
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [drive, setDrive] = useState<{ zcta: string; shapes: Shapes } | null>(null);
+
+  // Phones start with the panel folded: the map comes first there.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setPanelOpen(false);
+  }, []);
+
+  // The agent's newest view: switch layer, open an area. The canvas moves the camera.
+  const seenView = useRef(0);
+  useEffect(() => {
+    const view = map?.view;
+    if (!view || view.at <= seenView.current) return;
+    seenView.current = view.at;
+    if (view.layer) setShownId(view.layer);
+    if (view.select) {
+      setSelected(view.select);
+      setTab("area");
+    }
+  }, [map?.view]);
+
+  const layers = map?.layers ?? [];
+  const areaLayers = useMemo(() => layers.filter((l) => l.kind !== "points"), [layers]);
+  const shownRef =
+    areaLayers.find((l) => l.id === shownId) ??
+    areaLayers.find((l) => l.visible) ??
+    areaLayers.find((l) => l.id === "opportunity") ??
+    areaLayers[0] ??
+    null;
+
+  // ------------------------------------------------------------ weights
+  const defaults = useMemo(
+    () => Object.fromEntries((features?.meta.features ?? []).map((f) => [f.key, f.weight])),
+    [features],
+  );
+  const base = useMemo(() => {
+    if (!agentWeights) return defaults;
+    return Object.fromEntries(Object.keys(defaults).map((k) => [k, agentWeights.values[k] ?? defaults[k]]));
+  }, [agentWeights, defaults]);
+  const [userWeights, setUserWeights] = useState<Record<string, number> | null>(null);
+  const [display, setDisplay] = useState<Record<string, number>>({});
+  const displayRef = useRef(display);
+  displayRef.current = display;
+  const frame = useRef<number | null>(null);
+
+  const animateTo = useCallback((target: Record<string, number>) => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    const from = { ...displayRef.current };
+    if (!Object.keys(from).length) {
+      setDisplay(target);
+      return;
+    }
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / 700);
+      const ease = 1 - (1 - k) ** 3;
+      setDisplay(
+        Object.fromEntries(
+          Object.keys(target).map((key) => [key, (from[key] ?? 0) + (target[key] - (from[key] ?? 0)) * ease]),
+        ),
+      );
+      frame.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    frame.current = requestAnimationFrame(step);
+  }, []);
+
+  // A new proposal from the agent (or the first features) supersedes the user's moves.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the proposal's time
+  useEffect(() => {
+    if (!Object.keys(base).length) return;
+    setUserWeights(null);
+    animateTo(base);
+  }, [agentWeights?.at, defaults, animateTo]);
+
+  const setWeight = useCallback((key: string, value: number) => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    const next = { ...displayRef.current, [key]: value };
+    setUserWeights(next);
+    setDisplay(next);
+  }, []);
+  const resetWeights = useCallback(
+    (to: "agent" | "default") => {
+      setUserWeights(null);
+      animateTo(to === "agent" ? base : defaults);
+    },
+    [animateTo, base, defaults],
+  );
+
+  // ------------------------------------------------------------ scores
+  const zctas = useMemo(() => (features ? strings(features, "zcta") : []), [features]);
+  const rowOf = useMemo(() => new Map(zctas.map((z, i) => [z, i])), [zctas]);
+  const scoring = useMemo(() => {
+    if (!features) return null;
+    const meta = features.meta.features ?? [];
+    return {
+      columns: Object.fromEntries(meta.map((f) => [f.key, numbers(features, f.key)])),
+      transforms: Object.fromEntries(meta.map((f) => [f.key, f.transform])),
+    };
+  }, [features]);
+  const opportunity = useMemo(() => {
+    const out = new Map<string, number>();
+    if (!scoring || !Object.keys(display).length) return out;
+    const weights = Object.fromEntries(Object.entries(display).filter(([k]) => k in scoring.columns));
+    const { percentile } = score(scoring.columns, weights, scoring.transforms);
+    zctas.forEach((z, i) => {
+      out.set(z, percentile[i]);
+    });
+    return out;
+  }, [scoring, display, zctas]);
+
+  // ------------------------------------------------------------ the shown layer
+  const ownArtifact = useArtifact(
+    shownRef && shownRef.kind === "area" && shownRef.artifact !== features?.id ? shownRef.artifact : null,
+  ).data;
+  const shown = useMemo<ShownLayer | null>(() => {
+    if (!shownRef) return null;
+    if (shownRef.kind === "score") {
+      const classes = percentileClasses(theme);
+      const bins = new Map<string, number>();
+      for (const [z, p] of opportunity) bins.set(z, classOf(p, classes.breaks));
+      return { layer: shownRef, artifact: features, bins, values: new Map(opportunity), classes };
+    }
+    const artifact = shownRef.artifact === features?.id ? features : ownArtifact;
+    if (!artifact || !shownRef.column)
+      return { layer: shownRef, artifact: null, bins: new Map(), values: new Map(), classes: percentileClasses(theme) };
+    const keys = strings(artifact, artifact.meta.key ?? "zcta");
+    const vals = numbers(artifact, shownRef.column);
+    const unit = shownRef.unit ?? "";
+    const classes =
+      shownRef.ramp === "diverging"
+        ? divergingClasses(vals, shownRef.midpoint ?? 0, theme, unit)
+        : sequentialClasses(vals, theme, unit);
+    const bins = new Map<string, number>();
+    const values = new Map<string, number | null>();
+    keys.forEach((z, i) => {
+      values.set(z, vals[i]);
+      bins.set(z, classOf(vals[i], classes.breaks));
+    });
+    return { layer: shownRef, artifact, bins, values, classes };
+  }, [shownRef, opportunity, features, ownArtifact, theme]);
+
+  // ------------------------------------------------------------ app context for the agent
+  const weightSource: WeightSource = userWeights
+    ? "user"
+    : agentWeights
+      ? (agentWeights.source as WeightSource)
+      : "default";
+  const selectedRow = selected ? rowOf.get(selected) : undefined;
+  const context = useMemo(() => {
+    const value: Record<string, string | number | boolean | Record<string, string | number | null> | null> = {};
+    if (map?.state) value.state = map.state;
+    if (shownRef) value.layer = shownRef.title;
+    if (selected) {
+      value.selected_area = {
+        zcta: selected,
+        county:
+          selectedRow !== undefined && features
+            ? String(features.data.data[selectedRow][features.data.columns.indexOf("county_name")] ?? "")
+            : null,
+        opportunity_pct: opportunity.has(selected) ? Math.round(opportunity.get(selected) ?? 0) : null,
+      };
+    }
+    if (userWeights) value.weights_set_by_user = round(userWeights);
+    if (shell.mask) value.mask = true;
+    return value;
+  }, [map?.state, shownRef, selected, selectedRow, features, opportunity, userWeights, shell.mask]);
+  useAgentContext({ description: "resonance.map", value: context });
+
+  const value: MapStage = {
+    theme,
+    map,
+    view: map?.view ?? null,
+    features,
+    points,
+    loading: featuresRes.loading || pointsRes.loading,
+    error: featuresRes.error ?? pointsRes.error,
+    layers,
+    areaLayers,
+    shown,
+    setShown: setShownId,
+    pointsOn,
+    setPointsOn,
+    selected,
+    select: (zcta) => {
+      setSelected(zcta);
+      if (zcta) {
+        setTab("area");
+        setPanelOpen(true);
+      }
+    },
+    rowOf,
+    opportunity,
+    weights: display,
+    weightSource,
+    agentWeights,
+    defaults,
+    setWeight,
+    resetWeights,
+    tab,
+    setTab,
+    panelOpen,
+    setPanelOpen,
+    drive,
+    setDrive,
+  };
+  return <MapStageContext.Provider value={value}>{children}</MapStageContext.Provider>;
+}

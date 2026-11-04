@@ -9,9 +9,12 @@
  */
 import type { Message } from "@ag-ui/core";
 import { readUsage, summarize } from "../src/lib/agent/pricing";
+import { applyConsoleEvent, type ConsoleCommand, commandsFromMessages, mergeConsole } from "../src/lib/run/console";
 import { lastQuestion, leadCalls, readReasoning, readTodos } from "../src/lib/run/derive";
 import { buildGraph } from "../src/lib/run/graph";
 import { deriveLanes, isSubagentMessage, withoutSubagentRows } from "../src/lib/run/lanes";
+import { summarizeResult } from "../src/lib/run/tools";
+import { groupFiles, mergeWorkspace } from "../src/lib/run/workspace";
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -183,6 +186,61 @@ check(
 check(
   usage.currentContext === 10_500 && usage.leadModel === "claude-opus-5-5",
   "cost: the lead's context is its last call",
+);
+
+// Workspace: live events and state merge like the agent's reducer.
+const exact = { size: 10, mtime: 100, by: { agent: "hcp-scout", tool: "fetch_prescribers", exact: true } };
+const windowClaim = { size: 10, mtime: 100, by: { agent: "epidemiologist", tool: "execute" } };
+let ws = mergeWorkspace(undefined, { sandbox: "box", files: { "/workspace/data/public/p.csv": exact } });
+ws = mergeWorkspace(ws, { files: { "/workspace/data/public/p.csv": windowClaim } });
+check(
+  ws.files["/workspace/data/public/p.csv"].by?.agent === "hcp-scout" && ws.sandbox === "box",
+  "workspace: an exact claim beats a time-window claim on the same file",
+);
+ws = mergeWorkspace(ws, {
+  files: {
+    "/workspace/out/score.csv": { size: 3, mtime: 120 },
+    "/workspace/attachments/notes.pdf": { size: 9, mtime: 90 },
+  },
+});
+ws = mergeWorkspace(ws, { files: { "/workspace/out/score.csv": { removed: true, size: 0, mtime: 130 } } });
+const folders = groupFiles(ws).map((g) => g.folder);
+check(
+  !ws.files["/workspace/out/score.csv"] && folders.join(",") === "attachments,data/public",
+  "workspace: removals apply; folders sort uploads first",
+);
+
+// Console: live events stream; history fills in the rest.
+let log: ConsoleCommand[] = [];
+log = applyConsoleEvent(log, {
+  id: "c1",
+  call: "x1",
+  kind: "start",
+  command: "python3 fit.py",
+  label: "outcomes-analyst",
+  at: 1,
+});
+log = applyConsoleEvent(log, { id: "c1", kind: "out", stream: "stdout", text: "fold 1\n", at: 2 });
+log = applyConsoleEvent(log, { id: "c1", kind: "out", stream: "stderr", text: "warning\n", at: 3 });
+log = applyConsoleEvent(log, { id: "c1", kind: "end", exit_code: 0, at: 4 });
+check(
+  log[0].out.length === 2 && log[0].exitCode === 0 && log[0].end === 4,
+  "console: a trusted script's streamed output and exit code",
+);
+const executeRun = [
+  { id: "a9", role: "assistant", content: "", toolCalls: [call("x2", "execute", { command: "ls /workspace" })] },
+  { id: "t9", role: "tool", toolCallId: "x2", content: "out\n\n[Command failed with exit code 2]" },
+] as unknown as Message[];
+const history = commandsFromMessages(executeRun, () => "epidemiologist");
+check(
+  history[0].exitCode === 2 && history[0].out[0].text === "out\n" && history[0].label === "epidemiologist",
+  "console: an execute call is rebuilt from history, status line stripped",
+);
+check(mergeConsole(log, history).length === 2, "console: live and history merge without duplicates");
+check(
+  summarizeResult("fetch_prescribers", JSON.stringify({ prescribers: 14695, files: ["/a/x.csv", "/a/y.csv"] })) ===
+    `${(14695).toLocaleString()} prescribers → y.csv`,
+  "tool cards: a fetch result reads as rows and file",
 );
 
 console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");

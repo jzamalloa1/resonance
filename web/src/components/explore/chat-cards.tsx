@@ -3,11 +3,13 @@
 import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { CopilotChatReasoningMessage } from "@/lib/copilotkit/react";
+import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { agentColor, agentName } from "@/lib/run/agents";
-import { summarizeTool, toolLabel } from "@/lib/run/tools";
-import { useShell } from "@/lib/shell";
+import { type Progress, useToolProgress } from "@/lib/run/live";
+import { summarizeResult, summarizeTool, toolLabel } from "@/lib/run/tools";
+import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
+import { ThemeCards } from "./theme-cards";
 
 type Status = "inProgress" | "executing" | "complete" | string;
 
@@ -16,22 +18,40 @@ type Status = "inProgress" | "executing" | "complete" | string;
  * renderer replaces CopilotKit's default). Mission Control is the detailed
  * view; here a call is a marker of work, expandable when there's a result.
  */
-export function ToolCard({
+export function ToolCard(props: {
+  name?: string;
+  toolCallId?: string;
+  args?: unknown;
+  status?: Status;
+  result?: unknown;
+}) {
+  if (props.name === "task")
+    return <DelegationCard toolCallId={props.toolCallId} args={props.args} status={props.status} />;
+  if (props.name === "record_themes") return <ThemeCards args={props.args} status={props.status} />;
+  return <CallCard {...props} />;
+}
+
+function CallCard({
   name = "tool",
+  toolCallId,
   args,
   status,
   result,
 }: {
   name?: string;
+  toolCallId?: string;
   args?: unknown;
   status?: Status;
   result?: unknown;
 }) {
   const [open, setOpen] = useState(false);
-  if (name === "task") return <DelegationCard args={args} status={status} />;
   const done = status === "complete";
-  const label = summarizeTool(name, (args ?? {}) as Record<string, unknown>);
+  const progress = useToolProgress(done ? undefined : toolCallId);
   const text = typeof result === "string" ? result : result != null ? JSON.stringify(result, null, 2) : "";
+  const label =
+    (done && summarizeResult(name, text)) ||
+    (!done && progress?.detail) ||
+    summarizeTool(name, (args ?? {}) as Record<string, unknown>);
   const canExpand = done && text.trim().length > 0;
   return (
     <div className="my-1">
@@ -51,6 +71,14 @@ export function ToolCard({
           />
         ) : null}
       </button>
+      {!done && progress?.pct != null ? (
+        <span className="mx-2.5 mt-0.5 block h-0.5 overflow-hidden rounded-full bg-hover">
+          <span
+            className="bg-aurora block h-full rounded-full transition-[width] duration-300"
+            style={{ width: `${Math.round(progress.pct * 100)}%` }}
+          />
+        </span>
+      ) : null}
       {open ? (
         <pre className="mt-1 max-h-56 overflow-auto rounded-lg border border-line bg-panel-solid p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted">
           {text}
@@ -61,10 +89,35 @@ export function ToolCard({
 }
 
 /** A delegation to a subagent: its type and task, and a way into its lane. */
-function DelegationCard({ args, status }: { args?: unknown; status?: Status }) {
-  const shell = useShell();
+function DelegationCard({ toolCallId, args, status }: { toolCallId?: string; args?: unknown; status?: Status }) {
   const a = (args ?? {}) as { description?: string; subagent_type?: string };
   const done = status === "complete";
+  const progress = useToolProgress(done ? undefined : toolCallId);
+  return (
+    <>
+      <DelegationRow a={a} done={done} progress={progress} />
+      {done && a.subagent_type === "insights-miner" ? <PublishedThemes /> : null}
+    </>
+  );
+}
+
+/** Themes the insights miner published (a subagent's own calls stay out of the chat). */
+function PublishedThemes() {
+  const { agent } = useAgent({ agentId: AGENT_ID, updates: [UseAgentUpdate.OnStateChanged] });
+  const themes = (agent?.state as { themes?: unknown[] } | undefined)?.themes;
+  return themes?.length ? <ThemeCards args={{ themes }} status="complete" /> : null;
+}
+
+function DelegationRow({
+  a,
+  done,
+  progress,
+}: {
+  a: { description?: string; subagent_type?: string };
+  done: boolean;
+  progress?: Progress;
+}) {
+  const shell = useShell();
   return (
     <button
       type="button"
@@ -84,8 +137,21 @@ function DelegationCard({ args, status }: { args?: unknown; status?: Status }) {
             {done ? "done" : "working…"}
           </span>
         </span>
-        {a.description ? (
-          <span className="mt-0.5 line-clamp-2 block text-[12px] text-muted">{a.description}</span>
+        {a.description ? <span className="mt-0.5 line-clamp-2 text-[12px] text-muted">{a.description}</span> : null}
+        {!done && progress?.step && progress.step !== "done" ? (
+          <span className="mt-1.5 block">
+            <span className="block truncate font-mono text-[11px] text-accent-2">
+              {[progress.step, progress.detail].filter(Boolean).join(" · ")}
+            </span>
+            {progress.pct != null ? (
+              <span className="mt-1 block h-0.5 overflow-hidden rounded-full bg-hover">
+                <span
+                  className="bg-aurora block h-full rounded-full transition-[width] duration-300"
+                  style={{ width: `${Math.round(progress.pct * 100)}%` }}
+                />
+              </span>
+            ) : null}
+          </span>
         ) : null}
       </span>
       <ChevronRight className="mt-1 size-3.5 shrink-0 text-subtle" />

@@ -59,3 +59,75 @@ export const audit = sqliteTable(
   },
   (t) => [index("audit_user_at_idx").on(t.userId, t.at), index("audit_at_idx").on(t.at)],
 );
+
+/**
+ * The data room: every file a user uploaded, after the PHI shield. `status`
+ * is the shield's verdict — "clean", "redacted" (the stored copy is the
+ * redacted one) or "blocked" (nothing stored; the row keeps the report). Each
+ * new upload of the same file name is a new version in its `family`. The
+ * agent fills in `profile` and, once the user approves it, `mapping`.
+ */
+export const datasets = sqliteTable(
+  "datasets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The stored file's name (a PDF kept as redacted text ends in .txt). */
+    name: text("name").notNull(),
+    /** The uploaded name, lowercased: versions of one file share it. */
+    family: text("family").notNull(),
+    version: integer("version").notNull().default(1),
+    /** "table", "text" or "other". */
+    kind: text("kind").notNull(),
+    size: integer("size").notNull(),
+    sha256: text("sha256").notNull(),
+    status: text("status").notNull(),
+    /** "upload" or "demo". */
+    source: text("source").notNull().default("upload"),
+    phi: text("phi", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    profile: text("profile", { mode: "json" }).$type<Record<string, unknown>>(),
+    mapping: text("mapping", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** "none", "proposed" or "approved". */
+    mappingStatus: text("mapping_status").notNull().default("none"),
+    /** Relative to data/uploads/; null when the shield blocked the file. */
+    storagePath: text("storage_path"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("datasets_user_family_idx").on(t.userId, t.family, t.version)],
+);
+
+/**
+ * What agents publish for the browser to draw: map layers now (the area
+ * feature matrix, the prescribers, a model's own per-ZIP results), charts and
+ * report figures later. Immutable: a new result is a new row. The table holds
+ * the description; the rows live in data/artifacts/<user>/<id>.json
+ * (gitignored). Small cells were blanked before the agent sent them.
+ */
+export const artifacts = sqliteTable(
+  "artifacts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The conversation that made it (null outside one). */
+    threadId: text("thread_id"),
+    /** "features" (the area matrix), "area" (one per-ZIP layer) or "points". */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    size: integer("size").notNull(),
+    /** Of kind, title, meta and data: publishing the same thing twice reuses the row. */
+    sha256: text("sha256").notNull(),
+    meta: text("meta", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Relative to data/artifacts/. */
+    storagePath: text("storage_path").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    index("artifacts_user_thread_idx").on(t.userId, t.threadId),
+    index("artifacts_user_sha_idx").on(t.userId, t.sha256),
+  ],
+);

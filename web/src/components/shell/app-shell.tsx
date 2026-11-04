@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
 import { CopilotKit } from "@/lib/copilotkit/react";
+import { LiveRunProvider } from "@/lib/run/live";
 import {
   AGENT_ID,
   type RunnerMode,
@@ -68,10 +69,12 @@ export function AppShell({
   const [missionOpen, setMissionOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mask, setMaskState] = useState(false);
   const askRef = useRef<((text: string) => void) | null>(null);
 
   useEffect(() => {
     setDepthState(remembered<Depth>("rs-depth", ["quick", "deep"], "deep"));
+    setMaskState(remembered("rs-mask", ["on", "off"], "off") === "on");
     if (intelligenceAvailable) setRunnerState(remembered<RunnerMode>("rs-runner", ["local", "intelligence"], "local"));
   }, [intelligenceAvailable]);
 
@@ -131,6 +134,11 @@ export function AppShell({
       setChatOpen,
       paletteOpen,
       setPaletteOpen,
+      mask,
+      setMask: (on) => {
+        setMaskState(on);
+        remember("rs-mask", on ? "on" : "off");
+      },
       ask: (text) => {
         setChatOpen(true);
         if (askRef.current) askRef.current(text);
@@ -155,6 +163,7 @@ export function AppShell({
       missionOpen,
       chatOpen,
       paletteOpen,
+      mask,
       router,
     ],
   );
@@ -180,15 +189,17 @@ export function AppShell({
           enableInspector={process.env.NEXT_PUBLIC_ENABLE_INSPECTOR === "true"}
           headers={headers}
         >
-          <div className="flex h-dvh overflow-hidden bg-bg">
-            <Rail />
-            <div className="relative min-w-0 flex-1">
-              <TopBar />
-              <div className="absolute inset-0">{children}</div>
+          <LiveRunProvider>
+            <div className="flex h-dvh overflow-hidden bg-bg">
+              <Rail />
+              <div className="relative min-w-0 flex-1">
+                <TopBar />
+                <div className="absolute inset-0">{children}</div>
+              </div>
             </div>
-          </div>
-          <MobileNav />
-          <CommandPalette />
+            <MobileNav />
+            <CommandPalette />
+          </LiveRunProvider>
         </CopilotKit>
       </TooltipProvider>
     </ShellContext.Provider>
