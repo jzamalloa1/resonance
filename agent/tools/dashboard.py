@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from agent_core import app_api
 from analytics.charts import ChartSpec
+from compliance.suppression import suppress_stat
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.types import Command
@@ -131,7 +132,7 @@ async def build_tile(
     elif spec.kind == "stat":
         if not spec.stat:
             return f"{spec.title}: a stat tile needs stat"
-        tile["stat"] = spec.stat.model_dump(exclude_none=True)
+        tile["stat"], _ = suppress_stat(spec.stat.model_dump(exclude_none=True))
     elif spec.kind == "text":
         if not spec.text:
             return f"{spec.title}: a text tile needs text"

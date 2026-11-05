@@ -4,8 +4,9 @@ import type { Message } from "@ag-ui/core";
 import { ArrowUpRight, MessageSquareText, PanelRightClose, Plus, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalCard, readApproval } from "@/components/approvals/approval-card";
+import { markLive, useRememberTool } from "@/components/memories/remember-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -20,6 +21,7 @@ import {
 import { withoutSubagentRows } from "@/lib/run/lanes";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
+import { AssistantMessage, ChatExtrasProvider } from "./assistant-message";
 import { ReasoningCard, ToolCard } from "./chat-cards";
 
 const STARTERS = [
@@ -40,6 +42,16 @@ const STARTERS = [
   },
 ];
 
+/**
+ * Stable on purpose (CopilotChat memoizes on it): replies get our thumbs and
+ * LabelGuard flags through ChatExtrasProvider, not through new props.
+ */
+const MESSAGE_VIEW = {
+  transformMessages: withoutSubagentRows,
+  reasoningMessage: ReasoningCard,
+  assistantMessage: AssistantMessage,
+};
+
 /** An interrupt's raw LangGraph value: the AG-UI interrupt's `metadata.langgraph.raw`, or the value itself. */
 function approvalValue(value: unknown): unknown {
   const raw = (value as { metadata?: { langgraph?: { raw?: unknown } } } | null)?.metadata?.langgraph?.raw;
@@ -58,7 +70,9 @@ export function ChatDock() {
   const empty = (agent?.messages.length ?? 0) === 0;
 
   useRenderTool({ name: "*", render: (p) => <ToolCard {...(p as ComponentProps<typeof ToolCard>)} /> });
-  // Approvals the agent waits on (the schema mapper, for now), in the chat.
+  // "Remember this?" cards: the agent proposes, the user saves.
+  useRememberTool();
+  // Approvals the agent waits on (the schema mapper, the MLR gate), in the chat.
   useInterrupt({
     agentId: AGENT_ID,
     enabled: (event) => readApproval(approvalValue(event.value)) !== null,
@@ -79,7 +93,9 @@ export function ChatDock() {
   const send = useCallback(
     (content: string) => {
       if (!agent || agent.isRunning) return;
-      agent.setMessages([...agent.messages, { id: crypto.randomUUID(), role: "user", content } as Message]);
+      const id = crypto.randomUUID();
+      markLive(id);
+      agent.setMessages([...agent.messages, { id, role: "user", content } as Message]);
       void copilotkit.runAgent({ agent: agent as never });
     },
     [agent, copilotkit],
@@ -106,6 +122,7 @@ export function ChatDock() {
       if (!agent || agent.isRunning) return;
       const index = agent.messages.findIndex((m) => m.id === messageId);
       if (index < 0) return;
+      markLive(messageId);
       agent.setMessages([...agent.messages.slice(0, index), { ...agent.messages[index], content } as Message]);
       void copilotkit.runAgent({ agent: agent as never, forwardedProps: { resonanceRewind: { messageId, content } } });
     },
@@ -128,15 +145,6 @@ export function ChatDock() {
     }
     if (!running && !empty) shell.refreshThreads();
   }, [running, empty, shell.threadId, shell.refreshThreads]);
-
-  const messageView = useMemo(
-    () => ({
-      transformMessages: withoutSubagentRows,
-      reasoningMessage: ReasoningCard,
-      assistantMessage: { onRegenerate },
-    }),
-    [onRegenerate],
-  );
 
   return (
     <>
@@ -178,11 +186,13 @@ export function ChatDock() {
               </div>
             </header>
             <div ref={box} className="relative min-h-0 flex-1">
-              <CopilotChat
-                agentId={AGENT_ID}
-                messageView={messageView}
-                labels={{ chatInputPlaceholder: "Ask where to focus outreach…" }}
-              />
+              <ChatExtrasProvider threadId={shell.threadId} onRegenerate={onRegenerate}>
+                <CopilotChat
+                  agentId={AGENT_ID}
+                  messageView={MESSAGE_VIEW}
+                  labels={{ chatInputPlaceholder: "Ask where to focus outreach…" }}
+                />
+              </ChatExtrasProvider>
               {showWelcome ? (
                 <div
                   className="absolute inset-x-0 top-0 flex overflow-y-auto px-5 py-6"

@@ -160,6 +160,34 @@ the run graph is React Flow.
   app in both themes; our own components (area and prescriber cards, the area
   table) use the same quiet card as the chat's tool results.
 
+## Patterns (Phase 5)
+
+- **Ratings** are a pair of quiet thumbs (subtle ink, a soft good or danger
+  fill once chosen) wherever the agent made something: under each settled
+  reply, on the area and each prescriber in the Area panel, on the agent's
+  dashboard tiles, on drafts. A thumb saves at once; the popover offers reason
+  chips, a comment, and says where the rating went ("On this run's LangSmith
+  trace"). An excluding reason on an area turns into "Leave ZIP … out of future
+  plans?".
+- **Remember this?** is an accent card: the memory in quotes, the enforced
+  rule in a bordered line with a scale icon and what it will do, then Save /
+  Not now, or Saved · Undo · Manage. Facts and hard constraints differ by badge
+  only.
+- **Hard constraints on the map** use the texture fill, not a color: thin 45°
+  hatching over ruled-out areas, on top of any layer, so it never reads as a
+  value. The Layers panel counts them with the same hatch as the key; the
+  tooltip and the Area panel say which rule ruled the area out.
+- **LabelGuard** speaks in warning (a flag under a reply, with the phrases
+  marked in their sentences) and danger (off-label copy in a draft, which
+  can't be saved). Claims MLR will ask about are warnings.
+- **Drafts** always carry the watermark: a faint diagonal DRAFT behind the
+  copy and an amber "DRAFT · For MLR review · Not for distribution" band, in
+  the MLR card, the chat card and the full page (which prints).
+- **Memories, Feedback, Audit**: glass panels on the page frame. Feedback keeps
+  one measure per chart (ratings per week, stacked good / not good; the share
+  rated good on a fixed 0-100% axis) and splits as single bars with a 2 px gap.
+  The Audit log filters with pills and exports what the filter shows.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

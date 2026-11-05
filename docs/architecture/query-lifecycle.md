@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-04 — Phase 4 (charts, dashboards, generated UI)._
+_Last updated: 2026-11-04 — Phase 5 (memories, constraints, LabelGuard, MLR gate, ratings)._
 
 ```mermaid
 sequenceDiagram
@@ -23,7 +23,7 @@ sequenceDiagram
   Bridge-->>Next: report (+ redacted bytes)
   Next->>Next: store clean / redacted copies, block the rest, audit
   UI->>Next: POST /api/copilotkit/agent/resonance/run ("I added these files…")
-  Next->>Next: session → user, claim thread, stamp user/depth/provider
+  Next->>Next: session → user, claim thread, stamp user/depth/provider, add the user's memories
   Next->>MDA: runs.stream(thread, input, context.resonance)
   MDA->>MDA: factory picks the model, lead plans (write_todos)
   MDA->>Sub: task(data-steward), run context carried in
@@ -121,6 +121,50 @@ sequenceDiagram
   UI->>UI: CopilotKit renders our AreaTable, values read from the map stage
   User->>UI: brushes a quadrant: the map fades every other area
 ```
+
+## Remembering a rule, and drafting under it
+
+"Remember: our label is adults 18+, and never plan outreach where there's no
+endocrinologist within 45 minutes", then a draft:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, map, Memories)
+  participant Next as Next (routes, internal API)
+  participant Bridge as Bridge :2025 (LabelGuard)
+  participant MDA as mda dev :2024 (lead)
+  participant LS as LangSmith
+
+  User->>UI: types Remember … (a live message from this page)
+  UI->>Next: run
+  Next->>MDA: runs.stream(...): context.resonance.memories (none yet)
+  MDA-->>UI: remember × 2 (frontend tool: label rule, area rule)
+  UI->>UI: Remember this? cards (the user's own message said remember)
+  UI->>Next: POST /api/memories × 2 (once per call, audited)
+  UI->>UI: the map re-scores without the ruled-out areas, hatches them
+  User->>UI: asks for a leave-behind for endocrinologists in 78501
+  UI->>Next: run
+  Next->>MDA: runs.stream(...): memories in context → MemoryPrompt adds them
+  MDA-->>UI: draft_outreach_material → interrupt (the MLR gate)
+  UI->>Next: POST /api/compliance/check (the draft's text)
+  Next->>Bridge: /label-check with the user's label rule
+  Bridge-->>UI: findings (off label blocks Approve, claims warn)
+  User->>UI: edits the copy, saves it for MLR
+  UI->>Next: resume (edit decision) + POST /api/compliance/decision (audit)
+  MDA->>MDA: LabelGuard re-checks the text, then the tool runs
+  MDA->>Next: POST /api/internal/artifacts (kind material) + audit material.draft
+  MDA-->>UI: the watermarked DRAFT card (LabelGuard flags any off-label reply)
+  User->>UI: thumbs up with a comment
+  UI->>Next: POST /api/feedback (run found from the message)
+  Next-->>LS: feedback on the run's trace (user_rating)
+```
+
+The run log (`agent_runs`) is written as each run's events pass through the
+route: the LangGraph run id from `RUN_FINISHED` (LangSmith traces the run
+under the same id), the messages it added, one audit row per tool call, and
+its cost.
 
 ## Coming in later phases
 

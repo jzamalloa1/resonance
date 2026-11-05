@@ -23,6 +23,9 @@ import {
 import { percentiles, score, standardize } from "../src/lib/geo/score";
 import { type Artifact, numbers, readMap, readWeights, strings } from "../src/lib/geo/types";
 import { maskName, maskText } from "../src/lib/mask";
+import { memoryBlock } from "../src/lib/memories/prompt";
+import { describe, driveMinutes, excluded, parseRule, type Rule, untestable } from "../src/lib/memories/rules";
+import type { ContextMemory } from "../src/lib/memories/types";
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -132,6 +135,43 @@ check(maskName("Ana Smith", "1234567890", false) === "Ana Smith", "mask off: nam
 check(
   maskText("Dr. Smith says patients balk; Dr Lee agrees.", true) === "Dr. ▒▒▒▒ says patients balk; Dr. ▒▒▒▒ agrees.",
   "mask: doctor names in free text",
+);
+
+// ---------------------------------------------------------------- hard constraints
+// agent/tests/fixtures/constraints-parity.json: Python's exclusions and prompt block.
+const constraintFixture = JSON.parse(
+  readFileSync(path.resolve(process.cwd(), "..", "agent", "tests", "fixtures", "constraints-parity.json"), "utf8"),
+) as {
+  rows: Record<string, (number | string | null)[]>;
+  cases: { rules: unknown[]; excluded: Record<string, string[]> }[];
+  prompt: { memories: ContextMemory[]; block: string };
+};
+const rows = constraintFixture.rows;
+const zctas = rows.zcta as string[];
+const columnsOf = (name: string) => (name in rows ? (rows[name] as (number | null)[]) : null);
+constraintFixture.cases.forEach(({ rules, excluded: expected }, i) => {
+  const parsed = rules.map(parseRule).filter((r): r is Rule => r !== null);
+  const mine = Object.fromEntries(excluded(zctas, columnsOf, parsed));
+  check(JSON.stringify(mine) === JSON.stringify(expected), `constraints case ${i}: exclusions match Python`);
+});
+check(
+  memoryBlock(constraintFixture.prompt.memories) === constraintFixture.prompt.block,
+  "memories: the prompt block matches Python's, line for line",
+);
+check(memoryBlock([]) === "", "memories: no block without memories");
+check(
+  parseRule({ type: "area", column: "favourite_colour", op: "<=", value: 1 }) === null &&
+    parseRule({ type: "exclude_areas", zctas: ["7850"] }) === null,
+  "constraints: unknown columns and bad ZIPs are refused",
+);
+const drive = parseRule({ type: "area", column: "endo_drive_min", op: "<=", value: 45 }) as Rule;
+check(describe(drive) === "Est. drive to the nearest endocrinologist ≤ 45 min", "constraints: describe matches Python");
+check(Math.abs((driveMinutes(30) ?? 0) - 52) < 1e-9, "constraints: drive minutes estimate");
+check(
+  JSON.stringify(
+    untestable(columnsOf, [parseRule({ type: "area", column: "class_openness", op: ">=", value: 5 }) as Rule]),
+  ) === '["GLP-1 class openness ≥ 5 per 1k 65+"]',
+  "constraints: a rule the matrix can't test is reported",
 );
 
 if (failures.length) {

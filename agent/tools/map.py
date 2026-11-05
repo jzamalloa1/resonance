@@ -19,15 +19,18 @@ from typing import Annotated, Any, Literal
 
 import pandas as pd
 from agent_core import app_api, sandbox
+from agent_core.context import run_context
 from agent_core.events import Progress
 from analytics import features as F
 from analytics.score import score
+from compliance.constraints import describe, excluded, rules_of, untestable
 from compliance.suppression import count_columns as find_counts
 from compliance.suppression import suppress
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.types import Command
 from managed_deepagents import ManagedToolRuntime
+from middleware.memories import memories_of
 from publicdata import partd
 from publicdata.catalog import SOURCES, cite
 from publicdata.states import state as resolve_state
@@ -167,6 +170,26 @@ def _column_meta(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return [F.COLUMNS[c].as_dict() for c in frame.columns if c in F.COLUMNS]
 
 
+def constrained(areas: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any] | None]:
+    """The areas the user's hard constraints leave in, and what they ruled out.
+
+    Scores and rankings use only the areas left in (the browser does the same
+    with web/src/lib/memories/rules.ts), so a ruled-out area never tops a list.
+    """
+    rules = [r for r in rules_of(memories_of(run_context())) if r.type != "label"]
+    if not rules:
+        return areas, None
+    rows = {c: areas[c].tolist() for c in areas.columns}
+    out = excluded(rows, rules)
+    kept = areas[~areas["zcta"].astype(str).isin(out)]
+    return kept, {
+        "applied": [describe(r) for r in rules],
+        "excluded_areas": len(out),
+        "kept_areas": len(kept),
+        "cannot_test": untestable(rows, rules),
+    }
+
+
 def _top(areas: pd.DataFrame, pct: list[float], n: int = 8) -> list[dict[str, Any]]:
     ranked = areas.assign(opportunity_pct=[round(p, 1) for p in pct]).sort_values("opportunity_pct", ascending=False)
     keep = ["zcta", "county_name", "opportunity_pct", "diabetes_pct", "diabetic_adults", "resonance_index"]
@@ -210,7 +233,8 @@ async def build_area_features(
     per = await asyncio.to_thread(partd.by_prescriber, rx)
     zctas = await F.located_zctas(st.abbr, report)
     points, point_stats = await asyncio.to_thread(F.prescriber_points, per, zctas, hcp_frame)
-    areas = F.area_table(frame)
+    # Counts of people go out with 1-10 blanked, like every other published count.
+    areas, _ = suppress(F.area_table(frame), [c.key for c in F.COLUMNS.values() if c.count and c.key in frame])
 
     await report("Writing to the sandbox", 0.85, "/workspace/out/")
     paths = {
@@ -311,8 +335,9 @@ async def build_area_features(
         "view": {"state": st.abbr, "layer": "resonance" if brand else "prevalence", "at": now},
     }
     weights = {f.key: f.weight for f in present}
+    eligible, constraints = constrained(areas)
     _, pct = await asyncio.to_thread(
-        score, {k: values(areas[k]) for k in weights}, weights, {f.key: f.transform for f in present}
+        score, {k: values(eligible[k]) for k in weights}, weights, {f.key: f.transform for f in present}
     )
     await report.done(f"{len(areas):,} areas · {len(points):,} prescribers")
     message = _message(
@@ -326,7 +351,8 @@ async def build_area_features(
         brand=brand_info,
         layers=[layer["id"] for layer in layers],
         default_weights=weights,
-        top_opportunity=_top(areas, pct),
+        constraints=constraints,
+        top_opportunity=_top(eligible, pct),
         sources=[SOURCES[s].cite() for s in source_ids],
         seconds=round(time.monotonic() - started, 1),
     )

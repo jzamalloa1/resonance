@@ -4,6 +4,7 @@ import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, LayoutDashboard, Loader2, Pin, PinOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ChartArtifact } from "@/components/charts/chart-artifact";
+import { MaterialCall } from "@/components/compliance/material-call";
 import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { useDashboardStage } from "@/lib/dashboards/stage";
 import { agentColor, agentName } from "@/lib/run/agents";
@@ -32,6 +33,7 @@ export function ToolCard(props: {
   if (props.name === "record_themes") return <ThemeCards args={props.args} status={props.status} />;
   if (props.name === "render_chart") return <ChartCall {...props} />;
   if (props.name === "update_dashboard") return <DashboardCall {...props} />;
+  if (props.name === "draft_outreach_material") return <MaterialCall {...props} />;
   return <CallCard {...props} />;
 }
 

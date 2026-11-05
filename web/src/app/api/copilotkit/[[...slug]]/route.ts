@@ -16,6 +16,8 @@ import { CopilotKitIntelligence, CopilotRuntime, createCopilotRuntimeHandler } f
 import { clientIp, recordAudit } from "@/lib/server/audit";
 import { HistoryRunner } from "@/lib/server/history-runner";
 import { currentUser, type SessionUser } from "@/lib/server/identity";
+import { contextMemories } from "@/lib/server/memories";
+import { observeRun } from "@/lib/server/runs";
 import { classifyRuntimePath, type RuntimeEndpoint } from "@/lib/server/runtime-routes";
 import { claimThread, ownerOf, providerOf, type Runner } from "@/lib/server/threads";
 
@@ -35,6 +37,9 @@ function buildAgent() {
     // RUN_FINISHED carries every open interrupt with its id, so parallel
     // subagents' approvals arrive together.
     emitInterruptOutcome: true,
+    // Server-side facts for every run: the user's memories go into its
+    // context, and the run log sees its events (trace id, tool calls, cost).
+    hooks: { memories: contextMemories, observe: observeRun },
   });
 }
 

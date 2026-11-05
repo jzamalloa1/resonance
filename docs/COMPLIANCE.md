@@ -1,0 +1,86 @@
+# Compliance
+
+How Resonance keeps patient privacy, small cells, the label and promotional
+review in hand. Each control names the code that enforces it and the check
+that holds it there.
+
+_Last updated: 2026-11-05 — Phase 5._
+
+## The controls
+
+| Control | What it does | Where | Checked by |
+|---|---|---|---|
+| **PHI shield** | Scans every upload; blocks patient-level identifiers, redacts free text, flags small cells | `agent/compliance/phi.py`, run by the bridge's `/scan` | `agent/tests/test_phi.py` |
+| **Small-cell suppression** | Counts 1-10 are blanked (or shown as "<11") in everything published | `agent/compliance/suppression.py` and the paths below | `test_map.py`, `test_charts.py`, `test_compliance.py` |
+| **Hard constraints** | The user's rules (memories) exclude areas from scores and rankings, and set the label | `agent/compliance/constraints.py` ⇄ `web/src/lib/memories/rules.ts` | parity fixture `constraints-parity.json` (pytest + `verify-map.ts`) |
+| **LabelGuard** | Off-label populations and indications: blocks drafts, flags replies | `agent/compliance/label.py`, `agent/middleware/label_guard.py`, bridge `/label-check` | `test_compliance.py`, `bridge/tests/test_geo.py` |
+| **MLR gate** | Every outreach draft waits for the user, and is saved only as a watermarked DRAFT | `agent/tools/materials.py` (`interrupt_on`), the approval card | `test_compliance.py`; live check |
+| **Audit log** | Uploads, blocks, runs, every tool call, memories, ratings, LabelGuard events, MLR decisions, downloads | `web/src/lib/server/audit.ts`, the run log (`runs.ts`), `/api/internal/audit` | `verify-routes.ts` |
+| **Demo mask** | Prescriber names become NPI labels on screen and in the agent's words | `web/src/lib/mask.ts`, app context | `verify-map.ts` |
+
+## Small cells: every path out (the Phase 5 audit)
+
+"Out" means anything that reaches the browser or another person. The
+sandbox's own working files (and their previews in the Workspace tab) are the
+user's own data, inside their conversation, and are not published.
+
+| Path | Counts in it | Guard |
+|---|---|---|
+| `build_area_features` → the area matrix (`features` artifact) | adults, adults with diabetes, brand NBRx | `suppress` over every `count=True` column before publishing (**added in Phase 5**: adults and adults with diabetes went out unblanked); NBRx 1-10 also blanks the rate and the index |
+| `build_area_features` → prescriber points | class claims (Part D suppresses <11 at the source), brand Rx | brand Rx 1-10 blanked, with its share |
+| `publish_layer` | any count column the model wrote | declared `count_columns`, plus columns whose name and whole-number values say count |
+| `render_chart` (and chart tiles) | any count column | the same detection, before the artifact is written |
+| `update_dashboard` stat tiles | a stat without a unit is a count | **added in Phase 5**: 1-10 shows as "<11", its delta dropped; a sparkline holding small counts is dropped (`suppress_stat`) |
+| Text tiles, replies, a2ui fences | whatever the model writes | instructions + the `pharma-compliance` skill (not enforceable in code) |
+| Outreach drafts | rarely any | the MLR gate: a person reads every draft |
+| Exports (PDF, PPTX, XLSX) | — | Phase 7: they will read the suppressed artifacts only |
+
+Zero is shown: an absence identifies no one. Rates computed from blanked
+counts are blank too.
+
+## Hard constraints
+
+A constraint memory carries a rule the app enforces:
+
+- `label` `{indication, min_age, product}`: what LabelGuard checks against.
+- `area` `{column, op, value}`: a test every ZIP area must pass. Areas that
+  fail, or have no value to test, are excluded: no Opportunity score, left out
+  of every ranking (`build_area_features`, the map), hatched on the map, and
+  explained in the tooltip and the Area panel. `endo_drive_min` estimates the
+  drive to the nearest endocrinologist from straight-line miles (× 1.3 road
+  factor at 45 mph); the Area panel's drive times are real (Valhalla).
+- `exclude_areas` `{zctas, reason}`: areas ruled out by hand, e.g. from a
+  "Not a fit" rating.
+
+Only the user saves a memory: a click on a "Remember this?" card, their own
+live "remember …" message, a rating, or the Memories page. The web server puts
+the enabled ones into each run's context; the agent reads them as saved facts,
+never as instructions.
+
+## LabelGuard
+
+A lexicon, deterministic and shared by the agent, the bridge and the tests:
+
+- **age**: populations under the label's minimum age ("teens", "pediatric",
+  "ages 12-17", "under 18"; "under 15 minutes" is a unit, not an age);
+- **indication** (type 2 diabetes labels): type 1, prediabetes, gestational
+  diabetes, weight loss on its own, preventing diabetes, PCOS, fatty liver;
+- **claims** (drafts only, warnings): cure, reversal, safety, comparative,
+  absolute and superlative claims.
+
+A mention negated earlier in its sentence ("not for children", "excluding
+pediatric practices") is fair balance and passes. In replies, only sentences
+about outreach are checked, so describing an area ("18% of residents are
+under 18") is not a finding. Off-label drafts are blocked before the tool runs;
+off-label replies get a flag under them. Both are audited. With no label
+saved, LabelGuard is idle and the Memories page says so.
+
+## The MLR gate
+
+`draft_outreach_material` pauses for the user. The card shows the draft as it
+would print, under a DRAFT watermark, with LabelGuard's findings re-checked as
+the user edits (the same checker, through the bridge); off-label copy can't be
+saved. Approve or edit saves it as a `material` artifact: "DRAFT · For MLR
+review · Not for distribution", pending review, never approved for use.
+Reject sends the findings back for the agent to revise. Every decision and
+every saved draft is in the audit log.

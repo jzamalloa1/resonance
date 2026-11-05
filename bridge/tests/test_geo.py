@@ -121,3 +121,17 @@ def test_upstream_failures_become_502(client, monkeypatch):
     monkeypatch.setattr(geo, "zcta_shapes", broken)
     response = client.get("/geo/zcta/TX", headers=AUTH)
     assert response.status_code == 502 and "upstream" in response.json()["detail"]
+
+
+def test_label_check_runs_labelguard_for_the_mlr_card(client):
+    label = {"type": "label", "indication": "type 2 diabetes", "min_age": 18, "product": "Velarin"}
+    body = {"fields": {"headline": "Weekly dosing for teens", "body": "No side effects."}, "rules": [label, {"x": 1}]}
+    assert client.post("/label-check", json=body).status_code == 401
+    result = client.post("/label-check", json=body, headers=AUTH).json()
+    assert result["label"] == "Velarin: adults 18+ with type 2 diabetes"
+    assert [(f["field"], f["term"], f["severity"]) for f in result["findings"]] == [
+        ("headline", "teens", "block"),
+        ("body", "No side effects", "warn"),
+    ]
+    unlabeled = client.post("/label-check", json={"fields": {"headline": "For teens"}}, headers=AUTH).json()
+    assert unlabeled == {"label": None, "findings": []}

@@ -1,16 +1,20 @@
 "use client";
 
-import { Check, ShieldQuestion, TableProperties, Undo2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, FileCheck2, ShieldQuestion, TableProperties, Undo2, X } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { MaterialReview } from "@/components/compliance/material";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { Finding, MaterialArgs } from "@/lib/compliance/types";
+import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
 /**
  * An approval the agent is waiting on: deepagents' human-in-the-loop
  * interrupt (`{action_requests, review_configs}`), one decision per action.
  * `confirm_schema_mapping` gets the schema mapper — each file's columns with
- * an editable role — and everything else a plain approve/reject.
+ * an editable role —, `draft_outreach_material` the MLR gate — the draft with
+ * LabelGuard's findings, editable — and everything else a plain approve/reject.
  *
  * Decisions go back as `{decisions: [...]}` (approve, edit with the changed
  * arguments, or reject with a reason); ResonanceAgent addresses them to this
@@ -60,7 +64,16 @@ export function ApprovalCard({
   const [edited, setEdited] = useState<(Record<string, unknown> | null)[]>(() => actions.map(() => null));
   const [rejected, setRejected] = useState<boolean[]>(() => actions.map(() => false));
   const [sent, setSent] = useState(false);
+  const [blocked, setBlocked] = useState<Finding[][]>(() => actions.map(() => []));
+  const shell = useShell();
   const mapping = actions.every((a) => a.name === "confirm_schema_mapping");
+  const mlr = actions.every((a) => a.name === "draft_outreach_material");
+  const onBlocked = useCallback(
+    (i: number) => (findings: Finding[]) =>
+      setBlocked((b) => (b[i] === findings ? b : b.map((v, j) => (j === i ? findings : v)))),
+    [],
+  );
+  const blockers = blocked.filter((b, i) => b.length && !rejected[i]).length;
   const canEdit = (i: number) =>
     (reviews.find((r) => r.action_name === actions[i].name)?.allowed_decisions ?? ["approve", "reject"]).includes(
       "edit",
@@ -68,13 +81,27 @@ export function ApprovalCard({
 
   function submit(all?: "reject") {
     setSent(true);
-    onDecide(
-      actions.map((a, i): Decision => {
-        if (all === "reject" || rejected[i]) return { type: "reject", message: "The user rejected this mapping." };
-        const args = edited[i];
-        return args ? { type: "edit", edited_action: { name: a.name, args } } : { type: "approve" };
-      }),
-    );
+    const decisions = actions.map((a, i): Decision => {
+      if (all === "reject" || rejected[i]) return { type: "reject", message: rejection(a.name, blocked[i]) };
+      const args = edited[i];
+      return args ? { type: "edit", edited_action: { name: a.name, args } } : { type: "approve" };
+    });
+    onDecide(decisions);
+    if (mlr) {
+      decisions.forEach((d, i) => {
+        void fetch("/api/compliance/decision", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            threadId: shell.threadId,
+            decision: d.type,
+            title: (actions[i].args.material as MaterialArgs | undefined)?.title,
+            findings: blocked[i].length,
+          }),
+        });
+      });
+    }
   }
 
   const changed = edited.filter(Boolean).length;
@@ -82,20 +109,47 @@ export function ApprovalCard({
     <div className="my-2 overflow-hidden rounded-xl border border-accent/30 bg-accent-soft/40">
       <header className="flex items-center gap-2 border-b border-accent/20 px-3 py-2.5">
         <span className="grid size-6 place-items-center rounded-md bg-aurora text-white">
-          {mapping ? <TableProperties className="size-3.5" /> : <ShieldQuestion className="size-3.5" />}
+          {mapping ? (
+            <TableProperties className="size-3.5" />
+          ) : mlr ? (
+            <FileCheck2 className="size-3.5" />
+          ) : (
+            <ShieldQuestion className="size-3.5" />
+          )}
         </span>
         <span className="text-[13px] font-semibold text-ink">
           {mapping
             ? `Review ${actions.length === 1 ? "the column mapping" : `${actions.length} column mappings`}`
-            : "Approval needed"}
+            : mlr
+              ? `MLR gate: review ${actions.length === 1 ? "the draft" : `${actions.length} drafts`}`
+              : "Approval needed"}
         </span>
         <Badge tone="accent" className="ml-auto">
           waiting for you
         </Badge>
       </header>
-      <div className="max-h-[440px] space-y-3 overflow-y-auto p-3">
+      {mlr ? (
+        <p className="border-b border-accent/20 px-3 py-2 text-[12px] leading-snug text-muted">
+          Approving saves it as a watermarked <span className="font-medium text-ink">DRAFT for MLR review</span>, not as
+          approved for use. Edit the copy here, or reject it with LabelGuard’s findings for the agent to revise.
+        </p>
+      ) : null}
+      <div className={cn("space-y-3 overflow-y-auto p-3", mlr ? "max-h-[560px]" : "max-h-[440px]")}>
         {actions.map((action, i) =>
-          action.name === "confirm_schema_mapping" ? (
+          action.name === "draft_outreach_material" ? (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: actions are positional in the interrupt
+              key={i}
+              className={cn(rejected[i] && "opacity-55")}
+            >
+              <MaterialReview
+                material={((edited[i] ?? action.args).material ?? {}) as MaterialArgs}
+                editable={canEdit(i) && !sent}
+                onChange={(m) => setEdited((e) => e.map((v, j) => (j === i ? { ...action.args, material: m } : v)))}
+                onBlocked={onBlocked(i)}
+              />
+            </div>
+          ) : action.name === "confirm_schema_mapping" ? (
             <MappingEditor
               // biome-ignore lint/suspicious/noArrayIndexKey: actions are positional in the interrupt
               key={i}
@@ -119,18 +173,34 @@ export function ApprovalCard({
         )}
       </div>
       <footer className="flex flex-wrap items-center gap-2 border-t border-accent/20 px-3 py-2.5">
-        <Button size="sm" variant="primary" disabled={sent} onClick={() => submit()}>
+        <Button size="sm" variant="primary" disabled={sent || blockers > 0} onClick={() => submit()}>
           <Check />
-          {changed ? `Approve with ${changed} edit${changed === 1 ? "" : "s"}` : "Approve"}
+          {mlr
+            ? changed
+              ? "Save edited draft for MLR"
+              : "Save draft for MLR"
+            : changed
+              ? `Approve with ${changed} edit${changed === 1 ? "" : "s"}`
+              : "Approve"}
         </Button>
         <Button size="sm" variant="ghost" disabled={sent} onClick={() => submit("reject")}>
           <X />
-          Reject all
+          {mlr ? "Reject and revise" : "Reject all"}
         </Button>
-        {sent ? <span className="text-[12px] text-subtle">Sent. The agent continues…</span> : null}
+        {sent ? (
+          <span className="text-[12px] text-subtle">Sent. The agent continues…</span>
+        ) : blockers ? (
+          <span className="text-[12px] text-danger">Off-label copy can’t be saved: edit it or reject.</span>
+        ) : null}
       </footer>
     </div>
   );
+}
+
+function rejection(tool: string, findings: Finding[]): string {
+  if (tool !== "draft_outreach_material") return "The user rejected this mapping.";
+  const why = findings.map((f) => `“${f.term}” (${f.reason})`).join("; ");
+  return `The user rejected this draft at the MLR gate.${why ? ` LabelGuard found: ${why}.` : ""} Revise it to the label and draft again, or ask what to change.`;
 }
 
 const ROLES = ["geography", "time", "entity", "metric", "attribute", "ignore"] as const;

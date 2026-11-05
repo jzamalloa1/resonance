@@ -70,7 +70,7 @@ export interface SourceMeta {
 
 export interface Artifact {
   id: string;
-  kind: "features" | "area" | "points" | "chart";
+  kind: "features" | "area" | "points" | "chart" | "material";
   title: string;
   threadId: string | null;
   meta: {

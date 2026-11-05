@@ -45,3 +45,29 @@ def suppress(frame: pd.DataFrame, columns: list[str]) -> tuple[pd.DataFrame, dic
             out[column] = values.where(~small)
             hidden[column] = int(small.sum())
     return out, hidden
+
+
+def small(value: object) -> bool:
+    """A count from 1 to 10."""
+    return isinstance(value, int | float) and not isinstance(value, bool) and 1 <= value < SMALL_CELL
+
+
+def suppress_stat(stat: dict) -> tuple[dict, bool]:
+    """A dashboard stat with its small counts hidden: ``(stat, hid_something)``.
+
+    A stat without a unit is a count. Its value shows as "<11" when it is 1-10,
+    and a sparkline holding small counts is dropped (a trend of tiny counts
+    identifies as surely as one). Rates, shares and indexes pass unchanged.
+    """
+    if stat.get("unit"):
+        return stat, False
+    out, hid = dict(stat), False
+    if small(out.get("value")):
+        out["value"], hid = f"<{SMALL_CELL}", True
+        out.pop("delta", None)
+    if any(small(v) for v in out.get("sparkline") or []):
+        out.pop("sparkline", None)
+        hid = True
+    if hid:
+        out["suppressed"] = True
+    return out, hid

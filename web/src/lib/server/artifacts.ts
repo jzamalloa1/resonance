@@ -19,7 +19,7 @@ import { ownerOf } from "./threads";
  * existing one.
  */
 
-export const KINDS = ["features", "area", "points", "chart"] as const;
+export const KINDS = ["features", "area", "points", "chart", "material"] as const;
 export type ArtifactKind = (typeof KINDS)[number];
 export const MAX_ARTIFACT_BYTES = 20 * 1024 * 1024;
 

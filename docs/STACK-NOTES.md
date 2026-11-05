@@ -280,8 +280,58 @@ within each section.
   both sign-in paths (`/sign-in/email`, `/passkey/verify-authentication`):
   that's where the audit rows come from.
 
+## Memories, ratings and compliance (Phase 5)
+
+- **2026-11-04 — `useComponent` hides the tool call id**: its render gets only
+  the parsed args. A card that must know which call it is (to save once, and
+  to find what it saved when the conversation reopens) uses `useFrontendTool`
+  with `followUp: false` and a `render` (props: `toolCallId`, `args`,
+  `status`, `result`). `useComponent` is that plus a description prefix.
+- **2026-11-04 — Telling a live user message from history** (playbook §7.12):
+  `agent.addMessage` fires `onNewMessage` with no run `input`; replayed and
+  streamed messages carry one, and `setMessages` fires nothing. Our own sends
+  (⌘K, `?ask=`, edit) use `setMessages`, so they mark their ids live
+  themselves. CopilotChat's input goes through `addMessage`.
+- **2026-11-04 — CopilotKit 1.83's reply rating with a comment box** (the
+  `feedbackComment` slot) shows only while Automatic Learning records ratings
+  (Intelligence). Our thumbs are `additionalToolbarItems` on a wrapped
+  `CopilotChatAssistantMessage` (`Object.assign(Mine, CopilotChatAssistantMessage)`)
+  with our own popover; the slot component stays one stable function, and what
+  it needs (thread id, LabelGuard flags) comes through context.
+- **2026-11-04 — `RUN_FINISHED.runId` is the LangGraph run id**, not the
+  browser's: the adapter swaps in the server id from the stream's metadata
+  (`activeRun.id = metadata.run_id`). langgraph-api traces a run under that
+  id, so it is the LangSmith trace id: the run log keeps it per message and a
+  rating becomes feedback on that trace (`POST /feedback` with `run_id` and
+  `trace_id`). Verified: the first live rating came back `sent`.
+- **2026-11-04 — `after_model` hooks run innermost first**, so deepagents'
+  human-in-the-loop (appended after our middleware) interrupts before any of
+  our `after_model` hooks see the tool call. LabelGuard therefore checks drafts
+  in `wrap_tool_call` (after approval, before the tool runs) and the MLR card
+  runs the same checker live through the bridge; replies are flagged in
+  `after_model` into a `compliance` state key.
+- **2026-11-04 — HITL `description` can be a callable** `(tool_call, state,
+  runtime) -> str`; not needed here (the card checks live), noted for later.
+- **2026-11-04 — Next 16: `params`/`searchParams` must be awaited inside a
+  `<Suspense>` boundary** (cacheComponents), or a navigation logs "encountered
+  URL data during prerendering". A server page can't call a function exported
+  from a `"use client"` module (`materialOf` moved to shared code).
+- **2026-11-04 — drizzle `$count` is async** even on better-sqlite3; use
+  `select({ n: count() }).get()` in synchronous code.
+- **2026-11-04 — MapLibre feature state can drive a pattern layer's opacity**
+  (`fill-pattern` itself can't use feature state): the hatch for ruled-out
+  areas is its own fill layer, opacity `["case", ["==", ["feature-state", "x"], 1], 1, 0]`,
+  with an 8×8 image added on every style load (`addImage` with `pixelRatio: 2`).
+- **2026-11-05 — One headless live run left the ZIP fill unpainted** (feature
+  state, glow and data all present). Not reproduced in two reloads, a client
+  navigation or a second live build; headless WebGL has misbehaved before
+  (Phase 3). Watch for it in a real browser.
+
 ## Charts and dashboards
 
+- **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the
+  whole 0-100% range; an axis of whole numbers ticks at whole numbers
+  (`minInterval: 1`), so a count never reads "0.4 ratings".
 - **2026-11-04 — ECharts 6 replaces `grid.containLabel`** with
   `outerBoundsMode: "same"` + `outerBoundsContain` (`"all"` keeps axis names
   inside the box too).
