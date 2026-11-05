@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { compact, formatCategory, formatValue } from "../src/lib/charts/format";
-import { buildOption } from "../src/lib/charts/option";
+import { buildOption, keysInAreas } from "../src/lib/charts/option";
 import { SAMPLES } from "../src/lib/charts/samples";
 import { checkSpec, normalizeData, parseSpec } from "../src/lib/charts/spec";
 import { fallbackTheme } from "../src/lib/charts/theme";
@@ -125,6 +125,65 @@ for (const mode of ["dark", "light"] as const) {
     yMax < 200 && (tail?.value as number[])[1] === yMax && tail?.symbol === "triangle",
     "quadrant: long tail capped",
   );
+}
+
+// Quadrant selection: the selected areas vs the rest, and the focus corner no longer shaded.
+{
+  const rows = Array.from({ length: 40 }, (_, i) => [`z${i}`, i, i % 2 ? 50 : 150]);
+  const input = {
+    spec: { kind: "quadrant" as const, title: "q", x: "x", y: "y", key: "k", quadrant: { x: 20, y: 100 } },
+    data: { columns: ["k", "x", "y"], rows },
+    theme: fallbackTheme("dark"),
+  };
+  const plain = buildOption(input);
+  const picked = buildOption({ ...input, selected: new Set(["z1", "z2", "z3"]), focus: "z5" });
+  const names = asList(picked?.option.series).map((s) => s.name);
+  const fills = (b: typeof plain) =>
+    ((asList(b?.option.series)[0]?.markArea as Obj).data as Obj[][]).map(
+      (pair) => (pair[0].itemStyle as Obj).color as string,
+    );
+  check(
+    names[0] === "Selected" && names[1] === "Other areas" && (picked?.keys[0] ?? []).length === 3,
+    "quadrant: a selection is its own series",
+  );
+  check(
+    fills(plain).some((c) => c !== "transparent") && fills(picked).every((c) => c === "transparent"),
+    "quadrant: focus corner shaded only without a selection",
+  );
+  const brush = picked?.option.brush as Obj;
+  check(
+    JSON.stringify(brush.seriesIndex) === "[0,1]" && names.includes("__focus"),
+    "quadrant: the brush leaves the callout alone",
+  );
+
+  // Brush hit-testing, in data coordinates as drawn.
+  const built = plain as NonNullable<typeof plain>;
+  const rect = keysInAreas(built, [
+    {
+      brushType: "rect",
+      coordRange: [
+        [9.5, 20.5],
+        [0, 100],
+      ],
+    },
+  ]).sort();
+  check(
+    rect.join() === ["z11", "z13", "z15", "z17", "z19"].sort().join(),
+    `brush: rect picks the points inside (${rect.join()})`,
+  );
+  const lasso = keysInAreas(built, [
+    {
+      brushType: "polygon",
+      coordRange: [
+        [-1, 140],
+        [3.5, 140],
+        [3.5, 160],
+        [-1, 160],
+      ],
+    },
+  ]).sort();
+  check(lasso.join() === "z0,z2", `brush: polygon picks the points inside (${lasso.join()})`);
+  check(keysInAreas(built, []).length === 0, "brush: no areas, no keys");
 }
 
 // ---------------------------------------------------------------- formats

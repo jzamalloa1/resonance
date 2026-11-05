@@ -200,6 +200,17 @@ async function main() {
   check(dashboards.pinChart("u-a", "t-9", chart.id).version === 3, "dashboard: pinning twice changes nothing");
   failsWith(() => dashboards.pinChart("u-b", "t-9", chart.id), 404, "dashboard: no pinning another user's chart");
   check(dashboards.getDashboard(v1.id, "u-b") === null, "dashboard: another user can't read it");
+  const seen = dashboards.dashboardAtVersion(v1.id, "u-a", 1);
+  check(
+    seen?.dashboard.version === 1 &&
+      seen.dashboard.tiles[0].title === "NBRx" &&
+      dashboards.getDashboard(v1.id, "u-a")?.version === 3,
+    "dashboard: looking at v1 changes nothing",
+  );
+  check(
+    dashboards.dashboardAtVersion(v1.id, "u-b", 1) === null && dashboards.dashboardAtVersion(v1.id, "u-a", 99) === null,
+    "dashboard: no other user's versions, no missing ones",
+  );
   const restored = dashboards.restoreDashboard(v1.id, "u-a", 1);
   check(restored.version === 4 && restored.tiles[0].title === "NBRx", "dashboard: restoring v1 makes v4");
   const history = dashboards.dashboardVersionsOf(v1.id, "u-a") ?? [];

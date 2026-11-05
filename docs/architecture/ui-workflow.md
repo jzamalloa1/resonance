@@ -21,7 +21,7 @@ flowchart TB
     EX["/explore/[[threadId]]<br/>MapStage + DashboardStage: MapCanvas, MapPanel, quadrant lens,<br/>Map ⇄ Dashboard switch, dashboard canvas · ChatDock ·<br/>MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
     PG["/settings · /audit · /styleboard (incl. the chart gallery)"]
-    DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, versions, restore"]
+    DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, version preview, restore"]
     SOON["/reports · /memories ·<br/>/feedback · /how-it-works (placeholders)"]
   end
 
@@ -37,7 +37,7 @@ flowchart TB
   STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>score.ts re-scores on every slider move"]
   CTX["useAgentContext('resonance.map', 'resonance.dashboard')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them"]
   BOARD["DashboardStageProvider<br/>dashboard state pointer → fetch the version ·<br/>draft tiles from the streaming call · Map/Dashboard view ·<br/>user edits saved with baseVersion (409 → re-apply)"]
-  DAPI["/api/dashboards<br/>list, by thread, PATCH, versions, restore, pin"]
+  DAPI["/api/dashboards<br/>list, by thread, PATCH, versions + one version, restore, pin"]
   XF["Cross-filter<br/>a chart's brush or pick → map stage selection →<br/>the map fades the rest; chip: zoom, clear"]
   ART["/api/artifacts/[id]<br/>owner only, immutable"]
   GEO["/api/geo/*<br/>ZIP and county shapes, drive-time areas, drive times"]
@@ -138,7 +138,7 @@ flowchart TB
 - **Dashboard** (`Map ⇄ Dashboard` on Explore, and `/dashboards/[id]`): stat,
   chart, map and note tiles on a 12-column grid. Tiles stream in as ghosts
   while the agent writes its `update_dashboard` call; the user drags, resizes,
-  renames and removes; every change is a version (history, restore). The
+  renames and removes; every change is a version (History opens one read-only; Restore saves it as the newest). The
   agent sees the layout as app context and keeps it.
 - **Generated UI**: the agent's replies can carry ```a2ui fences, rendered
   in place by CopilotKit from our catalog (`web/src/lib/genui`). Our

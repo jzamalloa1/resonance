@@ -1,10 +1,19 @@
-import { DashboardError, dashboardVersionsOf, restoreDashboard } from "@/lib/server/dashboards";
+import { DashboardError, dashboardAtVersion, dashboardVersionsOf, restoreDashboard } from "@/lib/server/dashboards";
 import { currentUser } from "@/lib/server/identity";
 
+/** Every version, newest first; `?version=N` returns that version's dashboard instead. */
 export async function GET(request: Request, ctx: RouteContext<"/api/dashboards/[id]/versions">) {
   const user = await currentUser(request.headers);
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
-  const versions = dashboardVersionsOf((await ctx.params).id, user.id);
+  const id = (await ctx.params).id;
+  const asked = new URL(request.url).searchParams.get("version");
+  if (asked !== null) {
+    const version = Number(asked);
+    if (!Number.isInteger(version)) return Response.json({ error: "version must be a number" }, { status: 400 });
+    const at = dashboardAtVersion(id, user.id, version);
+    return at ? Response.json(at) : Response.json({ error: "Not found" }, { status: 404 });
+  }
+  const versions = dashboardVersionsOf(id, user.id);
   return versions ? Response.json({ versions }) : Response.json({ error: "Not found" }, { status: 404 });
 }
 

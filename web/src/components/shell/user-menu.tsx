@@ -1,6 +1,6 @@
 "use client";
 
-import { Cloud, HardDrive, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Cloud, HardDrive, LogOut, Monitor, Moon, Palette, Settings, ShieldCheck, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -76,6 +76,10 @@ export function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push("/audit")}>
           <ShieldCheck /> Audit log
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/styleboard")}>
+          <Palette /> Style board
+          <span className="ml-auto text-[11px] text-subtle">design system</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

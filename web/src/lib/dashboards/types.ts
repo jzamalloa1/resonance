@@ -85,6 +85,12 @@ export interface DashboardVersion {
   createdAt: number;
 }
 
+/** An old version, opened from History to look at before restoring it. */
+export interface VersionPreview {
+  dashboard: Dashboard;
+  note: string | null;
+}
+
 /** The `dashboard` state key the agent writes: a pointer the canvas refetches by. */
 export interface DashboardRef {
   id: string;

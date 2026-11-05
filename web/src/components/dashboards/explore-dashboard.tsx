@@ -3,12 +3,14 @@
 import { ExternalLink, LayoutDashboard, Map as MapIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useEffect } from "react";
+import { LinkIcon } from "@/components/ui/link-pending";
 import { Segmented } from "@/components/ui/segmented";
 import { useDashboardStage } from "@/lib/dashboards/stage";
 import { useShell } from "@/lib/shell";
 import { cn, timeAgo } from "@/lib/utils";
 import { DashboardCanvas } from "./canvas";
-import { VersionHistory } from "./history";
+import { useVersionPreview, VersionBanner, VersionHistory } from "./history";
 
 /** Map or dashboard on Explore's stage; shown once the conversation has a dashboard. */
 export function StageSwitch({ left, right }: { left: number; right: number }) {
@@ -57,6 +59,13 @@ export function StageSwitch({ left, right }: { left: number; right: number }) {
 export function ExploreDashboard({ right, bottom }: { right: number; bottom: number }) {
   const board = useDashboardStage();
   const shell = useShell();
+  const versions = useVersionPreview(board?.dashboard?.id ?? null);
+  const drafting = !!board?.draft.length;
+  const { show } = versions;
+  // The agent is adding tiles: show the dashboard as it is now.
+  useEffect(() => {
+    if (drafting) show(null);
+  }, [drafting, show]);
   const open = board?.view === "dashboard" && (board.dashboard || board.draft.length);
   const dashboard = board?.dashboard ?? {
     id: "",
@@ -68,6 +77,8 @@ export function ExploreDashboard({ right, bottom }: { right: number; bottom: num
     editedBy: "agent" as const,
     updatedAt: Date.now(),
   };
+  const preview = versions.preview;
+  const shown = preview?.dashboard ?? dashboard;
   return (
     <AnimatePresence>
       {open && board ? (
@@ -85,37 +96,59 @@ export function ExploreDashboard({ right, bottom }: { right: number; bottom: num
         >
           <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-[15px] font-semibold tracking-tight">{dashboard.title}</h2>
+              <h2 className="truncate text-[15px] font-semibold tracking-tight">{shown.title}</h2>
               <p className="truncate text-[11.5px] text-subtle">
-                {board.draft.length
-                  ? `The agent is adding ${board.draft.length} ${board.draft.length === 1 ? "tile" : "tiles"}…`
-                  : `${dashboard.tiles.length} tiles · ${
-                      dashboard.editedBy === "agent" ? "built by the agent" : "edited by you"
-                    } ${timeAgo(dashboard.updatedAt)} · drag titles to rearrange`}
+                {preview
+                  ? `Version ${preview.dashboard.version} · ${shown.tiles.length} tiles · read-only`
+                  : board.draft.length
+                    ? `The agent is adding ${board.draft.length} ${board.draft.length === 1 ? "tile" : "tiles"}…`
+                    : `${dashboard.tiles.length} tiles · ${
+                        dashboard.editedBy === "agent" ? "built by the agent" : "edited by you"
+                      } ${timeAgo(dashboard.updatedAt)} · drag titles to rearrange`}
               </p>
             </div>
             {board.dashboard ? (
               <>
-                <VersionHistory id={board.dashboard.id} current={board.dashboard.version} onRestore={board.restore} />
+                <VersionHistory
+                  id={board.dashboard.id}
+                  current={board.dashboard.version}
+                  viewing={preview?.dashboard.version ?? null}
+                  onView={show}
+                />
                 <Link
                   href={`/dashboards/${board.dashboard.id}`}
                   className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] text-muted hover:bg-hover hover:text-ink"
                 >
-                  <ExternalLink className="size-3.5" /> Full page
+                  <LinkIcon>
+                    <ExternalLink className="size-3.5" />
+                  </LinkIcon>{" "}
+                  Full page
                 </Link>
               </>
             ) : null}
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {preview && board.dashboard ? (
+              <VersionBanner
+                className="mb-3"
+                preview={preview}
+                current={board.dashboard.version}
+                onRestore={() => void board.restore(preview.dashboard.version).then(() => show(null))}
+                onClose={() => show(null)}
+              />
+            ) : null}
             <DashboardCanvas
-              dashboard={dashboard}
-              draft={board.draft}
-              editable={!!board.dashboard}
+              dashboard={shown}
+              draft={preview ? [] : board.draft}
+              editable={!!board.dashboard && !preview}
               onEdit={board.edit}
-              onAsk={(tile) =>
-                shell.ask(
-                  `About the “${tile.title}” tile on the dashboard: what is it telling us, and what should we do about it?`,
-                )
+              onAsk={
+                preview
+                  ? undefined
+                  : (tile) =>
+                      shell.ask(
+                        `About the “${tile.title}” tile on the dashboard: what is it telling us, and what should we do about it?`,
+                      )
               }
             />
           </div>

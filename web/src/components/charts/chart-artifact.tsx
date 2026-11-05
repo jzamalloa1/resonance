@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { normalizeData, parseSpec } from "@/lib/charts/spec";
 import { useArtifact } from "@/lib/geo/data";
 import { useOptionalMapStage } from "@/lib/geo/stage";
@@ -34,6 +34,9 @@ export function ChartArtifact({
 }) {
   const { data: artifact, error } = useArtifact(id);
   const stage = useOptionalMapStage();
+  // Parsed once per artifact: a new spec or data object redraws the chart (and drops its brush).
+  const parsed = useMemo(() => (artifact ? parseSpec(artifact.meta.spec) : null), [artifact]);
+  const data = useMemo(() => (artifact ? normalizeData(artifact.data) : null), [artifact]);
   if (error) return <p className={cn("text-[12px] text-danger", className)}>Couldn’t load the chart: {error}</p>;
   if (!artifact) {
     return (
@@ -44,9 +47,7 @@ export function ChartArtifact({
       />
     );
   }
-  const parsed = parseSpec(artifact.meta.spec);
-  const data = normalizeData(artifact.data);
-  if ("error" in parsed || !data) {
+  if (!parsed || "error" in parsed || !data) {
     return <p className={cn("text-[12px] text-danger", className)}>This chart can’t be drawn.</p>;
   }
   const spec = parsed.spec;
