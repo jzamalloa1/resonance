@@ -216,17 +216,12 @@ export function Styleboard() {
 
       <Block
         title="Charts"
-        note="One example of every ChartSpec kind, drawn by ECharts from the tokens above: the agent's charts in the chat, dashboard tiles and the Explore quadrant all come from here. Each has a table view; the quadrant brushes (drag a box)."
+        note="One example of every ChartSpec kind, drawn by ECharts from the tokens above: the agent's charts in the chat, dashboard tiles and the Explore quadrant all come from here. Each has a table view; the quadrant brushes (drag a box) and so do the parallel axes (drag along one)."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           {SAMPLES.map((s) => (
             <Panel key={s.spec.title} className="p-4">
-              <ChartFrame
-                spec={s.spec}
-                data={s.data}
-                height={s.spec.kind === "quadrant" || s.spec.kind === "parallel" ? 320 : 260}
-                brush={s.spec.kind === "quadrant" ? "rect" : null}
-              />
+              <SampleChart sample={s} />
             </Panel>
           ))}
         </div>
@@ -376,5 +371,22 @@ export function Styleboard() {
         </div>
       </Block>
     </div>
+  );
+}
+
+/** One chart sample; the brushable ones keep their own selection, as the map would. */
+function SampleChart({ sample }: { sample: (typeof SAMPLES)[number] }) {
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
+  const { spec, data } = sample;
+  const brushable = spec.kind === "quadrant" || spec.kind === "parallel";
+  return (
+    <ChartFrame
+      spec={spec}
+      data={data}
+      height={brushable ? 320 : 260}
+      brush={spec.kind === "quadrant" ? "rect" : null}
+      selected={brushable ? selected : null}
+      onBrush={brushable ? (keys) => setSelected(keys ? new Set(keys) : null) : undefined}
+    />
   );
 }

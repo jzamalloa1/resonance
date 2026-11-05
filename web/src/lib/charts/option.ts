@@ -565,9 +565,13 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
   const sy = spec.quadrant?.y ?? median(points.map((p) => p.y));
   const focusCorner: Corner = spec.quadrant?.focus ?? "br";
 
-  // Groups: quadrant → focus corner vs the rest; scatter → the `series` column (≤ 8) or one group.
+  // Groups: quadrant → focus corner vs the rest, or with a selection the selected
+  // areas vs the rest (so the focus corner doesn't read as selected); scatter →
+  // the `series` column (≤ 8) or one group.
+  const anySelected = !!selected && selected.size > 0;
   const groups = new Map<string, typeof points>();
   const groupName = (p: (typeof points)[number]) => {
+    if (quadrant && anySelected) return selected?.has(frame.text(p.r, spec.key) ?? "") ? "selected" : "other";
     if (quadrant) return cornerOf(p.x, p.y, sx, sy) === focusCorner ? "focus" : "other";
     return spec.series ? (frame.text(p.r, spec.series) ?? "—") : "all";
   };
@@ -577,7 +581,7 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
     groups.get(g)?.push(p);
   }
   let names = [...groups.keys()];
-  if (quadrant) names = ["focus", "other"].filter((n) => groups.has(n));
+  if (quadrant) names = ["selected", "focus", "other"].filter((n) => groups.has(n));
   const dropped = names.slice(MAX_SERIES);
   names = names.slice(0, MAX_SERIES);
 
@@ -597,11 +601,18 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
         br: `High ${xl} · low ${yl}`,
       };
   const displayName = (g: string) =>
-    quadrant ? (g === "focus" ? cornerText[focusCorner] : "Other areas") : g === "all" ? spec.title : g;
+    quadrant
+      ? g === "focus"
+        ? cornerText[focusCorner]
+        : g === "selected"
+          ? "Selected"
+          : "Other areas"
+      : g === "all"
+        ? spec.title
+        : g;
   const colorOf = (g: string, i: number) =>
-    quadrant ? (g === "focus" ? theme.series[0] : theme.mute) : theme.series[i];
+    quadrant ? (g === "other" ? theme.mute : theme.series[0]) : theme.series[i];
 
-  const anySelected = !!selected && selected.size > 0;
   const keys: (string | null)[][] = [];
   const series: Obj[] = names.map((g, i) => {
     const color = colorOf(g, i);
@@ -614,7 +625,7 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
       symbolSize: (v: number[]) => sizeOf(v[2]),
       itemStyle: {
         color,
-        opacity: quadrant && g === "other" ? 0.5 : 0.85,
+        opacity: quadrant && g === "other" ? (anySelected ? 0.2 : 0.5) : 0.85,
         borderColor: theme.surface,
         borderWidth: many ? 0.75 : 1.5,
       },
@@ -633,19 +644,20 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
   });
 
   if (quadrant && series[0]) {
+    // The focus corner is shaded until there's a selection, which then carries the emphasis.
     const area = (corner: Corner, a: Obj, b: Obj, position: string) => [
       {
         ...a,
-        itemStyle: { color: corner === focusCorner ? theme.accentSoft : "transparent" },
+        itemStyle: { color: corner === focusCorner && !anySelected ? theme.accentSoft : "transparent" },
         label:
           input.dense || (corner !== focusCorner && !spec.quadrant?.labels)
             ? { show: false }
             : {
                 show: true,
                 position,
-                color: corner === focusCorner ? theme.text : theme.subtle,
+                color: corner === focusCorner && !anySelected ? theme.text : theme.subtle,
                 fontSize: 10.5,
-                fontWeight: corner === focusCorner ? 600 : 400,
+                fontWeight: corner === focusCorner && !anySelected ? 600 : 400,
                 backgroundColor: theme.surface,
                 borderRadius: 4,
                 padding: [2, 5],
@@ -752,11 +764,11 @@ function scatter(input: BuildInput, frame: Frame, rows: number[]): Built {
             toolbox: ["rect", "polygon", "clear"],
             xAxisIndex: 0,
             yAxisIndex: 0,
-            throttleType: "debounce",
-            throttleDelay: 120,
+            seriesIndex: names.map((_, i) => i),
             brushStyle: { borderWidth: 1, color: theme.accentSoft, borderColor: theme.accent },
-            inBrush: {},
-            outOfBrush: { colorAlpha: 0.12 },
+            // While dragging, look as the selection will once it's made.
+            inBrush: quadrant ? { color: theme.series[0], opacity: 0.85 } : {},
+            outOfBrush: { color: theme.mute, opacity: 0.2 },
           }
         : undefined,
       toolbox: spec.key ? { show: false, feature: { brush: { type: ["rect", "polygon", "clear"] } } } : undefined,
@@ -1089,6 +1101,51 @@ function heatmap(input: BuildInput, frame: Frame, rows: number[]): Built {
 }
 
 /** The ECharts option for a spec (null for a table, which is drawn as HTML). */
+/** A brush area as ECharts reports it at the end of a brush, in data coordinates. */
+export interface BrushArea {
+  brushType?: string;
+  coordRange?: unknown;
+}
+
+function inArea(area: BrushArea, x: number, y: number): boolean {
+  const c = area.coordRange as number[][] | number[] | undefined;
+  if (!Array.isArray(c)) return false;
+  const within = (v: number, [a, b]: number[]) => v >= Math.min(a, b) && v <= Math.max(a, b);
+  if (area.brushType === "rect") return within(x, c[0] as number[]) && within(y, c[1] as number[]);
+  if (area.brushType === "lineX") return within(x, c as number[]);
+  if (area.brushType === "lineY") return within(y, c as number[]);
+  if (area.brushType !== "polygon") return false;
+  // Even-odd ray cast.
+  const poly = c as number[][];
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The keys of the points inside the brush areas, where they are drawn (a capped point sits on the edge). */
+export function keysInAreas(built: Built, areas: BrushArea[]): string[] {
+  const out = new Set<string>();
+  const series = asArray(built.option.series);
+  series.forEach((s, i) => {
+    if (s.silent) return; // the focus callout repeats a point
+    const data = Array.isArray(s.data) ? (s.data as { value?: unknown }[]) : [];
+    data.forEach((d, j) => {
+      const key = built.keys[i]?.[j];
+      const [x, y] = Array.isArray(d?.value) ? (d.value as unknown[]) : [];
+      if (key && typeof x === "number" && typeof y === "number" && areas.some((a) => inArea(a, x, y))) out.add(key);
+    });
+  });
+  return [...out];
+}
+
+function asArray(v: unknown): Obj[] {
+  return Array.isArray(v) ? (v as Obj[]) : v ? [v as Obj] : [];
+}
+
 export function buildOption(input: BuildInput): Built | null {
   const frame = new Frame(input.data);
   const rows = orderRows(input.spec, frame);

@@ -177,7 +177,9 @@ export function DashboardStageProvider({ children }: { children: ReactNode }) {
       const d = current.current;
       if (!d) return;
       try {
-        adopt(await restoreVersion(d.id, version));
+        const restored = await restoreVersion(d.id, version);
+        adopt(restored);
+        toast.success(`Restored version ${version} as version ${restored.version}`);
       } catch (e) {
         toast.error(`Couldn’t restore: ${(e as Error).message}`);
       }

@@ -3,7 +3,7 @@
 import type { ECharts } from "echarts/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { columnLabel, formatCategory, formatValue, num } from "@/lib/charts/format";
-import { type Built, buildOption, tableView } from "@/lib/charts/option";
+import { type BrushArea, type Built, buildOption, keysInAreas, tableView } from "@/lib/charts/option";
 import type { ChartData, ChartSpec } from "@/lib/charts/spec";
 import { type ChartTheme, readChartTheme } from "@/lib/charts/theme";
 import { cn } from "@/lib/utils";
@@ -65,21 +65,27 @@ export function Chart({
   const box = useRef<HTMLDivElement>(null);
   const [chart, setChart] = useState<ECharts | null>(null);
   const built = useRef<Built | null>(null);
+  /** The signature of the selection this chart brushed itself ("" when none). */
   const own = useRef("");
-  const areas = useRef<unknown[] | null>(null);
+  /** Its brush areas, redrawn after the chart is. */
+  const areas = useRef<BrushArea[] | null>(null);
+  const drawn = useRef<unknown[]>([]);
   const handlers = useRef({ onBrush, onPick });
   handlers.current = { onBrush, onPick };
-
-  // The selection this chart brushed itself comes back as `selected`: the
-  // brush already shows it, so it isn't drawn again (that would clear the brush).
   const selectedSig = signature(selected);
-  const external = selectedSig && selectedSig !== own.current ? selected : null;
 
   useEffect(() => {
     if (spec.kind === "table") return;
     let disposed = false;
     let instance: ECharts | null = null;
     let observer: ResizeObserver | null = null;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const report = (keys: string[] | null) => {
+      const sig = signature(keys ? new Set(keys) : null);
+      if (sig && sig === own.current) return;
+      own.current = sig;
+      handlers.current.onBrush?.(keys?.length ? keys : null);
+    };
     void import("@/lib/charts/echarts").then(({ echarts }) => {
       if (disposed || !box.current) return;
       instance = echarts.init(box.current, null, { renderer: "canvas" });
@@ -90,52 +96,32 @@ export function Chart({
         const key = built.current?.keys[params.seriesIndex ?? -1]?.[params.dataIndex ?? -1];
         if (key) handlers.current.onPick?.(key);
       });
+      // A brush reports once, when it ends (or is cleared by a click): a
+      // selection made mid-drag would redraw the chart under the pointer.
       instance.on("brushEnd", (p) => {
-        areas.current = (p as { areas?: unknown[] }).areas ?? null;
+        const list = (p as { areas?: BrushArea[] }).areas ?? [];
+        const keys = list.length && built.current ? keysInAreas(built.current, list) : [];
+        areas.current = keys.length ? list : null;
+        report(keys);
       });
-      instance.on("brushselected", (p) => {
-        const batch = (
-          p as { batch?: { areas?: unknown[]; selected?: { seriesIndex: number; dataIndex: number[] }[] }[] }
-        ).batch?.[0];
-        if (!batch) return;
-        if (!batch.areas?.length) {
-          if (own.current) {
-            own.current = "";
-            areas.current = null;
-            handlers.current.onBrush?.(null);
-          }
-          return;
-        }
-        const keys = new Set<string>();
-        for (const s of batch.selected ?? []) {
-          for (const i of s.dataIndex) {
-            const key = built.current?.keys[s.seriesIndex]?.[i];
-            if (key) keys.add(key);
-          }
-        }
-        const sig = signature(keys);
-        if (sig === own.current) return;
-        own.current = sig;
-        handlers.current.onBrush?.([...keys]);
-      });
+      // Parallel axes have no end event: report once the brushing pauses.
       instance.on("axisareaselected", () => {
         const model = (
-          instance as unknown as { getModel(): { getSeries(): { getRawIndicesWithState(s: string): number[] }[] } }
+          instance as unknown as { getModel(): { getSeries(): { getRawIndicesByActiveState(s: string): number[] }[] } }
         )
           .getModel()
           .getSeries()[0];
-        const active = model?.getRawIndicesWithState("active") ?? [];
+        const active = model?.getRawIndicesByActiveState("active") ?? [];
         const all = built.current?.keys[0] ?? [];
         const keys = active.length === all.length ? null : active.map((i) => all[i]).filter((k): k is string => !!k);
-        const sig = signature(keys ? new Set(keys) : null);
-        if (sig === own.current) return;
-        own.current = sig;
-        handlers.current.onBrush?.(keys);
+        clearTimeout(settle);
+        settle = setTimeout(() => report(keys), 250);
       });
       setChart(instance);
     });
     return () => {
       disposed = true;
+      clearTimeout(settle);
       observer?.disconnect();
       instance?.dispose();
       setChart(null);
@@ -145,12 +131,19 @@ export function Chart({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the selection is keyed by its signature
   useEffect(() => {
     if (!chart || !theme) return;
-    // Cleared or replaced from outside: this chart's brush no longer stands.
-    if (selectedSig !== own.current) {
+    // The selection this chart brushed itself keeps its brush; one from outside replaces it.
+    const mine = !!selectedSig && selectedSig === own.current;
+    if (!mine) {
       own.current = "";
       areas.current = null;
     }
-    const next = buildOption({ spec, data, theme, selected: external, focus, dense });
+    // A parallel chart's axis brush can't be redrawn: when only its own selection
+    // came back, the brush already shows it.
+    const inputs = [chart, theme, spec, data, focus, dense, brush];
+    const same = inputs.every((v, i) => v === drawn.current[i]);
+    drawn.current = inputs;
+    if (mine && same && spec.kind === "parallel") return;
+    const next = buildOption({ spec, data, theme, selected, focus, dense });
     built.current = next;
     if (!next) return;
     chart.setOption(next.option, { notMerge: true });
@@ -160,7 +153,7 @@ export function Chart({
         key: "brush",
         brushOption: { brushType: brush, brushMode: "single" },
       });
-      if (areas.current && own.current) chart.dispatchAction({ type: "brush", areas: areas.current });
+      if (areas.current && mine) chart.dispatchAction({ type: "brush", areas: areas.current });
     }
   }, [chart, theme, spec, data, selectedSig, focus, dense, brush]);
 

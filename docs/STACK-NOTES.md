@@ -289,9 +289,19 @@ within each section.
   series**, not the axis ends: a quadrant's corner areas drawn on one series
   covered only that series' points. Explicit axis bounds (and `interval`, so
   the top tick lands on the bound) fixed it.
-- **2026-11-04 — `setOption(…, {notMerge: true})` clears a brush.** A chart
-  that re-renders with its own selection re-dispatches the saved brush areas
-  (`brushEnd` gives them) and ignores the echo of its own selection.
+- **2026-11-04 — `setOption(…, {notMerge: true})` clears a brush**, including
+  one the user is still dragging. `brushselected` fires mid-drag (after a
+  pause, when debounced), so reporting a selection from it redrew the chart
+  under the pointer and dropped the box: brushes then only "took" sometimes.
+  We report on `brushEnd` only, whose areas carry `coordRange` in data
+  coordinates, and hit-test the points ourselves (`keysInAreas`); after the
+  redraw the saved areas are re-dispatched. Any new `spec`/`data` object also
+  redraws, so callers memoize them per artifact.
+- **2026-11-04 — Parallel axes**: the series method is
+  `getRawIndicesByActiveState("active")` (not `…WithState`), and
+  `axisareaselected` fires throughout the drag with no end event, so we report
+  after a 250 ms pause and never redraw for the chart's own selection (an axis
+  brush can't be re-dispatched).
 - **2026-11-04 — react-grid-layout 2** is a rewrite: `GridLayout` takes
   `width` (from `useContainerWidth`), `gridConfig`, `dragConfig.handle` and
   `resizeConfig`; `onDragStop`/`onResizeStop` hand over the new layout. Its

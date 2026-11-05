@@ -2,7 +2,14 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
-import { type Dashboard, type DashboardVersion, place, type Tile, TilesSchema } from "@/lib/dashboards/types";
+import {
+  type Dashboard,
+  type DashboardVersion,
+  place,
+  type Tile,
+  TilesSchema,
+  type VersionPreview,
+} from "@/lib/dashboards/types";
 import { getArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { db } from "./db";
@@ -232,6 +239,29 @@ export function dashboardVersionsOf(id: string, userId: string): DashboardVersio
       tiles: (v.tiles as unknown[]).length,
       createdAt: v.createdAt.getTime(),
     }));
+}
+
+/** The dashboard as one saved version left it: what History shows before a restore. */
+export function dashboardAtVersion(id: string, userId: string, version: number): VersionPreview | null {
+  const current = getDashboard(id, userId);
+  if (!current) return null;
+  const old = db()
+    .select()
+    .from(dashboardVersions)
+    .where(and(eq(dashboardVersions.dashboardId, id), eq(dashboardVersions.version, version)))
+    .get();
+  if (!old) return null;
+  return {
+    dashboard: {
+      ...current,
+      title: old.title,
+      tiles: old.tiles as Tile[],
+      version: old.version,
+      editedBy: old.author as Dashboard["editedBy"],
+      updatedAt: old.createdAt.getTime(),
+    },
+    note: old.note,
+  };
 }
 
 /** Brings an old version back, as a new version by the user. */

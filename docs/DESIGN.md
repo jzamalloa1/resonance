@@ -136,8 +136,11 @@ the run graph is React Flow.
   solid grids, one value axis, a legend only for two or more series (line keys
   in tooltips, values first), series in the validated categorical order. A
   quadrant colors only its focus corner (slot 1) and mutes the rest; a long
-  tail is capped near the 98th percentile and drawn as edge triangles. Every
-  chart has a table view; the gallery is on `/styleboard`.
+  tail is capped near the 98th percentile and drawn as edge triangles. Once
+  anything is selected, the selection takes over: selected points in slot 1,
+  the rest (focus corner included) muted, the corner shading off and the
+  legend reading "Selected". A brush looks the same while it's dragged. Every
+  chart has a table view; the gallery is on `/styleboard` (account menu or ⌘K).
 - **Cross-filtering**: a brush or a pick in any chart over ZIP areas sets one
   selection on the map stage. The map fades everything else (fill opacity 0.1)
   and outlines the selection; a chip or the quadrant's footer says how many
@@ -148,7 +151,10 @@ the run graph is React Flow.
   with an arrow and words, colored by whether the direction is good, a
   sparkline in the de-emphasis ink with the latest point lit). Tiles the agent
   is still writing are ghosts with a shimmer. Phones stack one column, small
-  tiles two to a row.
+  tiles two to a row. A stat tile is three rows at any width (number and
+  sparkline; label; change and source), truncating rather than clipping.
+  History opens an old version read-only under a banner (restore it, or go
+  back); only Restore saves, as a new version.
 - **Generated UI** (a2ui fences) wears our tokens through the `--a2ui-*`
   variables (`lib/genui/catalog.tsx`), so the standard components match the
   app in both themes; our own components (area and prescriber cards, the area

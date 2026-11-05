@@ -6,16 +6,28 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageFrame } from "@/components/page/page-frame";
+import { LinkIcon } from "@/components/ui/link-pending";
 import { type Edit, restoreVersion, saveEdit } from "@/lib/dashboards/client";
 import type { Dashboard } from "@/lib/dashboards/types";
 import { timeAgo } from "@/lib/utils";
 import { DashboardCanvas } from "./canvas";
-import { VersionHistory } from "./history";
+import { useVersionPreview, VersionBanner, VersionHistory } from "./history";
 
 /** One dashboard on its own page: rearrange, rename, restore a version, go back to its conversation. */
 export function DashboardPage({ initial }: { initial: Dashboard }) {
   const [dashboard, setDashboard] = useState(initial);
   const router = useRouter();
+  const { preview, show } = useVersionPreview(dashboard.id);
+  const shown = preview?.dashboard ?? dashboard;
+
+  const restore = (version: number) =>
+    restoreVersion(dashboard.id, version)
+      .then((restored) => {
+        setDashboard(restored);
+        show(null);
+        toast.success(`Restored version ${version} as version ${restored.version}`);
+      })
+      .catch((e: Error) => toast.error(`Couldn’t restore: ${e.message}`));
 
   const edit = async (fn: Edit, note: string, title?: string) => {
     const base = dashboard;
@@ -32,15 +44,16 @@ export function DashboardPage({ initial }: { initial: Dashboard }) {
   return (
     <PageFrame
       wide
-      title={dashboard.title}
+      title={shown.title}
       description={
         <span className="flex flex-wrap items-center gap-x-2 text-[13px]">
           <Link href="/dashboards" className="inline-flex items-center gap-1 text-accent hover:underline">
             <ArrowLeft className="size-3.5" /> Dashboards
           </Link>
           <span className="text-subtle">
-            · {dashboard.tiles.length} tiles · {dashboard.editedBy === "agent" ? "built by the agent" : "edited by you"}{" "}
-            {timeAgo(dashboard.updatedAt)}
+            {preview
+              ? `· version ${preview.dashboard.version} · ${shown.tiles.length} tiles · read-only`
+              : `· ${dashboard.tiles.length} tiles · ${dashboard.editedBy === "agent" ? "built by the agent" : "edited by you"} ${timeAgo(dashboard.updatedAt)}`}
           </span>
         </span>
       }
@@ -59,18 +72,18 @@ export function DashboardPage({ initial }: { initial: Dashboard }) {
           <VersionHistory
             id={dashboard.id}
             current={dashboard.version}
-            onRestore={(v) =>
-              void restoreVersion(dashboard.id, v)
-                .then(setDashboard)
-                .catch((e: Error) => toast.error(e.message))
-            }
+            viewing={preview?.dashboard.version ?? null}
+            onView={show}
           />
           {conversation ? (
             <Link
               href={conversation}
               className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] text-muted hover:bg-hover hover:text-ink"
             >
-              <MessageSquareText className="size-3.5" /> Conversation
+              <LinkIcon>
+                <MessageSquareText className="size-3.5" />
+              </LinkIcon>{" "}
+              Conversation
             </Link>
           ) : null}
           <button
@@ -92,12 +105,21 @@ export function DashboardPage({ initial }: { initial: Dashboard }) {
         </div>
       }
     >
+      {preview ? (
+        <VersionBanner
+          className="mb-4"
+          preview={preview}
+          current={dashboard.version}
+          onRestore={() => void restore(preview.dashboard.version)}
+          onClose={() => show(null)}
+        />
+      ) : null}
       <DashboardCanvas
-        dashboard={dashboard}
-        editable
+        dashboard={shown}
+        editable={!preview}
         onEdit={(fn, note) => void edit(fn, note)}
         onAsk={
-          conversation
+          conversation && !preview
             ? (tile) =>
                 router.push(
                   `${conversation}?ask=${encodeURIComponent(`About the “${tile.title}” tile on the dashboard: what is it telling us, and what should we do about it?`)}`,

@@ -53,39 +53,55 @@ export function StatBody({ stat }: { stat: Stat }) {
   const direction = delta === undefined || delta === 0 ? 0 : delta > 0 ? 1 : -1;
   const good = !stat.good || direction === 0 ? null : direction > 0 === (stat.good === "up");
   const Arrow = direction > 0 ? ArrowUpRight : direction < 0 ? ArrowDownRight : Minus;
+  // Three rows that fit the smallest stat tile at any width: number and
+  // sparkline, the label, then the change and the source on one line.
   return (
     <div className="flex h-full min-h-0 flex-col justify-between gap-1">
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-[30px] leading-none font-semibold tracking-[-0.02em] text-ink">
-          {value === null
-            ? String(stat.value)
-            : formatValue(value, stat.unit === "index" ? undefined : stat.unit, "compact")}
-        </span>
-        {stat.unit && !["%", "$", "share"].includes(stat.unit) ? (
-          <span className="text-[12px] text-muted">{stat.unit}</span>
-        ) : null}
-      </div>
-      {stat.label ? <p className="text-[11.5px] leading-snug text-muted">{stat.label}</p> : null}
       <div className="flex items-end gap-3">
-        {delta !== undefined ? (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium",
-              good === null ? "bg-hover text-muted" : good ? "bg-good-soft text-good" : "bg-warning-soft text-warning",
-            )}
-          >
-            <Arrow className="size-3" />
-            {formatDelta(delta, stat.unit, stat.delta_unit)}
-            {stat.delta_label ? <span className="font-normal opacity-80">&nbsp;{stat.delta_label}</span> : null}
+        <div className="flex shrink-0 items-baseline gap-1.5">
+          <span className="text-[30px] leading-none font-semibold tracking-[-0.02em] text-ink">
+            {value === null
+              ? String(stat.value)
+              : formatValue(value, stat.unit === "index" ? undefined : stat.unit, "compact")}
           </span>
-        ) : null}
+          {stat.unit && !["%", "$", "share"].includes(stat.unit) ? (
+            <span className="text-[12px] text-muted">{stat.unit}</span>
+          ) : null}
+        </div>
         {stat.sparkline?.length ? (
-          <div className="min-w-0 flex-1">
+          <div className="ml-auto min-w-0 max-w-[160px] flex-1">
             <Sparkline values={stat.sparkline} />
           </div>
         ) : null}
       </div>
-      {stat.source ? <SourceChips sources={[stat.source]} /> : null}
+      {stat.label ? (
+        <p className="truncate text-[11.5px] leading-snug text-muted" title={stat.label}>
+          {stat.label}
+        </p>
+      ) : null}
+      {delta !== undefined || stat.source ? (
+        <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+          {delta !== undefined ? (
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                good === null
+                  ? "bg-hover text-muted"
+                  : good
+                    ? "bg-good-soft text-good"
+                    : "bg-warning-soft text-warning",
+              )}
+            >
+              <Arrow className="size-3" />
+              {formatDelta(delta, stat.unit, stat.delta_unit)}
+              {stat.delta_label ? <span className="font-normal opacity-80">&nbsp;{stat.delta_label}</span> : null}
+            </span>
+          ) : null}
+          {stat.source ? (
+            <SourceChips sources={[stat.source]} className="min-w-0 flex-nowrap [&>span]:min-w-0 [&>span]:truncate" />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

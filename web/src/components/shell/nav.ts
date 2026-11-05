@@ -23,8 +23,8 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { href: "/explore", label: "Explore", icon: Compass, mobile: true },
-  { href: "/data", label: "Data room", icon: Database, mobile: true, soon: true },
-  { href: "/dashboards", label: "Dashboards", icon: LayoutDashboard, soon: true },
+  { href: "/data", label: "Data room", icon: Database, mobile: true },
+  { href: "/dashboards", label: "Dashboards", icon: LayoutDashboard },
   { href: "/reports", label: "Reports", icon: FileText, mobile: true, soon: true },
   { href: "/memories", label: "Memories", icon: BrainCircuit, soon: true },
   { href: "/feedback", label: "Feedback", icon: ThumbsUp, soon: true },

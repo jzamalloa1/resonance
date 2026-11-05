@@ -1,4 +1,4 @@
-import type { Dashboard, Tile } from "./types";
+import type { Dashboard, Tile, VersionPreview } from "./types";
 
 /** Browser calls for dashboards, shared by Explore's canvas and the dashboard page. */
 
@@ -37,6 +37,12 @@ export async function saveEdit(base: Dashboard, fn: Edit, note: string, title?: 
 export async function restoreVersion(id: string, version: number): Promise<Dashboard> {
   return (await json<{ dashboard: Dashboard }>(await send(`/api/dashboards/${id}/versions`, "POST", { version })))
     .dashboard;
+}
+
+export async function getVersion(id: string, version: number): Promise<VersionPreview> {
+  return json<VersionPreview>(
+    await fetch(`/api/dashboards/${id}/versions?version=${version}`, { credentials: "same-origin" }),
+  );
 }
 
 export async function pinChart(threadId: string, chartId: string): Promise<Dashboard> {
