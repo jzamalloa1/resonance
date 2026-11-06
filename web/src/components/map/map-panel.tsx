@@ -2,6 +2,7 @@
 
 import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { Switch } from "@/components/ui/switch";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
@@ -148,6 +149,7 @@ function LayersTab() {
         />
       ) : null}
 
+      <ConstraintsNote />
       {shown?.layer.kind === "score" ? <Weights /> : null}
       {shown && shown.layer.kind !== "score" && stage.areaLayers.some((l) => l.kind === "score") ? (
         <button
@@ -158,6 +160,41 @@ function LayersTab() {
           Weigh the Opportunity score →
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Hard constraints from the user's memories: what they rule out, with the hatch as the key. */
+function ConstraintsNote() {
+  const stage = useMapStage();
+  const { applied, untestable } = stage.constraints;
+  if (!applied.length) return null;
+  const n = stage.excluded.size;
+  return (
+    <div className="rounded-lg border border-line px-2.5 py-2">
+      <p className="flex items-center gap-2 text-[12px] font-medium text-ink">
+        <span
+          aria-hidden
+          className="size-3.5 shrink-0 rounded-[3px] border border-line-strong"
+          style={{
+            backgroundImage: "repeating-linear-gradient(135deg, var(--rs-text-subtle) 0 1px, transparent 1px 4px)",
+          }}
+        />
+        {n.toLocaleString()} {n === 1 ? "area" : "areas"} ruled out by your constraints
+      </p>
+      <ul className="mt-1 space-y-0.5 pl-5.5 text-[11px] leading-snug text-subtle">
+        {applied.map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+        {untestable.map((rule) => (
+          <li key={rule} className="text-warning">
+            Can’t test here: {rule}
+          </li>
+        ))}
+      </ul>
+      <Link href="/memories" className="mt-1 ml-5.5 inline-block text-[11px] text-accent hover:underline">
+        Manage in Memories
+      </Link>
     </div>
   );
 }

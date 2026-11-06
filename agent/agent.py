@@ -26,6 +26,8 @@ from middleware.canvas import CanvasStateMiddleware
 from middleware.errors import FriendlyErrorMiddleware
 from middleware.genui import GenerativeUIPromptMiddleware
 from middleware.guards import call_limit
+from middleware.label_guard import LabelGuardMiddleware
+from middleware.memories import MemoryPromptMiddleware
 from middleware.provider_prompt import ProviderPromptMiddleware
 from middleware.provider_switch import ProviderSwitchMiddleware
 from middleware.run_context import RunContextMiddleware
@@ -35,6 +37,7 @@ from tools.charts import CHART_TOOLS
 from tools.dashboard import DASHBOARD_TOOLS
 from tools.datasets import DATA_ROOM_TOOLS, DATASET_WRITING_TOOLS, INTERRUPT_ON, record_themes
 from tools.map import MAP_TOOLS, MAP_WRITING_TOOLS
+from tools.materials import MATERIAL_INTERRUPTS, MATERIAL_TOOLS
 from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
@@ -57,11 +60,20 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         model=model_for(active_provider(), role, True),
         # The lead can fetch on its own (Quick mode rarely delegates); in Deep
         # mode it hands pulls to the specialists, in parallel. It owns the map,
-        # the charts in the chat and the dashboard.
-        tools=[*PUBLIC_DATA_TOOLS, *DATA_ROOM_TOOLS, record_themes, *MAP_TOOLS, *CHART_TOOLS, *DASHBOARD_TOOLS],
+        # the charts in the chat, the dashboard and outreach drafts.
+        tools=[
+            *PUBLIC_DATA_TOOLS,
+            *DATA_ROOM_TOOLS,
+            record_themes,
+            *MAP_TOOLS,
+            *CHART_TOOLS,
+            *DASHBOARD_TOOLS,
+            *MATERIAL_TOOLS,
+        ],
         subagents=[*specialists],
-        # Approvals are per tool call: the schema mapper waits for the user.
-        interrupt_on=INTERRUPT_ON,
+        # Approvals are per tool call: the schema mapper and the MLR gate wait
+        # for the user.
+        interrupt_on={**INTERRUPT_ON, **MATERIAL_INTERRUPTS},
         # Order is explicit, outermost first:
         #   0. Run context     — carries the run's context into subagents.
         #   1. CopilotKit      — shared state and frontend tools before anything
@@ -73,11 +85,15 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         #      App context     — what the user sees on the map and dashboard, on
         #                        the latest user message (not the system prompt:
         #                        caching).
+        #      LabelGuard      — checks outreach drafts against the user's label
+        #                        before they run, and flags off-label replies.
         #      Tool errors     — a failing tool becomes its result, not a dead run.
         #   4. Workspace       — the sandbox file index and Console events, around
         #                        every tool call that can touch files.
         #   5. Generative UI   — appends the a2ui catalog (static: cached).
         #      Provider prompt — appends the provider's steering block.
+        #      Memories        — appends the user's saved facts and constraints
+        #                        (per user, so after the static blocks).
         #   6. Friendly errors — outside the model call it protects, so provider
         #                        failures become a readable message.
         #   7. Call limit      — the ceiling on a run (MDA removed its own).
@@ -90,10 +106,12 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             TodoListMiddleware(),
             CanvasStateMiddleware(),
             AppContextMiddleware(),
+            LabelGuardMiddleware(),
             ToolErrorMiddleware(),
             WorkspaceMiddleware("resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS | MAP_WRITING_TOOLS),
             GenerativeUIPromptMiddleware(),
             ProviderPromptMiddleware(),
+            MemoryPromptMiddleware(),
             FriendlyErrorMiddleware(),
             call_limit(),
             ProviderSwitchMiddleware(role),

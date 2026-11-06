@@ -124,6 +124,26 @@ export function binColor(colors: string[]): unknown {
   return ["match", ["coalesce", ["feature-state", "bin"], -1], ...colors.flatMap((c, i) => [i, c]), TRANSPARENT];
 }
 
+/** The texture for areas a constraint rules out: thin 45° lines, the dataviz method's texture fill. */
+const HATCH: Record<Theme, [number, number, number, number]> = {
+  dark: [200, 204, 222, 120],
+  light: [60, 64, 84, 110],
+};
+
+function hatch(theme: Theme) {
+  const size = 8;
+  const data = new Uint8Array(size * size * 4);
+  const [r, g, b, a] = HATCH[theme];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = (x + y) % size;
+      const alpha = d === 0 ? a : d === 1 || d === size - 1 ? a / 3 : 0;
+      data.set([r, g, b, alpha], (y * size + x) * 4);
+    }
+  }
+  return { width: size, height: size, data };
+}
+
 function source(map: MapLibreMap, id: string): GeoJSONSource | undefined {
   return map.getSource(id) as GeoJSONSource | undefined;
 }
@@ -167,6 +187,18 @@ function install(map: MapLibreMap, theme: Theme) {
         theme === "dark" ? 0.1 : 0.14,
         theme === "dark" ? 0.6 : 0.66,
       ],
+    },
+  });
+  // Areas a hard constraint rules out (feature-state x = 1): hatched over any layer.
+  if (map.hasImage("rs-hatch")) map.removeImage("rs-hatch");
+  map.addImage("rs-hatch", hatch(theme), { pixelRatio: 2 });
+  add({
+    id: "zcta-excluded",
+    type: "fill",
+    source: "zcta",
+    paint: {
+      "fill-pattern": "rs-hatch",
+      "fill-opacity": ["case", ["==", ["feature-state", "x"], 1], 1, 0],
     },
   });
   add({
@@ -423,6 +455,17 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
     m.setFilter("zcta-selected", ["==", ["get", "zcta"], stage.selected ?? ""]);
   }, [stage.selected, revision]);
 
+  // Hard constraints: excluded areas carry x = 1 (the hatch layer shows them).
+  const excluded = stage.excluded;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision || !shapes) return;
+    for (const f of shapes.features) {
+      const id = String(f.id);
+      m.setFeatureState({ source: "zcta", id }, { x: excluded.has(id) ? 1 : 0 });
+    }
+  }, [shapes, excluded, revision]);
+
   // A chart's selection: in (1) or out (0); -1 when nothing is selected.
   const crossfilter = stage.crossfilter;
   useEffect(() => {
@@ -556,23 +599,29 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
         const row = s.rowOf.get(id);
         const county = row !== undefined && s.features ? (cell(s.features, row, "county_name") as string) : "";
         const value = s.shown?.values.get(id);
+        const ruledOut = s.excluded.get(id);
         const unit = s.shown?.layer.kind === "score" ? "" : (s.shown?.layer.unit ?? "");
         const label = s.shown?.layer.kind === "score" ? "percentile" : unit;
         setTip({
           x: e.point.x,
           y: e.point.y,
           title: `ZIP ${id}${county ? ` · ${county}` : ""}`,
-          lines: s.shown
-            ? [
-                `${s.shown.layer.title}: ${
-                  value === null || value === undefined
-                    ? row === undefined
-                      ? "not scored (under 300 adults)"
-                      : "suppressed or missing"
-                    : `${formatValue(value, unit)}${label && !unit.startsWith("%") ? ` ${label}` : ""}`
-                }`,
-              ]
-            : [],
+          lines: [
+            ...(s.shown
+              ? [
+                  `${s.shown.layer.title}: ${
+                    value === null || value === undefined
+                      ? ruledOut && s.shown.layer.kind === "score"
+                        ? "no score (ruled out)"
+                        : row === undefined
+                          ? "not scored (under 300 adults)"
+                          : "suppressed or missing"
+                      : `${formatValue(value, unit)}${label && !unit.startsWith("%") ? ` ${label}` : ""}`
+                  }`,
+                ]
+              : []),
+            ...(ruledOut ? [`Ruled out by your constraint: ${ruledOut[0]}`] : []),
+          ],
         });
         return;
       }

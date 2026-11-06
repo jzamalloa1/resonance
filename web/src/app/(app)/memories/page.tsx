@@ -1,21 +1,16 @@
-import { BrainCircuit } from "lucide-react";
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/page/coming-soon";
+import { MemoriesView } from "@/components/memories/memories-view";
+import { PageFrame } from "@/components/page/page-frame";
 
 export const metadata: Metadata = { title: "Memories" };
 
 export default function MemoriesPage() {
   return (
-    <ComingSoon
+    <PageFrame
       title="Memories"
-      description="What Resonance knows about you and your brand, and the rules it must never break."
-      icon={BrainCircuit}
-      phase="Phase 5"
-      features={[
-        '"Remember: our label is adults 18+" becomes a hard constraint on every score',
-        "Facts and preferences carried into every new analysis",
-        "Saved only when you say so; edit or delete any of them here",
-      ]}
-    />
+      description="What Resonance knows about you and your brand, and the rules it must never break. Only you save them: from a “Remember this?” card, a rating, or here."
+    >
+      <MemoriesView />
+    </PageFrame>
   );
 }

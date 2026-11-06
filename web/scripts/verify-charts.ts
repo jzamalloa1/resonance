@@ -244,5 +244,53 @@ check(
   );
 }
 
+// ---------------------------------------------------------------- value axes
+{
+  const theme = fallbackTheme("dark");
+  const counts = buildOption({
+    spec: { kind: "bar", title: "Ratings", x: "week", y: ["up", "down"], stacked: true },
+    data: {
+      columns: ["week", "up", "down"],
+      rows: [
+        ["a", 1, 0],
+        ["b", 0, 0],
+      ],
+    },
+    theme,
+  });
+  const countAxis = (counts?.option as { yAxis: { minInterval?: number } } | undefined)?.yAxis;
+  check(countAxis?.minInterval === 1, "axes: counts tick at whole numbers");
+  const share = buildOption({
+    spec: { kind: "line", title: "Share", x: "week", y: "s", units: { s: "share" } },
+    data: {
+      columns: ["week", "s"],
+      rows: [
+        ["a", 1],
+        ["b", null],
+        ["c", 0.5],
+      ],
+    },
+    theme,
+  });
+  const shareAxis = (share?.option as { yAxis: { min?: number; max?: number; scale?: boolean } } | undefined)?.yAxis;
+  check(shareAxis?.min === 0 && shareAxis.max === 1 && shareAxis.scale === false, "axes: a share keeps 0-100%");
+  const rate = buildOption({
+    spec: { kind: "line", title: "Rate", x: "week", y: "r", units: { r: "%" } },
+    data: {
+      columns: ["week", "r"],
+      rows: [
+        ["a", 12.5],
+        ["b", 14.1],
+      ],
+    },
+    theme,
+  });
+  const rateAxis = (rate?.option as { yAxis: { min?: number; minInterval?: number } } | undefined)?.yAxis;
+  check(
+    !!rateAxis && rateAxis.min === undefined && rateAxis.minInterval === undefined,
+    "axes: a percent rate keeps its own scale",
+  );
+}
+
 console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");
 process.exit(failures.length ? 1 : 0);

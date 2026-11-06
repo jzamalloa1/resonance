@@ -38,7 +38,9 @@ from workspace_bridge import previews
 # for `mda build`); the uv workspace shares one environment, so import by path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agent"))
 
+from compliance import label as label_guard  # noqa: E402
 from compliance import phi  # noqa: E402
+from compliance.constraints import parse_rule  # noqa: E402
 from publicdata.catalog import SOURCES  # noqa: E402
 from publicdata.states import state as resolve_state  # noqa: E402
 
@@ -206,6 +208,30 @@ async def scan(request: Request, name: Annotated[str, Query(min_length=1, max_le
     return {
         "report": result.report(),
         "sanitized": base64.b64encode(result.sanitized).decode() if result.sanitized is not None else None,
+    }
+
+
+class LabelCheck(BaseModel):
+    #: Named text fields (a draft's headline, body, …).
+    fields: dict[str, str | list[str] | None] = Field(max_length=20)
+    #: The user's constraint rules; only label rules are used.
+    rules: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+    mode: str = "material"
+
+
+@app.post("/label-check", dependencies=[Auth])
+async def label_check(body: LabelCheck) -> dict[str, Any]:
+    """LabelGuard's check (compliance/label.py) for the MLR card: the same lexicon
+    the agent runs, over the draft as the user is editing it."""
+    if sum(len(v) if isinstance(v, str) else len(" ".join(v or [])) for v in body.fields.values()) > 40_000:
+        raise HTTPException(status_code=413, detail="too much text to check")
+    rules = [r.model_dump() for r in (parse_rule(raw) for raw in body.rules) if r is not None]
+    labels = label_guard.labels_from(rules)
+    mode = "prose" if body.mode == "prose" else "material"
+    findings = label_guard.check_fields(body.fields, labels, mode=mode)
+    return {
+        "label": "; ".join(lb.summary() for lb in labels) or None,
+        "findings": [f.as_dict() for f in findings],
     }
 
 

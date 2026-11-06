@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, like, lt, or, type SQL } from "drizzle-orm";
 import { db } from "./db";
 import { audit as auditTable } from "./db/schema";
 
@@ -30,7 +30,17 @@ export type AuditAction =
   | "dataset.mapping"
   | "artifact.publish"
   | "dashboard.save"
-  | "dashboard.delete";
+  | "dashboard.delete"
+  | "agent.tool"
+  | "memory.save"
+  | "memory.update"
+  | "memory.delete"
+  | "feedback.rate"
+  | "feedback.remove"
+  | "compliance.flag"
+  | "compliance.block"
+  | "material.draft"
+  | "material.decision";
 
 export interface AuditEntry {
   userId?: string | null;
@@ -66,12 +76,24 @@ export interface AuditRow {
   ip: string | null;
 }
 
-/** A user's own events, newest first; `before` pages backwards by id. */
+/** A user's own events, newest first; `before` pages backwards by id, `prefixes` filters by action. */
 export function listAudit(
   userId: string,
-  { limit = 100, before }: { limit?: number; before?: number } = {},
+  { limit = 100, before, prefixes }: { limit?: number; before?: number; prefixes?: string[] } = {},
 ): AuditRow[] {
-  const where = before ? and(eq(auditTable.userId, userId), lt(auditTable.id, before)) : eq(auditTable.userId, userId);
+  const parts: (SQL | undefined)[] = [eq(auditTable.userId, userId)];
+  if (before) parts.push(lt(auditTable.id, before));
+  if (prefixes?.length) {
+    const exact = prefixes.filter((p) => !p.endsWith("."));
+    const families = prefixes.filter((p) => p.endsWith("."));
+    parts.push(
+      or(
+        ...(exact.length ? [inArray(auditTable.action, exact)] : []),
+        ...families.map((f) => like(auditTable.action, `${f}%`)),
+      ),
+    );
+  }
+  const where = and(...parts);
   return db()
     .select()
     .from(auditTable)

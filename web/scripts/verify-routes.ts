@@ -4,8 +4,11 @@
  * give a thread to its first user and refuse everyone else, the internal
  * API (the agent's way into the data room) wants the token and a user,
  * artifacts (map layers, charts) are stored for one user and read back only
- * by them, and dashboards keep every version, refuse a stale edit and only
- * hold their user's charts.
+ * by them, dashboards keep every version, refuse a stale edit and only
+ * hold their user's charts, memories and ratings stay with their user (a
+ * rating finds the trace of the run that made the reply), the run log
+ * records trace ids, messages and tool calls, and the audit log filters by
+ * family.
  *
  *   npm run verify:routes
  *
@@ -220,6 +223,156 @@ async function main() {
   );
   check(dashboards.listDashboards("u-a")[0]?.kinds.stat === 1, "dashboard: listed with its tile kinds");
   check(dashboards.deleteDashboard(v1.id, "u-a") && !dashboards.getDashboard(v1.id, "u-a"), "dashboard: deleted");
+
+  // ---------------------------------------------------------------- memories
+  const memories = await import("../src/lib/server/memories");
+  threads.claimThread("t-mem", "u-a", init);
+  const label = { type: "label", indication: "type 2 diabetes", min_age: 18, product: "Velarin" };
+  const m1 = memories.createMemory("u-a", {
+    kind: "constraint",
+    text: "Our label is adults 18+",
+    rule: label,
+    source: "chat",
+    threadId: "t-mem",
+    toolCallId: "call-1",
+  });
+  const again = memories.createMemory("u-a", { kind: "constraint", text: "again", rule: label, toolCallId: "call-1" });
+  check(again.id === m1.id, "memory: saving one remember call twice keeps one memory");
+  const refuse = (fn: () => unknown, status: number) => {
+    try {
+      fn();
+      return false;
+    } catch (error) {
+      return (error as { status?: number }).status === status;
+    }
+  };
+  check(
+    refuse(() => memories.createMemory("u-a", { kind: "constraint", text: "no rule" }), 400),
+    "memory: a constraint needs a rule",
+  );
+  check(
+    refuse(
+      () =>
+        memories.createMemory("u-a", {
+          kind: "constraint",
+          text: "x",
+          rule: { type: "area", column: "x", op: "<", value: 1 },
+        }),
+      400,
+    ),
+    "memory: an unknown column is refused",
+  );
+  check(
+    refuse(() => memories.createMemory("u-b", { kind: "fact", text: "mine", threadId: "t-mem" }), 403),
+    "memory: not on another user's conversation",
+  );
+  memories.createMemory("u-a", { kind: "fact", text: "We cover Texas.", source: "page" });
+  memories.createMemory("u-b", { kind: "fact", text: "Bob's fact" });
+  check(
+    memories.listMemories("u-a").length === 2 && memories.listMemories("u-b").length === 1,
+    "memory: each user sees their own",
+  );
+  memories.updateMemory("u-a", m1.id, { enabled: false });
+  check(
+    memories.contextMemories("u-a").length === 1 && memories.contextMemories("u-a")[0].kind === "fact",
+    "memory: switched-off memories stay out of the run context",
+  );
+  check(
+    refuse(() => memories.updateMemory("u-b", m1.id, { text: "hijack" }), 404),
+    "memory: another user can't edit it",
+  );
+  check(
+    !memories.deleteMemory("u-b", m1.id) && memories.deleteMemory("u-a", m1.id),
+    "memory: only its user forgets it",
+  );
+
+  // ---------------------------------------------------------------- runs and ratings
+  const { observeRun, runFor } = await import("../src/lib/server/runs");
+  const run = observeRun({
+    userId: "u-a",
+    threadId: "t-mem",
+    depth: "quick",
+    provider: "anthropic",
+    inputIds: new Set(["u1"]),
+  });
+  run?.event({ type: "TEXT_MESSAGE_START", messageId: "msg-1" });
+  run?.event({ type: "TOOL_CALL_START", toolCallId: "call-a", toolCallName: "render_chart" });
+  run?.event({ type: "TOOL_CALL_START", toolCallId: "call-a", toolCallName: "render_chart" });
+  run?.event({
+    type: "MESSAGES_SNAPSHOT",
+    messages: [
+      { id: "u1", role: "user" },
+      { id: "msg-2", role: "assistant" },
+    ],
+  });
+  run?.event({ type: "RUN_FINISHED", runId: "lg-run-1" });
+  run?.end();
+  const found = runFor("u-a", "t-mem", "msg-2");
+  check(found?.runId === "lg-run-1" && found.depth === "quick", "runs: a message finds the run (trace) that made it");
+  check(runFor("u-a", "t-mem", "nope")?.runId === "lg-run-1", "runs: otherwise the conversation's latest run");
+  check(runFor("u-b", "t-mem", "msg-2") === null, "runs: never another user's run");
+  const { listAudit } = await import("../src/lib/server/audit");
+  check(
+    listAudit("u-a", { prefixes: ["agent."] }).filter((r) => r.action === "agent.tool").length === 1,
+    "audit: one row per tool call, filtered by family",
+  );
+  check(
+    listAudit("u-a", { prefixes: ["memory."] }).every((r) => r.action.startsWith("memory.")) &&
+      listAudit("u-a", { prefixes: ["memory."] }).length >= 3,
+    "audit: memory saves, edits and deletes are logged",
+  );
+
+  const feedback = await import("../src/lib/server/feedback");
+  const r1 = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "reply",
+    targetId: "msg-2",
+    messageId: "msg-2",
+    score: 1,
+  });
+  check(
+    r1?.runId === "lg-run-1" && r1.depth === "quick" && r1.langsmith === "off",
+    "rating: on the reply's run (LangSmith off here)",
+  );
+  const r2 = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "reply",
+    targetId: "msg-2",
+    score: -1,
+    reason: "Too long",
+    comment: "trim it",
+  });
+  check(r2?.id === r1?.id && r2?.score === -1 && r2.reason === "Too long", "rating: rating again updates it");
+  check(
+    refuse(() => feedback.rate("u-b", { threadId: "t-mem", targetKind: "area", targetId: "78501", score: 1 }), 403),
+    "rating: not on another user's conversation",
+  );
+  check(
+    refuse(() => feedback.rate("u-a", { targetKind: "planet", targetId: "x", score: 1 }), 400),
+    "rating: unknown targets are refused",
+  );
+  feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "area",
+    targetId: "78501",
+    score: -1,
+    reason: "Not a fit: rural access",
+  });
+  check(feedback.listRatings("u-a", { threadId: "t-mem" }).length === 2, "rating: listed per conversation");
+  check(
+    feedback.rate("u-a", { threadId: "t-mem", targetKind: "area", targetId: "78501", score: 0 }) === null,
+    "rating: score 0 takes it back",
+  );
+  const { feedbackStats } = await import("../src/lib/feedback/stats");
+  const stats = feedbackStats(feedback.listRatings("u-a"), Date.now());
+  check(
+    stats.total === 1 && stats.byKind.reply.down === 1 && stats.reasons[0]?.reason === "Too long",
+    "feedback: stats by target and reason",
+  );
+  check(
+    stats.weekly.rows.length === 12 && stats.weekly.rows.at(-1)?.[2] === 1,
+    "feedback: this week's rating is in the last bucket",
+  );
 }
 
 main()

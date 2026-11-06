@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Solid = in the code today; **dashed = planned** (phase in the label).
 
-_Last updated: 2026-11-04 — Phase 4 (generated UI, charts, quadrant cross-filter, dashboard canvas)._
+_Last updated: 2026-11-04 — Phase 5 (memories, ratings, LabelGuard flags, the MLR gate, Feedback and Audit pages)._
 
 ```mermaid
 flowchart TB
@@ -20,21 +20,31 @@ flowchart TB
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, run meter, demo mask, theme, account"]
     EX["/explore/[[threadId]]<br/>MapStage + DashboardStage: MapCanvas, MapPanel, quadrant lens,<br/>Map ⇄ Dashboard switch, dashboard canvas · ChatDock ·<br/>MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
-    PG["/settings · /audit · /styleboard (incl. the chart gallery)"]
+    PG["/settings · /styleboard (incl. the chart gallery)"]
+    MEMP["/memories<br/>facts and hard constraints: add, edit, switch off, forget ·<br/>LabelGuard status · what the agent reads"]
+    FBP["/feedback<br/>ratings per week, share rated good, by target and depth,<br/>reasons, latest ratings with LangSmith trace links"]
+    AUD["/audit<br/>filters (agent, data, compliance, memories, account),<br/>paging, CSV export"]
+    MAT["/materials/[id]<br/>a draft as saved at the MLR gate: watermarked, printable"]
     DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, version preview, restore"]
-    SOON["/reports · /memories ·<br/>/feedback · /how-it-works (placeholders)"]
+    SOON["/reports · /how-it-works (placeholders)"]
   end
 
   LIVE["LiveRunProvider<br/>one subscription to CUSTOM events:<br/>progress (by call and delegation), console, workspace"]
   RUNH["useRun()<br/>useAgent → messages + state, + LiveRunProvider<br/>→ lanes · plan · workspace · console · reasoning · cost · graph"]
-  INT["useInterrupt (ChatDock)<br/>ApprovalCard: schema mapper, edit roles → decisions"]
+  INT["useInterrupt (ChatDock)<br/>ApprovalCard: schema mapper (edit roles), MLR gate<br/>(draft + live LabelGuard check, edit copy) → decisions"]
+  REM["useRememberTool (frontend tool 'remember')<br/>Remember this? card · saves on a click, or once<br/>when the user's own live message said 'remember'"]
+  RATE["RateButtons + rating popover<br/>replies (our assistant message), areas, prescribers,<br/>tiles, drafts · reason + comment · Not a fit → remember"]
+  FLAG["ChatExtrasProvider<br/>compliance state → LabelGuard flag under a reply"]
+  MEMS["memories store (useMemories)<br/>one list for the cards, the map and /memories"]
+  CHECK["/api/compliance/check<br/>the user's label → bridge /label-check"]
+  FAPI["/api/feedback · /api/memories"]
   CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles)"]
   GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources · functions showOnMap, openDashboard"]
   RT["/api/copilotkit<br/>ownership + stamped headers"]
   TH["/api/threads"]
   DS["/api/datasets<br/>PHI shield via the bridge"]
   WS["/api/workspace/[thread]<br/>index · preview · raw · download"]
-  STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>score.ts re-scores on every slider move"]
+  STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>constraints exclude areas (rules.ts), hatched ·<br/>score.ts re-scores the rest on every slider move"]
   CTX["useAgentContext('resonance.map', 'resonance.dashboard')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them"]
   BOARD["DashboardStageProvider<br/>dashboard state pointer → fetch the version ·<br/>draft tiles from the streaming call · Map/Dashboard view ·<br/>user edits saved with baseVersion (409 → re-apply)"]
   DAPI["/api/dashboards<br/>list, by thread, PATCH, versions + one version, restore, pin"]
@@ -50,6 +60,16 @@ flowchart TB
   CKP --> PG
   CKP --> DBP
   CKP --> SOON
+  CKP --> MEMP & FBP & AUD & MAT
+  RT -->|"remember tool call"| REM
+  REM --> MEMS
+  MEMP --> MEMS
+  MEMS --> FAPI
+  MEMS -->|"constraint rules"| STAGE
+  RATE --> FAPI
+  CARDS --> RATE
+  INT --> CHECK
+  RUNH -->|"compliance state"| FLAG
   EX -->|"CopilotChat run / connect / resume"| RT
   RAIL -->|"list, rename, delete"| TH
   DR -->|"upload, load demo pack, delete"| DS
@@ -162,5 +182,28 @@ Velarin demo pack loads through the same path as an upload.
   `dashboard` are kept in the saved snapshot; the Console rebuilds `execute`
   calls from the messages; layers and charts are artifacts fetched by id;
   generated UI is rebuilt from the reply's fences).
-- **Approvals render where they are answered**: the schema mapper in the chat;
-  decisions go back by interrupt id.
+- **Approvals render where they are answered**: the schema mapper and the MLR
+  gate in the chat; decisions go back by interrupt id.
+- **Only the user saves a memory.** The agent's `remember` call renders a card;
+  it saves on a click, or once by itself when the user's own message, sent
+  live from this page, said "remember" (a reopened conversation never saves).
+- **Constraints apply at once**: the memories store feeds the map stage, so a
+  saved rule hatches its areas and re-scores the rest without a run.
+
+## Memories, ratings and compliance
+
+- **Remember this?** cards in the chat (the `remember` frontend tool): the
+  memory in the user's words, the rule the app will enforce, Save / Not now,
+  then Saved · Undo · Manage.
+- **Ratings**: thumbs on every settled reply (our assistant message wraps
+  CopilotKit's and adds them to its toolbar), on the area and each nearby
+  prescriber in the Area panel, on the agent's dashboard tiles and on drafts.
+  A thumb saves at once; the popover takes a reason and a comment. "Not a fit:
+  rural access" (and other excluding reasons) on an area offers to remember it.
+- **LabelGuard flags** under a reply that pointed outreach outside the label,
+  with the phrases and their sentences.
+- **The MLR gate**: the draft as it would print, under a DRAFT watermark, with
+  LabelGuard's findings re-checked as the user edits; off-label copy can't be
+  saved. Saved drafts show as cards (open full page, rate).
+- **Map**: areas a constraint rules out are hatched, get no Opportunity score,
+  and say why in the tooltip and the Area panel; the Layers panel counts them.

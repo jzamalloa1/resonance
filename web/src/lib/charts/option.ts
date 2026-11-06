@@ -206,7 +206,16 @@ function categoryAxis(theme: ChartTheme, data: string[], extra: Obj = {}): Obj {
   };
 }
 
-function valueAxis(theme: ChartTheme, unit: string | undefined, extra: Obj = {}): Obj {
+/**
+ * A value axis. Given the values it shows: a share (0-1) keeps the whole
+ * 0-100% range, and whole numbers (counts) tick only at whole numbers.
+ */
+function valueAxis(theme: ChartTheme, unit: string | undefined, extra: Obj = {}, values?: (number | null)[]): Obj {
+  const shown = (values ?? []).filter((v): v is number => v !== null && Number.isFinite(v));
+  const fit: Obj = {};
+  if (unit === "share" && shown.length && shown.every((v) => v >= 0 && v <= 1))
+    Object.assign(fit, { min: 0, max: 1, scale: false });
+  else if (shown.length && shown.every(Number.isInteger)) fit.minInterval = 1;
   return {
     type: "value",
     axisLine: { show: false },
@@ -215,6 +224,7 @@ function valueAxis(theme: ChartTheme, unit: string | undefined, extra: Obj = {})
     axisLabel: { color: theme.subtle, fontSize: 11, formatter: (v: number) => formatValue(v, unit, "compact") },
     nameTextStyle: { color: theme.subtle, fontSize: 11 },
     ...extra,
+    ...fit,
   };
 }
 
@@ -337,7 +347,12 @@ function bar(input: BuildInput, frame: Frame, rows: number[]): Built {
         ? { axisLabel: { ...barLabels(theme, false), interval: 0, width: 84, overflow: "break", hideOverlap: false } }
         : {},
   );
-  const val = valueAxis(theme, unit);
+  const val = valueAxis(
+    theme,
+    unit,
+    {},
+    defs.flatMap((d) => d.values),
+  );
   return {
     option: {
       ...base(input),
@@ -511,7 +526,12 @@ function line(input: BuildInput, frame: Frame, rows: number[]): Built {
         },
       },
       xAxis: categoryAxis(theme, categories, { boundaryGap: false }),
-      yAxis: valueAxis(theme, unit, { scale: !area }),
+      yAxis: valueAxis(
+        theme,
+        unit,
+        { scale: !area },
+        defs.flatMap((d) => d.values),
+      ),
       series,
     },
     keys,

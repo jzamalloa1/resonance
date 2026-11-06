@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { UseAgentUpdate, useAgent, useAgentContext } from "@/lib/copilotkit/react";
+import { useConstraintRules } from "@/lib/memories/client";
+import { describe, excluded as excludedBy, untestable } from "@/lib/memories/rules";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { type Shapes, useArtifact } from "./data";
 import { type Classes, classOf, divergingClasses, percentileClasses, sequentialClasses, type Theme } from "./ramps";
@@ -9,6 +11,7 @@ import { score } from "./score";
 import {
   type AgentWeights,
   type Artifact,
+  hasColumn,
   type LayerRef,
   type MapState,
   type MapView,
@@ -69,8 +72,12 @@ export interface MapStage {
   select: (zcta: string | null) => void;
   /** Row of each ZCTA in the features table. */
   rowOf: Map<string, number>;
-  /** Opportunity percentile per ZCTA under the current weights. */
+  /** Opportunity percentile per ZCTA under the current weights (areas the constraints leave in). */
   opportunity: Map<string, number>;
+  /** Areas the user's hard constraints rule out, and why. */
+  excluded: Map<string, string[]>;
+  /** The area rules in force (descriptions), and those the matrix can't test. */
+  constraints: { applied: string[]; untestable: string[] };
   weights: Record<string, number>;
   weightSource: WeightSource;
   agentWeights: AgentWeights | null;
@@ -247,16 +254,31 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
       transforms: Object.fromEntries(meta.map((f) => [f.key, f.transform])),
     };
   }, [features]);
+  // Hard constraints (memories): areas that fail one get no score and leave
+  // every ranking; the Python side does the same (tools/map.py `constrained`).
+  const rules = useConstraintRules();
+  const areaRules = useMemo(() => rules.filter((r) => r.type !== "label"), [rules]);
+  const { excluded, constraints } = useMemo(() => {
+    const columns = (name: string) => (features && hasColumn(features, name) ? numbers(features, name) : null);
+    return {
+      excluded: features ? excludedBy(zctas, columns, areaRules) : new Map<string, string[]>(),
+      constraints: { applied: areaRules.map(describe), untestable: features ? untestable(columns, areaRules) : [] },
+    };
+  }, [features, zctas, areaRules]);
   const opportunity = useMemo(() => {
     const out = new Map<string, number>();
     if (!scoring || !Object.keys(display).length) return out;
     const weights = Object.fromEntries(Object.entries(display).filter(([k]) => k in scoring.columns));
-    const { percentile } = score(scoring.columns, weights, scoring.transforms);
-    zctas.forEach((z, i) => {
-      out.set(z, percentile[i]);
+    const keep = zctas.map((z, i) => (excluded.has(z) ? -1 : i)).filter((i) => i >= 0);
+    const columns = excluded.size
+      ? Object.fromEntries(Object.entries(scoring.columns).map(([k, v]) => [k, keep.map((i) => v[i])]))
+      : scoring.columns;
+    const { percentile } = score(columns, weights, scoring.transforms);
+    keep.forEach((row, i) => {
+      out.set(zctas[row], percentile[i]);
     });
     return out;
-  }, [scoring, display, zctas]);
+  }, [scoring, display, zctas, excluded]);
 
   // ------------------------------------------------------------ the shown layer
   const ownArtifact = useArtifact(
@@ -316,9 +338,22 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
       const keys = [...crossfilter.keys];
       value.chart_selection = { from: crossfilter.label, count: keys.length, zctas: keys.slice(0, 30).join(" ") };
     }
+    if (excluded.size) value.excluded_by_constraints = excluded.size;
+    if (selected && excluded.has(selected)) value.selected_area_excluded_by = (excluded.get(selected) ?? []).join("; ");
     if (shell.mask) value.mask = true;
     return value;
-  }, [map?.state, shownRef, selected, selectedRow, features, opportunity, userWeights, crossfilter, shell.mask]);
+  }, [
+    map?.state,
+    shownRef,
+    selected,
+    selectedRow,
+    features,
+    opportunity,
+    userWeights,
+    crossfilter,
+    excluded,
+    shell.mask,
+  ]);
   useAgentContext({ description: "resonance.map", value: context });
 
   const agentView = map?.view ?? null;
@@ -346,6 +381,8 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
     },
     rowOf,
     opportunity,
+    excluded,
+    constraints,
     weights: display,
     weightSource,
     agentWeights,

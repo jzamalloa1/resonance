@@ -81,3 +81,15 @@ async def dashboard(thread_id: str) -> dict[str, Any] | None:
 async def save_dashboard(body: dict[str, Any]) -> dict[str, Any]:
     """Save a new version of the conversation's dashboard: ``{threadId, title, description, tiles, note}``."""
     return (await request("PUT", "/dashboards", json=body)).json()["dashboard"]
+
+
+#: What the agent may write to the audit log (the internal route allows these only).
+AUDIT_ACTIONS = ("compliance.flag", "compliance.block", "material.draft")
+
+
+async def audit(action: str, target: str | None, detail: dict[str, Any]) -> None:
+    """One audit row for the run's user. Never raises: a lost row must not fail the run."""
+    try:
+        await request("POST", "/audit", json={"action": action, "target": target, "detail": detail})
+    except Exception as error:  # noqa: BLE001
+        print(f"[resonance] audit {action} not recorded: {error}")

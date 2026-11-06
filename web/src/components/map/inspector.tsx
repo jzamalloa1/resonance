@@ -1,13 +1,16 @@
 "use client";
 
 import { Car, Loader2, MessageSquareText, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { RateButtons } from "@/components/feedback/rate";
 import { Badge } from "@/components/ui/badge";
 import { contains, load, miles, type Shapes } from "@/lib/geo/data";
 import { formatValue } from "@/lib/geo/ramps";
 import { useMapStage } from "@/lib/geo/stage";
 import { type Artifact, type ColumnMeta, cell, numbers, strings } from "@/lib/geo/types";
 import { maskName } from "@/lib/mask";
+import { driveMinutes } from "@/lib/memories/rules";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
@@ -227,6 +230,9 @@ export function Inspector() {
   const lat = Number(get("lat"));
   const lon = Number(get("lon"));
   const pct = stage.opportunity.get(zcta);
+  const ruledOut = stage.excluded.get(zcta);
+  const nearestMi = get("nearest_endo_mi");
+  const driveMin = typeof nearestMi === "number" ? driveMinutes(nearestMi) : null;
   const resonance = get("resonance_index");
   const people = stage.points ? nearby(stage.points, zcta, lat, lon) : [];
   const sources = features.meta.sources ?? [];
@@ -240,6 +246,13 @@ export function Inspector() {
             {county}, {stage.map?.state}
           </p>
         </div>
+        <RateButtons
+          threadId={shell.threadId}
+          kind="area"
+          id={zcta}
+          label={`ZIP ${zcta}${county ? ` · ${county}` : ""}`}
+          size="sm"
+        />
         <button
           type="button"
           aria-label="Close area"
@@ -254,12 +267,34 @@ export function Inspector() {
         </button>
       </header>
 
+      {ruledOut ? (
+        <div
+          className="rounded-xl border border-line-strong px-3 py-2 text-[12px] leading-snug text-muted"
+          style={{
+            backgroundImage: "repeating-linear-gradient(135deg, var(--rs-hover) 0 2px, transparent 2px 7px)",
+          }}
+        >
+          <p className="font-medium text-ink">Ruled out by your constraints</p>
+          <ul className="mt-0.5">
+            {ruledOut.map((why) => (
+              <li key={why}>{why}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-subtle">
+            No opportunity score; left out of every ranking.{" "}
+            <Link href="/memories" className="text-accent hover:underline">
+              Memories
+            </Link>
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-line bg-hover px-3 py-2">
           <div className="text-[10.5px] tracking-wide text-subtle uppercase">Opportunity</div>
           <div className="text-[22px] leading-7 font-semibold text-ink tabular-nums">
             {pct === undefined ? "—" : Math.round(pct)}
-            <span className="ml-0.5 text-[11px] font-normal text-subtle">pctl</span>
+            <span className="ml-0.5 text-[11px] font-normal text-subtle">{ruledOut ? "ruled out" : "pctl"}</span>
           </div>
         </div>
         <div className="rounded-xl border border-line bg-hover px-3 py-2">
@@ -301,6 +336,16 @@ export function Inspector() {
                 );
               })}
           </dl>
+          {section.title === "Access" && driveMin !== null ? (
+            <div
+              className="flex items-baseline gap-2 text-[12px]"
+              title="Straight-line miles × 1.3 road factor at 45 mph: a planning estimate. Drive times below are real."
+            >
+              <span className="min-w-0 flex-1 truncate text-muted">Est. drive to nearest endocrinologist</span>
+              <span className="font-medium text-ink tabular-nums">~{Math.round(driveMin)} min</span>
+              <span className="w-[68px] shrink-0" />
+            </div>
+          ) : null}
           {section.title === "Access" ? (
             <div className="pt-1.5">
               <DriveTimes zcta={zcta} lat={lat} lon={lon} />
@@ -328,6 +373,13 @@ export function Inspector() {
                   {Math.round(p.claims).toLocaleString()} claims
                 </span>
                 {p.share !== null && p.share < 0.05 && p.claims >= 100 ? <Badge tone="cyan">untapped</Badge> : null}
+                <RateButtons
+                  threadId={shell.threadId}
+                  kind="prescriber"
+                  id={p.npi}
+                  label={`${maskName(p.name, p.npi, true)} · ${p.specialty}`}
+                  size="xs"
+                />
               </li>
             ))}
           </ul>

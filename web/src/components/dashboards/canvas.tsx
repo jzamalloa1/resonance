@@ -16,6 +16,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { type Layout as GridItems, GridLayout, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import { ChartArtifact } from "@/components/charts/chart-artifact";
+import { RateButtons } from "@/components/feedback/rate";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,13 +36,16 @@ const STACK_BELOW = 640;
 function TileFrame({
   tile,
   editable,
+  threadId,
   onRemove,
   onRename,
   onAsk,
   children,
 }: {
-  tile: Pick<Tile, "kind" | "title"> & { by?: Tile["by"] };
+  tile: Pick<Tile, "kind" | "title"> & { id?: string; by?: Tile["by"] };
   editable: boolean;
+  /** The dashboard's conversation: the agent's tiles can be rated there. */
+  threadId?: string | null;
   onRemove?: () => void;
   onRename?: (title: string) => void;
   onAsk?: () => void;
@@ -84,6 +88,9 @@ function TileFrame({
             <h3 className="truncate text-[12.5px] font-semibold tracking-tight text-ink">{tile.title}</h3>
           )}
         </div>
+        {threadId && tile.id && tile.by === "agent" ? (
+          <RateButtons threadId={threadId} kind="tile" id={tile.id} label={tile.title} size="xs" />
+        ) : null}
         {editable ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -220,6 +227,7 @@ export function DashboardCanvas({
               >
                 <TileFrame
                   tile={tile}
+                  threadId={dashboard.threadId}
                   editable={!!onEdit && editable}
                   onAsk={onAsk ? () => onAsk(tile) : undefined}
                   onRemove={() => onEdit?.((tiles) => tiles.filter((t) => t.id !== tile.id), `Removed “${tile.title}”`)}
