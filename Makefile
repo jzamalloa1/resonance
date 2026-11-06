@@ -54,6 +54,7 @@ check-web:
 	cd web && npm run verify:routes
 	cd web && npm run verify:run-theater
 	cd web && npm run verify:map
+	cd web && npm run verify:plan
 	cd web && npm run verify:charts
 	cd web && npm run genui:check
 	@cd agent && uv run --quiet python -m publicdata.catalog | diff -q - ../web/src/lib/generated/sources.json > /dev/null && echo "sources.json: up to date" || { echo "web/src/lib/generated/sources.json is stale: make generated"; exit 1; }

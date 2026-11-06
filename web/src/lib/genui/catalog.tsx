@@ -16,6 +16,8 @@ export const resonanceUI = buildResonanceUI({
   ThemeQuote: C.ThemeQuote,
   ComplianceFlag: C.ComplianceFlag,
   Sources: C.Sources,
+  DriverBreakdown: C.DriverBreakdown,
+  ChannelMix: C.ChannelMix,
 });
 
 /**

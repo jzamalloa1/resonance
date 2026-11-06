@@ -38,6 +38,7 @@ from tools.dashboard import DASHBOARD_TOOLS
 from tools.datasets import DATA_ROOM_TOOLS, DATASET_WRITING_TOOLS, INTERRUPT_ON, record_themes
 from tools.map import MAP_TOOLS, MAP_WRITING_TOOLS
 from tools.materials import MATERIAL_INTERRUPTS, MATERIAL_TOOLS
+from tools.modeling import MODEL_INTERRUPTS, MODEL_TOOLS, MODEL_WRITING_TOOLS
 from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
@@ -60,7 +61,9 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         model=model_for(active_provider(), role, True),
         # The lead can fetch on its own (Quick mode rarely delegates); in Deep
         # mode it hands pulls to the specialists, in parallel. It owns the map,
-        # the charts in the chat, the dashboard and outreach drafts.
+        # the charts in the chat, the dashboard, the focus plan and outreach
+        # drafts; it can fit the driver model itself or hand modeling to the
+        # outcomes analyst.
         tools=[
             *PUBLIC_DATA_TOOLS,
             *DATA_ROOM_TOOLS,
@@ -69,11 +72,12 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             *CHART_TOOLS,
             *DASHBOARD_TOOLS,
             *MATERIAL_TOOLS,
+            *MODEL_TOOLS,
         ],
         subagents=[*specialists],
-        # Approvals are per tool call: the schema mapper and the MLR gate wait
-        # for the user.
-        interrupt_on={**INTERRUPT_ON, **MATERIAL_INTERRUPTS},
+        # Approvals are per tool call: the schema mapper, the Focus board and
+        # the MLR gate wait for the user.
+        interrupt_on={**INTERRUPT_ON, **MODEL_INTERRUPTS, **MATERIAL_INTERRUPTS},
         # Order is explicit, outermost first:
         #   0. Run context     — carries the run's context into subagents.
         #   1. CopilotKit      — shared state and frontend tools before anything
@@ -81,7 +85,7 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         #   2. Todo list       — `write_todos` + `todos` state (the Plan board).
         #                        Neither MDA nor deepagents' default adds it.
         #   3. Canvas state    — declares what agents publish for the UI (themes,
-        #                        map, weights, dashboard).
+        #                        map, weights, dashboard, drivers, focus).
         #      App context     — what the user sees on the map and dashboard, on
         #                        the latest user message (not the system prompt:
         #                        caching).
@@ -108,7 +112,9 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             AppContextMiddleware(),
             LabelGuardMiddleware(),
             ToolErrorMiddleware(),
-            WorkspaceMiddleware("resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS | MAP_WRITING_TOOLS),
+            WorkspaceMiddleware(
+                "resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS | MAP_WRITING_TOOLS | MODEL_WRITING_TOOLS
+            ),
             GenerativeUIPromptMiddleware(),
             ProviderPromptMiddleware(),
             MemoryPromptMiddleware(),

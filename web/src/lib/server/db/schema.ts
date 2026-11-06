@@ -272,3 +272,30 @@ export const feedback = sqliteTable(
     index("feedback_user_idx").on(t.userId, t.updatedAt),
   ],
 );
+
+/**
+ * Files a user downloads: the prescriber target list (XLSX) now, reports
+ * later. The row describes it; the bytes live under data/exports/<user>/.
+ * Every download is audited.
+ */
+export const exports = sqliteTable(
+  "exports",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    /** "target_list" (Phase 6); "report_pdf", "report_pptx" later. */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    filename: text("filename").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    meta: text("meta", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Relative to data/exports/. */
+    storagePath: text("storage_path").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("exports_user_thread_idx").on(t.userId, t.threadId)],
+);

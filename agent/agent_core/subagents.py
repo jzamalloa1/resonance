@@ -26,6 +26,7 @@ from tools.datasets import (
     record_themes,
 )
 from tools.map import publish_layer
+from tools.modeling import MODEL_WRITING_TOOLS, fit_driver_model
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
 
 from agent_core.models import active_provider, model_for
@@ -53,7 +54,16 @@ are installed.
 """.strip()
 
 
-WRITERS = WRITING_TOOLS | DATASET_WRITING_TOOLS
+WRITERS = WRITING_TOOLS | DATASET_WRITING_TOOLS | MODEL_WRITING_TOOLS
+
+#: Model-written code waits for the user: the approval card shows it. Trusted
+#: scripts (the driver model, the channel plan) run through tools, unasked.
+CODE_APPROVAL = {
+    "execute": {
+        "allowed_decisions": ["approve", "reject"],
+        "description": "Run this code in your sandbox?",
+    }
+}
 
 
 def _spec(
@@ -124,6 +134,32 @@ rurality and distance. Distances are straight-line until drive times are
 available; say so.
 """,
             [fetch_access, fetch_prescribers, publish_layer],
+        ),
+        _spec(
+            "outcomes-analyst",
+            "Models in the sandbox: why the brand resonates where it does (the driver model: gradient "
+            "boosting + SHAP), untapped potential and look-alike areas, and custom analyses of the brand's "
+            "data (response to rep calls or campaigns, trends). Give it the state and the question; the map "
+            "must be built with the brand's data first.",
+            """
+You are the outcomes analyst. You explain where the brand resonates and find
+where else it could, with models you can defend.
+
+- For "why" questions, run fit_driver_model first: it fits the driver model
+  (a trusted script; no approval needed), publishes untapped potential and
+  look-alike layers, and moves the Opportunity weights to the drivers. Report
+  the drivers with direction and size, the cross-validated R², and the top
+  untapped areas with their numbers.
+- Say what the model can't: drivers are associations across areas, not
+  causes; the expected resonance is out-of-fold where an area was fitted; areas
+  with fewer than 11 NBRx were not fitted.
+- Your own code (anything beyond fit_driver_model) waits for the user's
+  approval, and they see it: write it to /workspace/scripts/ as a short,
+  readable script, then run it with one execute call. Read the driver-modeling
+  skill first.
+""",
+            [fit_driver_model, publish_layer],
+            extra={"interrupt_on": CODE_APPROVAL},
         ),
         _spec(
             "data-steward",

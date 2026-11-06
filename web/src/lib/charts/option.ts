@@ -826,7 +826,8 @@ function radar(input: BuildInput, frame: Frame, rows: number[]): Built {
             .join(""),
       },
       radar: {
-        radius: "66%",
+        // A narrow panel needs room beside the radar for the axis names.
+        radius: input.dense ? "56%" : "66%",
         center: ["50%", names.length > 1 ? "48%" : "52%"],
         indicator: dims.map((d) => ({ name: columnLabel(d, spec.labels), max: maxOf(d), min: 0 })),
         axisName: { color: theme.muted, fontSize: 11 },

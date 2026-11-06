@@ -88,6 +88,16 @@ check(
   "sequential classes and labels",
 );
 check(classOf(null, seq.breaks) === -1 && classOf(0, seq.breaks) === 0 && classOf(99, seq.breaks) === 6, "classOf");
+// Mostly zeros (untapped potential): zero is the first class, the rest split the other six.
+const zeros = sequentialClasses([...Array(60).fill(0), ...Array.from({ length: 40 }, (_, i) => i + 1)], "dark");
+check(
+  zeros.breaks[0] === 1 &&
+    zeros.breaks.every((b, i) => i === 0 || b > zeros.breaks[i - 1]) &&
+    classOf(0, zeros.breaks) === 0 &&
+    classOf(1, zeros.breaks) === 1 &&
+    classOf(40, zeros.breaks) === 6,
+  "sequential classes: a common floor gets its own class",
+);
 const div = divergingClasses([50, 100, 150], 100, "dark", "index");
 check(
   div.breaks[2] === 90 && div.breaks[3] === 110 && classOf(100, div.breaks) === 3,

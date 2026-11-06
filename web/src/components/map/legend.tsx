@@ -33,7 +33,8 @@ export function Legend({
       <div className="relative h-3.5 text-[10px] text-subtle tabular-nums">
         {classes.breaks.map((b, i) => (
           <span
-            key={b}
+            // biome-ignore lint/suspicious/noArrayIndexKey: breaks are positional and may repeat
+            key={i}
             className="absolute -translate-x-1/2 whitespace-nowrap"
             style={{ left: `${((i + 1) / n) * 100}%` }}
           >

@@ -123,6 +123,15 @@ export const PROPS = {
     detail: z.string().max(300).optional(),
   }),
   Sources: z.object({ sources: z.array(z.string().max(40)).min(1).max(8).describe("Catalog ids") }),
+  DriverBreakdown: z.object({
+    zcta: Zcta.optional().describe("One ZIP area: what pushes its expected resonance. Omit for the whole model"),
+    top: z.number().int().min(3).max(10).optional().describe("Drivers to show (default 6)"),
+    note: z.string().max(240).optional(),
+  }),
+  ChannelMix: z.object({
+    zcta: Zcta.optional().describe("One focus area's mix. Omit for the whole plan, by area"),
+    note: z.string().max(240).optional(),
+  }),
 };
 
 export const DESCRIPTIONS: Record<keyof typeof PROPS, string> = {
@@ -138,6 +147,10 @@ export const DESCRIPTIONS: Record<keyof typeof PROPS, string> = {
   ThemeQuote: "A quote from the field insights, with its theme and where it came from.",
   ComplianceFlag: "A compliance note: small-cell suppression, label scope, synthetic data. stop for a hard block.",
   Sources: "Provenance chips for catalog ids (places, acs, partd, hpsa, svi, brand…).",
+  DriverBreakdown:
+    "The driver model from fit_driver_model: which features go with resonance, which way and how much, and the cross-validated fit; with a zcta, what pushes that area's expected resonance up or down. Values come from the model.",
+  ChannelMix:
+    "The channel plan from plan_channels at the budget the user has on the Focus board: spend and new patients a year by focus area and channel; with a zcta, that area's mix. Values come from the plan.",
 };
 
 export const FUNCTIONS = {

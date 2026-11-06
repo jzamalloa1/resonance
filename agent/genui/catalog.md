@@ -135,6 +135,10 @@ Any prop can also be bound ({"@path":…}) or computed ({"@call":…}). childLis
   A compliance note: small-cell suppression, label scope, synthetic data. stop for a hard block.
 - **Sources** {sources: string[] (Catalog ids)}
   Provenance chips for catalog ids (places, acs, partd, hpsa, svi, brand…).
+- **DriverBreakdown** {zcta?: string (One ZIP area: what pushes its expected resonance. Omit for the whole model), top?: number (Drivers to show (default 6)), note?: string}
+  The driver model from fit_driver_model: which features go with resonance, which way and how much, and the cross-validated fit; with a zcta, what pushes that area's expected resonance up or down. Values come from the model.
+- **ChannelMix** {zcta?: string (One focus area's mix. Omit for the whole plan, by area), note?: string}
+  The channel plan from plan_channels at the budget the user has on the Focus board: spend and new patients a year by focus area and channel; with a zcta, that area's mix. Values come from the plan.
 
 ## Functions
 

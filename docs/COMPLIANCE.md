@@ -4,7 +4,7 @@ How Resonance keeps patient privacy, small cells, the label and promotional
 review in hand. Each control names the code that enforces it and the check
 that holds it there.
 
-_Last updated: 2026-11-05 — Phase 5._
+_Last updated: 2026-11-06 — Phase 6._
 
 ## The controls
 
@@ -15,7 +15,7 @@ _Last updated: 2026-11-05 — Phase 5._
 | **Hard constraints** | The user's rules (memories) exclude areas from scores and rankings, and set the label | `agent/compliance/constraints.py` ⇄ `web/src/lib/memories/rules.ts` | parity fixture `constraints-parity.json` (pytest + `verify-map.ts`) |
 | **LabelGuard** | Off-label populations and indications: blocks drafts, flags replies | `agent/compliance/label.py`, `agent/middleware/label_guard.py`, bridge `/label-check` | `test_compliance.py`, `bridge/tests/test_geo.py` |
 | **MLR gate** | Every outreach draft waits for the user, and is saved only as a watermarked DRAFT | `agent/tools/materials.py` (`interrupt_on`), the approval card | `test_compliance.py`; live check |
-| **Audit log** | Uploads, blocks, runs, every tool call, memories, ratings, LabelGuard events, MLR decisions, downloads | `web/src/lib/server/audit.ts`, the run log (`runs.ts`), `/api/internal/audit` | `verify-routes.ts` |
+| **Audit log** | Uploads, blocks, runs, every tool call, memories, ratings, LabelGuard events, MLR and focus decisions, exports and their downloads | `web/src/lib/server/audit.ts`, the run log (`runs.ts`), `/api/internal/audit` | `verify-routes.ts` |
 | **Demo mask** | Prescriber names become NPI labels on screen and in the agent's words | `web/src/lib/mask.ts`, app context | `verify-map.ts` |
 
 ## Small cells: every path out (the Phase 5 audit)
@@ -33,7 +33,10 @@ user's own data, inside their conversation, and are not published.
 | `update_dashboard` stat tiles | a stat without a unit is a count | **added in Phase 5**: 1-10 shows as "<11", its delta dropped; a sparkline holding small counts is dropped (`suppress_stat`) |
 | Text tiles, replies, a2ui fences | whatever the model writes | instructions + the `pharma-compliance` skill (not enforceable in code) |
 | Outreach drafts | rarely any | the MLR gate: a person reads every draft |
-| Exports (PDF, PPTX, XLSX) | — | Phase 7: they will read the suppressed artifacts only |
+| `fit_driver_model` → the driver model (`drivers` artifact) | expected and untapped NBRx (model estimates) | fitted on the suppressed area table only: an area with 1-10 NBRx was never seen, its actual counted as 10, so no estimate can back out a small count |
+| `plan_channels` → the plan (`plan` artifact) | curve ceilings (estimates) | built from suppressed tables and aggregates; no observed counts published |
+| `export_target_list` → the XLSX target list | brand Rx per prescriber | **added in Phase 6**: 1-10 shows as "<11" and its share is left blank; names left out under the demo mask; creation and every download audited |
+| Exports (PDF, PPTX) | — | Phase 7: they will read the suppressed artifacts only |
 
 Zero is shown: an absence identifies no one. Rates computed from blanked
 counts are blank too.
@@ -84,3 +87,14 @@ saved. Approve or edit saves it as a `material` artifact: "DRAFT · For MLR
 review · Not for distribution", pending review, never approved for use.
 Reject sends the findings back for the agent to revise. Every decision and
 every saved draft is in the audit log.
+
+## Models and plans
+
+The driver model reports associations across areas, never causes: its card,
+the Area panel and the skill say so. The channel plan marks every curve as
+fitted (rep calls, the campaign) or a benchmark (screening events, pharmacy,
+copay, bilingual), and its numbers are labeled estimates. Focus areas are
+approved by the user on the Focus board before any plan or target list is
+built; the approval is audited (`focus.decision`). Code the outcomes analyst
+writes itself waits for the user, who reads it first; the trusted model and
+plan scripts run without asking and stream to the Console.

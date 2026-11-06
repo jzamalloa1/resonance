@@ -188,6 +188,38 @@ the run graph is React Flow.
   rated good on a fixed 0-100% axis) and splits as single bars with a 2 px gap.
   The Audit log filters with pills and exports what the filter shows.
 
+## Patterns (Phase 6)
+
+- **The Focus board** is the map panel's third tab. A proposal waits there as
+  a list of area cards (a checkbox, the place, the agent's one-line why, and
+  four numbers from the data: untapped NBRx, expected vs actual resonance,
+  look-alike and opportunity percentiles), each with its prescribers indented
+  under it. Unchecking dims the card and its outline leaves the map. A sticky
+  footer approves what's left ("Approve 4 areas · 8 prescribers") or asks what
+  should change before rejecting. A dot on the tab and on the folded panel
+  button says something is waiting; the chat card mirrors it.
+- **Focus areas on the map** are outlines, never fills, so they sit on top of
+  any layer: dashed violet while proposed, solid cyan once approved.
+- **Drivers** read like the weight sliders: up in cyan with an up-right arrow,
+  down in warning with a down-right arrow, a sign on every number, bar length
+  for the share of the explanation, and "+21%/SD" for size. Per area, the
+  pushes are a diverging bar around a center line. Decoys that came out near
+  zero are named in one muted line, not drawn.
+- **The channel plan**: a hero number (new patients a year, estimated), the
+  budget slider (it re-splits as it moves; "Agent's $750k" brings the
+  agent's budget back), one stacked bar per area in the channels' fixed color
+  slots with a 2 px gap and a legend, a by-channel table with fitted /
+  benchmark badges, the response curves (one line per channel, diminishing
+  returns), "Watch for" notes with an icon per kind (saturation, overlap,
+  abandonment) and a "How the curves were made" disclosure.
+- **The Area panel's "Why here"**: four small tiles (expected, actual,
+  untapped, look-alike), the area's driver pushes, and a radar of the strongest
+  drivers against the hotspots' average, in state percentiles.
+- **Code to approve** (the outcomes analyst's own scripts) shows the command
+  and each script it runs, read from the sandbox, with line numbers.
+- **Downloads** are a card with a file-type tile and the file's facts (rows,
+  what was suppressed or masked) beside a primary XLSX button.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

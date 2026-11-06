@@ -19,6 +19,7 @@ import {
 import { useMapStage } from "@/lib/geo/stage";
 import { cell, numbers, strings } from "@/lib/geo/types";
 import { maskName } from "@/lib/mask";
+import { useFocusStage } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,8 @@ const PALETTE: Record<Theme, Record<string, string>> = {
     hover: "#e8eaf2",
     selected: "#f5f3ff",
     ring: "rgba(232, 234, 242, 0.7)",
+    focus: "#22d3ee",
+    proposed: "#a78bfa",
   },
   light: {
     background: "#eef0f6",
@@ -74,6 +77,8 @@ const PALETTE: Record<Theme, Record<string, string>> = {
     hover: "#0b0d15",
     selected: "#2e1065",
     ring: "rgba(11, 13, 21, 0.6)",
+    focus: "#0e7490",
+    proposed: "#6d3fe0",
   },
 };
 
@@ -239,6 +244,21 @@ function install(map: MapLibreMap, theme: Theme) {
       "line-width": ["case", ["==", ["feature-state", "xf"], 1], 1, 0],
       "line-opacity": 0.85,
     },
+  });
+  // Focus areas: proposed (dashed, while the user reviews them) and approved (solid).
+  add({
+    id: "zcta-proposed",
+    type: "line",
+    source: "zcta",
+    filter: ["in", ["get", "zcta"], ["literal", []]],
+    paint: { "line-color": c.proposed, "line-width": 2, "line-dasharray": [1.5, 1] },
+  });
+  add({
+    id: "zcta-focus",
+    type: "line",
+    source: "zcta",
+    filter: ["in", ["get", "zcta"], ["literal", []]],
+    paint: { "line-color": c.focus, "line-width": 2.2 },
   });
   add({
     id: "zcta-selected",
@@ -454,6 +474,17 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
     if (!m || !revision) return;
     m.setFilter("zcta-selected", ["==", ["get", "zcta"], stage.selected ?? ""]);
   }, [stage.selected, revision]);
+
+  // Focus areas: the proposal under review (dashed) and the approved focus (solid).
+  const focusStage = useFocusStage();
+  const focusZctas = focusStage?.focusZctas;
+  const proposedZctas = focusStage?.proposedZctas;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision) return;
+    m.setFilter("zcta-focus", ["in", ["get", "zcta"], ["literal", focusZctas ?? []]]);
+    m.setFilter("zcta-proposed", ["in", ["get", "zcta"], ["literal", proposedZctas ?? []]]);
+  }, [focusZctas, proposedZctas, revision]);
 
   // Hard constraints: excluded areas carry x = 1 (the hatch layer shows them).
   const excluded = stage.excluded;

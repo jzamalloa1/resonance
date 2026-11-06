@@ -14,6 +14,11 @@ subagent's update reaches the lead when its task returns.
 - ``dashboard``: a pointer to the conversation's dashboard (id, version,
   title), set by update_dashboard; the browser fetches that version. The
   tiles live in the web app, where the user's edits are saved too.
+- ``drivers``: the latest driver model (artifact id, state, fit), set by
+  fit_driver_model; the Area panel and the Focus board read its artifact.
+- ``focus``: the focus areas and prescribers the user approved on the Focus
+  board (propose_focus_areas), and the channel plan for them (``plan``: the
+  plan artifact and the budget, set by plan_channels). Updates merge by key.
 """
 
 from __future__ import annotations
@@ -41,11 +46,21 @@ def merge_map(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict
     return out
 
 
+def merge_focus(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    """Reducer: a new approval replaces the focus; a plan update keeps the areas."""
+    left, right = left or {}, right or {}
+    if right.get("status") == "approved" and right.get("areas") is not None:
+        return dict(right)
+    return {**left, **right}
+
+
 class CanvasState(AgentState):
     themes: NotRequired[list[dict[str, Any]]]
     map: NotRequired[Annotated[dict[str, Any], merge_map]]
     weights: NotRequired[dict[str, Any]]
     dashboard: NotRequired[dict[str, Any]]
+    drivers: NotRequired[dict[str, Any]]
+    focus: NotRequired[Annotated[dict[str, Any], merge_focus]]
 
 
 class CanvasStateMiddleware(AgentMiddleware):

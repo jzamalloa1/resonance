@@ -66,7 +66,7 @@ export function Weights() {
           </button>
         </div>
       </div>
-      {stage.weightSource === "agent" && stage.agentWeights?.rationale ? (
+      {(stage.weightSource === "agent" || stage.weightSource === "model") && stage.agentWeights?.rationale ? (
         <p className="rounded-lg bg-accent-soft px-2.5 py-1.5 text-[11.5px] leading-snug text-muted">
           {stage.agentWeights.rationale}
         </p>

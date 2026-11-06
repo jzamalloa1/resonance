@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, FileCheck2, ShieldQuestion, TableProperties, Undo2, X } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { Check, FileCheck2, ShieldQuestion, SquareTerminal, TableProperties, Undo2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { MaterialReview } from "@/components/compliance/material";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import { cn } from "@/lib/utils";
  * interrupt (`{action_requests, review_configs}`), one decision per action.
  * `confirm_schema_mapping` gets the schema mapper — each file's columns with
  * an editable role —, `draft_outreach_material` the MLR gate — the draft with
- * LabelGuard's findings, editable — and everything else a plain approve/reject.
+ * LabelGuard's findings, editable —, `execute` the code it would run (the
+ * script read from the sandbox) and everything else a plain approve/reject.
+ * Focus proposals render on the Focus board (lib/plan/stage.tsx).
  *
  * Decisions go back as `{decisions: [...]}` (approve, edit with the changed
  * arguments, or reject with a reason); ResonanceAgent addresses them to this
@@ -36,6 +38,12 @@ export type Decision =
   | { type: "approve" }
   | { type: "edit"; edited_action: { name: string; args: Record<string, unknown> } }
   | { type: "reject"; message: string };
+
+/** An interrupt's raw LangGraph value: the AG-UI interrupt's `metadata.langgraph.raw`, or the value itself. */
+export function approvalValue(value: unknown): unknown {
+  const raw = (value as { metadata?: { langgraph?: { raw?: unknown } } } | null)?.metadata?.langgraph?.raw;
+  return raw ?? value;
+}
 
 export function readApproval(raw: unknown): { actions: ActionRequest[]; reviews: ReviewConfig[] } | null {
   const value = typeof raw === "string" ? safeParse(raw) : raw;
@@ -68,6 +76,7 @@ export function ApprovalCard({
   const shell = useShell();
   const mapping = actions.every((a) => a.name === "confirm_schema_mapping");
   const mlr = actions.every((a) => a.name === "draft_outreach_material");
+  const code = actions.every((a) => a.name === "execute");
   const onBlocked = useCallback(
     (i: number) => (findings: Finding[]) =>
       setBlocked((b) => (b[i] === findings ? b : b.map((v, j) => (j === i ? findings : v)))),
@@ -113,6 +122,8 @@ export function ApprovalCard({
             <TableProperties className="size-3.5" />
           ) : mlr ? (
             <FileCheck2 className="size-3.5" />
+          ) : code ? (
+            <SquareTerminal className="size-3.5" />
           ) : (
             <ShieldQuestion className="size-3.5" />
           )}
@@ -122,7 +133,9 @@ export function ApprovalCard({
             ? `Review ${actions.length === 1 ? "the column mapping" : `${actions.length} column mappings`}`
             : mlr
               ? `MLR gate: review ${actions.length === 1 ? "the draft" : `${actions.length} drafts`}`
-              : "Approval needed"}
+              : code
+                ? "Run this code in your sandbox?"
+                : "Approval needed"}
         </span>
         <Badge tone="accent" className="ml-auto">
           waiting for you
@@ -161,6 +174,13 @@ export function ApprovalCard({
               isEdited={Boolean(edited[i])}
               onToggleReject={() => setRejected((r) => r.map((v, j) => (j === i ? !v : v)))}
             />
+          ) : action.name === "execute" ? (
+            <CodeReview
+              // biome-ignore lint/suspicious/noArrayIndexKey: actions are positional in the interrupt
+              key={i}
+              command={String(action.args.command ?? "")}
+              threadId={shell.threadId}
+            />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: actions are positional in the interrupt
             <div key={i} className="rounded-lg border border-line bg-panel-solid p-2.5">
@@ -198,9 +218,61 @@ export function ApprovalCard({
 }
 
 function rejection(tool: string, findings: Finding[]): string {
+  if (tool === "execute") return "The user chose not to run this code. Ask what they'd like instead, or explain it.";
   if (tool !== "draft_outreach_material") return "The user rejected this mapping.";
   const why = findings.map((f) => `“${f.term}” (${f.reason})`).join("; ");
   return `The user rejected this draft at the MLR gate.${why ? ` LabelGuard found: ${why}.` : ""} Revise it to the label and draft again, or ask what to change.`;
+}
+
+/** The scripts a command runs: `python3 /workspace/scripts/x.py …`. */
+export function scriptsIn(command: string): string[] {
+  return [...command.matchAll(/(\/workspace\/[\w./-]+\.(?:py|sql|sh))/g)].map((m) => m[1]);
+}
+
+/** Model-written code, as the user approves it: the command, and each script it runs, read from the sandbox. */
+function CodeReview({ command, threadId }: { command: string; threadId: string }) {
+  const scripts = useMemo(() => scriptsIn(command), [command]);
+  const [sources, setSources] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    let live = true;
+    for (const path of scripts) {
+      fetch(`/api/workspace/${threadId}/file?mode=raw&path=${encodeURIComponent(path)}`, { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.text() : null))
+        .then((text) => live && setSources((s) => ({ ...s, [path]: text })))
+        .catch(() => live && setSources((s) => ({ ...s, [path]: null })));
+    }
+    return () => {
+      live = false;
+    };
+  }, [scripts, threadId]);
+  return (
+    <div className="space-y-2">
+      <pre className="overflow-x-auto rounded-lg border border-line bg-panel-solid px-2.5 py-2 font-mono text-[11.5px] text-ink">
+        <span className="text-subtle select-none">$ </span>
+        {command}
+      </pre>
+      {scripts.map((path) => (
+        <figure key={path} className="overflow-hidden rounded-lg border border-line bg-panel-solid">
+          <figcaption className="border-b border-line px-2.5 py-1 font-mono text-[11px] text-muted">{path}</figcaption>
+          {sources[path] === undefined ? (
+            <p className="px-2.5 py-2 text-[11.5px] text-subtle">Reading the script…</p>
+          ) : sources[path] === null ? (
+            <p className="px-2.5 py-2 text-[11.5px] text-subtle">Couldn’t read it from the sandbox.</p>
+          ) : (
+            <pre className="max-h-72 overflow-auto px-2.5 py-2 font-mono text-[11px] leading-[1.55] text-ink">
+              {(sources[path] ?? "").split("\n").map((line, n) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+                <div key={n} className="flex gap-3">
+                  <span className="w-6 shrink-0 text-right text-subtle select-none">{n + 1}</span>
+                  <span className="whitespace-pre-wrap">{line || " "}</span>
+                </div>
+              ))}
+            </pre>
+          )}
+        </figure>
+      ))}
+    </div>
+  );
 }
 
 const ROLES = ["geography", "time", "entity", "metric", "attribute", "ignore"] as const;
