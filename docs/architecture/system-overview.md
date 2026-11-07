@@ -4,24 +4,25 @@ How the pieces of Resonance run and talk to each other locally. Solid boxes
 exist in the code today; **dashed boxes are planned** (the phase that adds them
 is in the label). Updated on every merge to `dev`.
 
-_Last updated: 2026-11-06 — Phase 6 (driver model and channel plan in the sandbox, the Focus board, the exports store)._
+_Last updated: 2026-11-07 — Phase 7 (reports: written live onto the stage, versions, the print page, PDF and PowerPoint from headless Chrome)._
 
 ```mermaid
 flowchart LR
   classDef planned stroke-dasharray: 5 5,color:#8a90a6
   classDef ext fill:#1b1d29,stroke:#5b6075,color:#e8eaf2
 
-  U["Browser<br/>Next 16 + CopilotKit v2 (1.83) + MapLibre 5 + ECharts 6<br/>shell, chat dock (generated UI from a2ui fences, ratings, Remember cards, MLR gate),<br/>Mission Control, data room, map stage (layers, scoring under constraints,<br/>inspector with Why here, quadrant, Focus board + budget optimizer),<br/>dashboard canvas, Memories, Feedback, Audit"]
-  PX["proxy.ts<br/>no session cookie → /login"]
+  U["Browser<br/>Next 16 + CopilotKit v2 (1.83) + MapLibre 5 + ECharts 6<br/>shell, chat dock (generated UI from a2ui fences, ratings, Remember cards, MLR gate),<br/>Mission Control, data room, map stage (layers, scoring under constraints,<br/>inspector with Why here, quadrant, Focus board + budget optimizer),<br/>dashboard canvas, the report (streams onto the stage; reader, gallery),<br/>Memories, Feedback, Audit"]
+  PX["proxy.ts<br/>no session cookie → /login<br/>(except the print page with a pass)"]
   R["Next route /api/copilotkit<br/>session → user · per-endpoint policy ·<br/>thread claim + ownership (404) · stamps user, depth, provider ·<br/>adds the user's memories to the run context · run log (trace id, tool calls, cost)"]
-  A["Next APIs (session)<br/>/api/auth · /api/threads<br/>/api/datasets (upload, demo pack, files)<br/>/api/workspace/[thread] (index, previews, downloads)<br/>/api/artifacts/[id] (owner only) · /api/geo/* (shapes, drive times)<br/>/api/dashboards (list, versions, restore, pin)<br/>/api/memories · /api/feedback · /api/compliance (label check, MLR decision) ·<br/>/api/audit/export · /api/exports/[id] (owner only, audited)"]
-  IA["Internal API (token + run's user)<br/>/api/internal/datasets · /api/internal/artifacts ·<br/>/api/internal/dashboards · /api/internal/audit · /api/internal/exports"]
+  A["Next APIs (session)<br/>/api/auth · /api/threads<br/>/api/datasets (upload, demo pack, files)<br/>/api/workspace/[thread] (index, previews, downloads)<br/>/api/artifacts/[id] (owner only) · /api/geo/* (shapes, drive times)<br/>/api/dashboards (list, versions, restore, pin)<br/>/api/reports (list, versions, restore, edit, export) ·<br/>/api/memories · /api/feedback · /api/compliance (label check, MLR decision) ·<br/>/api/audit/export · /api/exports/[id] (owner only, audited)"]
+  IA["Internal API (token + run's user)<br/>/api/internal/datasets · /api/internal/artifacts ·<br/>/api/internal/dashboards · /api/internal/reports (+ export) ·<br/>/api/internal/audit · /api/internal/exports"]
   HR["HistoryRunner<br/>Local runner + saved snapshots"]
-  DB[("SQLite data/resonance.sqlite<br/>accounts · passkeys · threads · audit ·<br/>datasets · artifacts · dashboards + versions ·<br/>memories · feedback · agent_runs · exports")]
+  DB[("SQLite data/resonance.sqlite<br/>accounts · passkeys · threads · audit ·<br/>datasets · artifacts · dashboards + versions ·<br/>reports + versions · memories · feedback · agent_runs · exports")]
   UP[("data/uploads/<br/>shield-checked files")]
   AR[("data/artifacts/<br/>layer and chart tables, small cells blanked;<br/>driver model, channel plans")]
-  EXF[("data/exports/<br/>target lists (XLSX)")]
-  M["mda dev :2024<br/>LangGraph server · graph resonance<br/>lead + 6 specialists<br/>trusted scripts: profile, drivers (GBM + SHAP), channels"]
+  EXF[("data/exports/<br/>target lists (XLSX), report PDFs and decks")]
+  PR["Report export (in the web server)<br/>headless Chrome (playwright-core) prints<br/>/reports/[id]/print with a 5-min pass;<br/>figure pictures → pptxgenjs deck"]
+  M["mda dev :2024<br/>LangGraph server · graph resonance<br/>lead + 7 specialists<br/>trusted scripts: profile, drivers (GBM + SHAP), channels"]
   WB["workspace bridge 127.0.0.1:2025<br/>PHI shield /scan · LabelGuard /label-check · catalog ·<br/>sandbox ls / preview / file ·<br/>map shapes + drive times /geo"]
   CACHE[("data/cache/public<br/>public data, cached")]
   LLM["Anthropic"]:::ext
@@ -54,12 +55,16 @@ flowchart LR
   M -->|"fetch in the agent process, then upload into the sandbox"| PUB
   M --> CACHE
   M -->|"data-room files, profiles, mappings"| IA
-  M -->|"publish layers, charts, drafts, models and plans,<br/>save dashboards and exports, audit LabelGuard and focus decisions"| IA
+  M -->|"publish layers, charts, drafts, models and plans,<br/>save dashboards, reports and exports, audit LabelGuard and focus decisions"| IA
   IA --> DB
   IA --> UP
   IA --> AR
   IA --> EXF
   A --> EXF
+  A --> PR
+  IA --> PR
+  PR -->|"print page + its reads, with the pass"| A
+  PR --> EXF
   WB --> SB
   WB --> SHP
   WB --> VAL
@@ -67,9 +72,7 @@ flowchart LR
   M -.-> LS
 
   BR["LangSmith browser<br/>Stagehand + recordings (Phase 8)"]:::planned
-  ART["Reports API, PDF/PPTX exports (Phase 7)"]:::planned
-  MORE["NPPES, Open Payments, Overture (Phase 6+)"]:::planned
-  A -.-> ART
+  MORE["NPPES, Open Payments, Overture (Phase 8+)"]:::planned
   M -.-> BR
   M -.-> MORE
 ```
@@ -96,6 +99,12 @@ flowchart LR
   into that user's conversation only, and `/api/artifacts/[id]` serves the
   owner. Dashboards too: one per conversation, saved only into the owner's
   conversation, and a tile can only show that user's charts and features.
+- Reports belong to their conversation's owner: saved only into the owner's
+  conversation, with figures that can only show that user's artifacts. The
+  export's headless browser has no session: it carries a pass signed with the
+  app secret for one report and one user, valid five minutes, which the print
+  page and its two data reads (that user's artifacts, a state's shapes)
+  accept and nothing else does.
 - Map geometry and drive times are public data, but served to signed-in users
   only, through the bridge, and cached (Census files once; each Valhalla
   question once).

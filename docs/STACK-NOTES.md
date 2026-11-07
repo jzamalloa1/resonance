@@ -362,6 +362,77 @@ within each section.
   marginal return and a 100-step bisection in log space, the same operations in
   Python and TypeScript; `optimizer-parity.json` is held at 1e-9.
 
+## Reports (Phase 7)
+
+- **2026-11-07 — The lead writes the report, not a subagent.** Subagents run
+  on non-streaming models (parallel subagents' tokens would interleave), and a
+  subagent's tool calls reach the browser only as lanes. The live preview
+  needs `write_report`'s arguments as they stream, so the lead calls it (in
+  three calls, section by section); the `writer` specialist only reviews a
+  saved report (`read_report`) and returns edits for the lead to apply.
+- **2026-11-07 — Streaming tool arguments drive the preview**, the same way
+  the dashboard's tiles do: the chat's tool card gets CopilotKit's partial
+  `args` for `write_report` and hands them to the report stage, which lays them
+  over the saved report (rewritten sections in place, new ones appended,
+  removed ones gone; figures as placeholders until the tool resolves them).
+  When the call ends, its draft stays up to 4 s while the saved version is
+  fetched, so the stage doesn't flash back to the old one.
+- **2026-11-07 — Exports are printed by the web server, not the sandbox.** The
+  plan said PPTX in the sandbox, but the sandbox can't reach the web app (its
+  egress is package registries only) and the figures are drawn in a browser.
+  `report-export.ts` opens `/reports/[id]/print` in headless Chrome
+  (`playwright-core`, `channel: "chrome"`), waits for `window.__reportReady`,
+  screenshots each `[data-figure-picture]` for the deck (pptxgenjs 4.0.1,
+  native text, stat boxes and tables), then `page.pdf()` with a page-number
+  footer. One export at a time. `serverExternalPackages` keeps both libraries
+  out of the bundle.
+- **2026-11-07 — The export browser has no session.** It carries a print pass
+  (HMAC with the app secret: report, user, five minutes). The proxy lets
+  `/reports/<id>/print?token=` through; the page verifies it; the two reads its
+  figures make (`/api/artifacts/[id]`, `/api/geo/zcta/[state]`) accept it as
+  `?print=` (the data loader appends it once the page sets it) and stay scoped
+  to that user's own artifacts. A signed-in user can open the same page
+  (`?print=1` prints at once).
+- **2026-11-07 — Maps print as pictures.** A WebGL canvas can come out blank in
+  a PDF. On the print page each map is created with
+  `canvasContextAttributes: { preserveDrawingBuffer: true }`, and once idle it
+  is replaced by `canvas.toDataURL()`; only then does the figure report ready.
+  ECharts reports ready on its `finished` event. The print layout is fixed at
+  the Letter page's printable width (7.4 in), so nothing reflows between the
+  screenshot and the PDF.
+- **2026-11-07 — Next 16's dev server refuses dev assets to other origins.**
+  The export browser opens the app at `APP_INTERNAL_URL` (127.0.0.1); the dev
+  server knows itself as `localhost`, so the print page rendered but never
+  hydrated (no figures; the HMR socket failed), and every export waited out
+  its 45 s. `allowedDevOrigins: ["127.0.0.1"]` in next.config. Production
+  (`next start`) has no such check.
+- **2026-11-07 — React's development double effect run released print
+  figures.** A figure's effect registers it with the print page and its
+  cleanup withdraws it; the development re-run made the page "ready" in the
+  gap, before any map drew (a blank map in the PDF, blank pictures in the
+  deck). Withdrawals now re-check on the next tick, after the re-run has
+  registered the figure again.
+- **2026-11-07 — The model may send several `write_report` calls at once.**
+  Live, Quick mode sent three in one step: LangGraph refused two values for
+  `report` in one step (`INVALID_CONCURRENT_GRAPH_UPDATE`, the run died and
+  the thread's state couldn't even be read until the key had a reducer), and
+  each call merged onto the same saved version, so the last save dropped the
+  others' sections. Now: `report` has a reducer (newest save wins),
+  `write_report` holds a per-conversation lock (each call merges onto the
+  previous one's save), and the tool and skill say "one call at a time".
+- **2026-11-07 — A reopened conversation lost state it hadn't been told to
+  keep.** The history runner's snapshot kept only some state keys (todos,
+  usage, jobs, workspace, themes, map, weights). After the agent server
+  restarted, the browser sent that trimmed state with the next run, so the
+  agent lost `dashboard`, `drivers`, `focus` and `compliance` (the Focus board
+  and the plan went blank; the report couldn't draw the driver model). The
+  list now holds every canvas key plus `compliance`, and `verify-routes`
+  checks it against `canvas.py`.
+- **2026-11-07 — Route groups can share a dynamic segment.**
+  `(app)/reports/[id]` (the reader, inside the app shell) and
+  `(print)/reports/[id]/print` (bare, root layout only) coexist; the
+  generated `PageProps<"/reports/[id]/print">` types both.
+
 ## Charts and dashboards
 
 - **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the

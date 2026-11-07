@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-04 — Phase 5 (memories, constraints, LabelGuard, MLR gate, ratings)._
+_Last updated: 2026-11-07 — Phase 7 (writing the report onto the stage, exporting it)._
 
 ```mermaid
 sequenceDiagram
@@ -210,6 +210,42 @@ sequenceDiagram
   MDA-->>UI: the download card
   User->>UI: Download
   UI->>Next: GET /api/exports/[id] (owner only, audited)
+```
+
+## Writing the plan, and exporting it
+
+"Write the outreach focus plan for the brand team", then the PDF and the deck:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, report stage)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant Chrome as Headless Chrome (in the web server)
+
+  User->>UI: write the outreach focus plan
+  UI->>Next: run (map, focus and report context)
+  Next->>MDA: runs.stream(...)
+  MDA->>MDA: reads the outreach-plan-memo skill
+  MDA-->>UI: write_report arguments stream (title, highlights, summary, sections 1-2)
+  UI->>UI: the Report view comes forward and fills as the text arrives
+  MDA->>MDA: LabelGuard checks the text against the label (off label blocks the call)
+  MDA->>Next: GET the current report, then PUT a new version (figures frozen, citations checked)
+  MDA-->>UI: report state: the stage fetches the saved version, figures draw
+  MDA-->>UI: two more calls, one after the other: sections 3-4, then 5-7
+  User->>UI: rates a section down: too long
+  UI->>Next: POST /api/feedback (to the run that wrote it) → LangSmith
+  User->>UI: shorten that section, then export it
+  UI->>Next: run (the rating and its comment in report context)
+  MDA->>Next: PUT a version with that section rewritten
+  MDA->>Next: POST /api/internal/reports/[id]/export (pdf, pptx, mask)
+  Next->>Chrome: open /reports/[id]/print?token=… (a 5-minute pass)
+  Chrome->>Next: the report's artifacts and shapes, with the pass
+  Chrome-->>Next: every figure drawn: pictures of the figures, then the PDF
+  Next->>Next: build the deck, store both files → audited
+  MDA-->>UI: the download card (PDF, PPTX)
 ```
 
 ## Coming in later phases

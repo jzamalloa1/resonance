@@ -22,6 +22,8 @@ export function ChartArtifact({
   dense,
   fill,
   actions,
+  still,
+  onReady,
   className,
 }: {
   id: string;
@@ -30,10 +32,14 @@ export function ChartArtifact({
   /** Fill a dashboard tile. */
   fill?: boolean;
   actions?: ReactNode;
+  /** A report's figure: not linked to the map. */
+  still?: boolean;
+  onReady?: () => void;
   className?: string;
 }) {
   const { data: artifact, error } = useArtifact(id);
-  const stage = useOptionalMapStage();
+  const live = useOptionalMapStage();
+  const stage = still ? null : live;
   // Parsed once per artifact: a new spec or data object redraws the chart (and drops its brush).
   const parsed = useMemo(() => (artifact ? parseSpec(artifact.meta.spec) : null), [artifact]);
   const data = useMemo(() => (artifact ? normalizeData(artifact.data) : null), [artifact]);
@@ -68,6 +74,7 @@ export function ChartArtifact({
       brush={linked && BRUSHABLE.has(spec.kind) ? "rect" : null}
       onBrush={linked ? (keys) => stage?.setCrossfilter(keys, spec.title) : undefined}
       onPick={linked ? (key) => stage?.select(key) : undefined}
+      onReady={onReady}
     />
   );
 }

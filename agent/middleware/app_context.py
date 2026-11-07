@@ -2,8 +2,9 @@
 
 The browser publishes it with CopilotKit's ``useAgentContext``: the map (the
 shown layer, the selected area, weights the user moved, a chart's selection,
-the demo mask), the dashboard (its tiles as the user arranged them) and the
-Focus board (a proposal under review, the approved focus, the user's budget). The AG-UI
+the demo mask), the dashboard (its tiles as the user arranged them), the
+Focus board (a proposal under review, the approved focus, the user's budget)
+and the report (its sections, the user's edits and ratings). The AG-UI
 adapter puts it in ``state["ag-ui"]["context"]`` as ``{description, value}``
 items, and CopilotKitMiddleware doesn't read it from there.
 
@@ -27,6 +28,7 @@ from langchain_core.messages import HumanMessage
 DESCRIPTION = "resonance.map"
 DASHBOARD = "resonance.dashboard"
 FOCUS = "resonance.focus"
+REPORT = "resonance.report"
 TAGS = {
     DESCRIPTION: ("map_context", "What the user sees on the map right now"),
     DASHBOARD: (
@@ -36,6 +38,10 @@ TAGS = {
     FOCUS: (
         "focus_context",
         "The Focus board as the user has it (your proposal under review, the approved focus, their budget)",
+    ),
+    REPORT: (
+        "report_context",
+        "The report as the user has it (its sections, the ones they edited, their ratings)",
     ),
 }
 

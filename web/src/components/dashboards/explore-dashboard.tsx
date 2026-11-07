@@ -1,21 +1,25 @@
 "use client";
 
-import { ExternalLink, LayoutDashboard, Map as MapIcon } from "lucide-react";
+import { ExternalLink, LayoutDashboard, Map as MapIcon, ScrollText } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { LinkIcon } from "@/components/ui/link-pending";
 import { Segmented } from "@/components/ui/segmented";
 import { useDashboardStage } from "@/lib/dashboards/stage";
+import { useReportStage } from "@/lib/reports/stage";
 import { useShell } from "@/lib/shell";
 import { cn, timeAgo } from "@/lib/utils";
 import { DashboardCanvas } from "./canvas";
 import { useVersionPreview, VersionBanner, VersionHistory } from "./history";
 
-/** Map or dashboard on Explore's stage; shown once the conversation has a dashboard. */
+/** Map, dashboard or report on Explore's stage; shown once the conversation has a dashboard or a report. */
 export function StageSwitch({ left, right }: { left: number; right: number }) {
   const board = useDashboardStage();
-  if (!board || (!board.dashboard && !board.draft.length)) return null;
+  const report = useReportStage();
+  const hasDashboard = !!board && (!!board.dashboard || !!board.draft.length);
+  const hasReport = !!report?.view;
+  if (!board || (!hasDashboard && !hasReport)) return null;
   return (
     <div
       className="pointer-events-none absolute top-[64px] z-[16] flex justify-center max-md:!right-3 max-md:!left-3"
@@ -36,15 +40,32 @@ export function StageSwitch({ left, right }: { left: number; right: number }) {
               </>
             ),
           },
-          {
-            value: "dashboard",
-            label: (
-              <>
-                <LayoutDashboard /> Dashboard
-                {board.draft.length ? <span className="size-1.5 animate-pulse rounded-full bg-accent" /> : null}
-              </>
-            ),
-          },
+          ...(hasDashboard
+            ? [
+                {
+                  value: "dashboard" as const,
+                  label: (
+                    <>
+                      <LayoutDashboard /> Dashboard
+                      {board.draft.length ? <span className="size-1.5 animate-pulse rounded-full bg-accent" /> : null}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+          ...(hasReport
+            ? [
+                {
+                  value: "report" as const,
+                  label: (
+                    <>
+                      <ScrollText /> Report
+                      {report?.writing ? <span className="size-1.5 animate-pulse rounded-full bg-accent" /> : null}
+                    </>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </div>

@@ -1,6 +1,6 @@
 /** Ratings, as the browser and the API see them (lib/server/feedback.ts). */
 
-export const TARGET_KINDS = ["reply", "area", "prescriber", "tile", "material"] as const;
+export const TARGET_KINDS = ["reply", "area", "prescriber", "tile", "material", "report", "section"] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
 
 /** The LangSmith feedback key per target. */
@@ -10,6 +10,8 @@ export const FEEDBACK_KEYS: Record<TargetKind, string> = {
   prescriber: "prescriber_rating",
   tile: "tile_rating",
   material: "material_rating",
+  report: "report_rating",
+  section: "report_section_rating",
 };
 
 export const TARGET_LABELS: Record<TargetKind, string> = {
@@ -18,6 +20,8 @@ export const TARGET_LABELS: Record<TargetKind, string> = {
   prescriber: "Prescribers",
   tile: "Dashboard tiles",
   material: "Drafts",
+  report: "Reports",
+  section: "Report sections",
 };
 
 export interface Rating {
@@ -58,6 +62,14 @@ export const REASONS: Record<TargetKind, { up: string[]; down: string[] }> = {
   material: {
     up: ["Ready for MLR", "Right tone"],
     down: ["Off label", "Wrong audience", "Claims too strong", "Needs Spanish"],
+  },
+  report: {
+    up: ["Ready to share", "Clear recommendation", "Well sourced"],
+    down: ["Missing a section", "Numbers look wrong", "Too long", "Not actionable"],
+  },
+  section: {
+    up: ["Clear", "Well sourced", "Useful"],
+    down: ["Unsupported numbers", "Too long", "Unclear", "Off label"],
   },
 };
 

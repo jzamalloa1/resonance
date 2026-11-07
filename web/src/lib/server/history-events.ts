@@ -79,8 +79,25 @@ export function langchainToAgui(messages: unknown[]): Message[] {
 /**
  * What the UI's panels read from agent state; everything else stays
  * server-side. `async_tasks` is MDA's record of background subagent jobs.
+ * Every canvas key (agent/middleware/canvas.py) and LabelGuard's flags must be
+ * here, or a conversation reopened after the agent server restarts comes back
+ * without them (and the agent loses them too: the browser sends this state
+ * with its next run). verify-routes checks the list against canvas.py.
  */
-const UI_STATE_KEYS = ["todos", USAGE_STATE_KEY, "async_tasks", "workspace", "themes", "map", "weights"];
+export const UI_STATE_KEYS = [
+  "todos",
+  USAGE_STATE_KEY,
+  "async_tasks",
+  "workspace",
+  "themes",
+  "map",
+  "weights",
+  "dashboard",
+  "drivers",
+  "focus",
+  "report",
+  "compliance",
+];
 
 export function uiState(values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};

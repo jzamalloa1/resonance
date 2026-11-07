@@ -15,8 +15,15 @@ export type Bounds = [number, number, number, number];
 
 const cache = new Map<string, Promise<unknown>>();
 
+/** The print page's pass, for the export browser's reads (it has no session). */
+let pass: string | null = null;
+export function setPrintPass(token: string | null) {
+  pass = token;
+}
+
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: "same-origin" });
+  const signed = pass && url.startsWith("/api/") ? `${url}${url.includes("?") ? "&" : "?"}print=${pass}` : url;
+  const res = await fetch(signed, { credentials: "same-origin" });
   if (!res.ok) {
     const error = ((await res.json().catch(() => ({}))) as { error?: string }).error;
     throw new Error(error ?? `${res.status} ${res.statusText}`);

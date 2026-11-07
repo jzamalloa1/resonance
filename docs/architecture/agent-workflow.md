@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-06 — Phase 6 (the driver model, look-alikes, the Focus board, the channel plan and optimizer, the target list)._
+_Last updated: 2026-11-07 — Phase 7 (the report: write_report streaming onto the stage, citations, the writer's review, PDF and PowerPoint exports)._
 
 ```mermaid
 flowchart TB
@@ -44,18 +44,25 @@ flowchart TB
     X2["propose_focus_areas (Focus board)<br/>pauses for approve / edit (drop areas) / reject<br/>→ focus state, map outlines, audited"]:::gate
     X3["plan_channels<br/>trusted channels.py: response curves per area × channel<br/>(rep, digital fitted; the rest benchmarks) → plan artifact,<br/>optimizer split at the budget, focus.plan"]:::tool
     X4["export_target_list<br/>ranked prescribers → XLSX (openpyxl), &lt;11 suppressed,<br/>names out under the mask → exports store"]:::tool
+    W1["write_report<br/>the outreach focus plan, in three streamed calls:<br/>sections by id, figures frozen from state, citations checked<br/>→ a new version in the web app, report state"]:::tool
+    W2["read_report<br/>the report as the user has it, with section ids"]:::tool
+    W3["export_report<br/>the web app prints the report page (headless Chrome)<br/>→ PDF + PPTX in the exports store"]:::tool
   end
 
   L --> T1 & T2 & T3 & T4 & T5
   L --> P1 & D1 & D2 & D3 & M1 & M2 & C1 & C2 & G1 & R1
   L --> X1 & X2 & X3 & X4
+  L --> W1 & W2 & W3
+  W1 --> RPT[("Reports via the internal API<br/>every version kept, the user's edits too")]
+  W3 --> EXP
   X1 --> ART
   X3 --> ART
   X4 --> EXP[("Exports via the internal API<br/>data/exports, downloads audited")]
   X1 --> EV
   X3 --> EV
-  LG["LabelGuard (label from the user's memories)<br/>blocks off-label drafts before they run ·<br/>flags off-label replies → compliance state"]:::gate
+  LG["LabelGuard (label from the user's memories)<br/>blocks off-label drafts and reports before they run ·<br/>flags off-label replies → compliance state"]:::gate
   G1 -.-> LG
+  W1 -.-> LG
   L -.-> LG
   G1 --> ART
 
@@ -66,12 +73,13 @@ flowchart TB
     S4["data-steward<br/>data-room tools + confirm_schema_mapping (HITL)"]:::sub
     S5["insights-miner<br/>list/load_datasets, record_themes · no execute"]:::sub
     S6["outcomes-analyst<br/>fit_driver_model, publish_layer ·<br/>its own execute waits for approval (code shown)"]:::sub
+    S7["writer<br/>read_report → edits for the lead · no shell, no file writes"]:::sub
     GP["general-purpose"]:::sub
   end
-  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & GP
+  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & S7 & GP
   T5 --> AGP["resonance--general-purpose<br/>own graph and thread, wakes the lead"]:::sub
 
-  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance ·<br/>cartography · dashboards · driver-modeling · outreach-playbook"]]
+  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance ·<br/>cartography · dashboards · driver-modeling · outreach-playbook ·<br/>outreach-plan-memo"]]
   SK -.-> L
   SK -.-> SUBS
 
@@ -88,13 +96,10 @@ flowchart TB
 
   subgraph PLANNED["Planned"]
     direction TB
-    Q1["writer (Phase 7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
-    Q2["write_report, report exports PDF/PPTX (Phase 7)"]:::planned
-    Q3["Skill: outreach-plan-memo (Phase 7)"]:::planned
+    Q1["region-scanner async, access-inspector browser (Phase 8)"]:::planned
     Q4["Middleware: StateStreaming, WriteBeforeExecute"]:::planned
   end
-  L -.-> Q1 & Q2
-  Q3 -.-> L
+  L -.-> Q1
   Q4 -.-> MW
 ```
 
@@ -120,9 +125,9 @@ calls inherit it).
 | 0 | `RunContextMiddleware` | around every tool call (incl. `task`), so subagents see who the run is for |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |
-| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view), `weights`, `dashboard`, `drivers` and `focus` (merge reducer: a new approval replaces, a plan update keeps the areas) in state |
-| 3a | `AppContextMiddleware` | what the user sees on the map, the dashboard and the Focus board (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, `resonance.focus`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
-| 3b | `LabelGuardMiddleware` | the label saved as a constraint: checks `draft_outreach_material`'s text before it runs (off label → an error result, the tool never runs) and the lead's replies after each model call (flags into `compliance` state); both audited. Idle without a label |
+| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view), `weights`, `dashboard`, `drivers`, `focus` (merge reducer: a new approval replaces, a plan update keeps the areas) and `report` in state |
+| 3a | `AppContextMiddleware` | what the user sees on the map, the dashboard, the Focus board and the report (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, `resonance.focus`, `resonance.report`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
+| 3b | `LabelGuardMiddleware` | the label saved as a constraint: checks `draft_outreach_material`'s text (every sentence) and `write_report`'s (sentences that plan outreach) before they run (off label → an error result, the tool never runs) and the lead's replies after each model call (flags into `compliance` state); all audited. Idle without a label |
 | 4 | `ToolErrorMiddleware` | a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 5 | `WorkspaceMiddleware` | after file-touching calls: re-list `/workspace`, attribute changes, `workspace` state + events; brackets `execute` for the Console |
 | 6 | `GenerativeUIPromptMiddleware` | appends `agent/genui/catalog.md` (generated from the browser's catalog): how to write ```a2ui fences and which components exist. Static, so cached; the browser sends no catalog |
@@ -147,6 +152,9 @@ to take `execute` away.
 | `map` | `build_area_features`, `publish_layer`, `set_map_view` | the map stage: state, artifact refs (features, points), layers, view |
 | `weights` | `set_weights` | the Weights sliders (animate to the proposal) |
 | `dashboard` | `update_dashboard` | a pointer (id, version, title): the canvas fetches that version; tiles live in the web app with the user's edits |
+| `drivers` | `fit_driver_model` | the driver model's artifact and fit: the Area panel, the Focus board, report figures |
+| `focus` | `propose_focus_areas` (the user's decision), `plan_channels` | the approved areas and prescribers and the plan (artifact, budget): the Focus board, map outlines, report figures |
+| `report` | `write_report` | a pointer (id, version, title) to the conversation's current report: the stage fetches that version |
 | `compliance` | LabelGuardMiddleware | a flag under each off-label reply (message id, findings, label) |
 | `async_tasks` | MDA's async subagents | (jobs tray, Phase 8) |
 
@@ -207,3 +215,31 @@ top areas; the browser re-scores the map on every slider move.
 - **Small cells**: counts 1-10 are blanked in map layers, the area matrix
   (adults, adults with diabetes, brand NBRx), prescriber points, charts and
   dashboard stats. The full list is in [COMPLIANCE.md](../COMPLIANCE.md).
+
+## Reports (Phase 7)
+
+- **write_report** takes one object (`update`): title, subtitle, executive
+  summary, up to four highlight stats, and sections of markdown with up to
+  three figures each. Like the dashboard it reads the current version first,
+  so a call changes only what it names: a section with an id is rewritten, a
+  new one is appended, `remove` takes sections out, and the user's own edits
+  stay. The `outreach-plan-memo` skill has it write the plan in three calls,
+  so the stage fills section by section.
+- **Figures are frozen** from state when written: a map keeps its features,
+  layer, the user's weights (from `<map_context>`, else the agent's) and the
+  approved focus outlined; the plan keeps its artifact and the user's budget
+  (from `<focus_context>`, else the plan's); the area table copies the focus
+  areas with population, index, untapped and look-alike columns only; stats
+  go through `suppress_stat`.
+- **Citations** are inline (`[@places]`, `[@places; @acs]`). The tool checks
+  each against the data catalog, `brand` (the data room, with its files and
+  upload dates) and the conversation's models (`model:drivers`,
+  `model:plan`); near misses map (`cdc_places` → `places`), unknown ones are
+  dropped and named back with what can be cited. References are numbered:
+  cited ones first in reading order, then the figures' own sources.
+- **The writer** (a specialist) reviews a saved report with `read_report` and
+  returns edits; the lead applies them, so the user watches them stream.
+- **export_report** asks the web app to print the report page in headless
+  Chrome and build the deck from the same page's figures; the files land in
+  the exports store with the report's id and version.
+

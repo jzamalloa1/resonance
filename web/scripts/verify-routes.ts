@@ -8,8 +8,9 @@
  * hold their user's charts, memories and ratings stay with their user (a
  * rating finds the trace of the run that made the reply), the run log
  * records trace ids, messages and tool calls, exports (the target list)
- * download only for their user and are audited, and the audit log filters by
- * family.
+ * download only for their user and are audited, reports keep every version,
+ * refuse a stale edit and only show their user's artifacts, the print pass
+ * opens one report for five minutes, and the audit log filters by family.
  *
  *   npm run verify:routes
  *
@@ -226,6 +227,118 @@ async function main() {
   check(dashboards.listDashboards("u-a")[0]?.kinds.stat === 1, "dashboard: listed with its tile kinds");
   check(dashboards.deleteDashboard(v1.id, "u-a") && !dashboards.getDashboard(v1.id, "u-a"), "dashboard: deleted");
 
+  // A reopened conversation keeps every canvas key (and LabelGuard's flags) the agent declares.
+  const { UI_STATE_KEYS } = await import("../src/lib/server/history-events");
+  const canvas = fs.readFileSync(path.resolve(__dirname, "../../agent/middleware/canvas.py"), "utf8");
+  const declared = [...canvas.matchAll(/^ {4}(\w+): NotRequired\[/gm)].map((m) => m[1]);
+  const missing = [...declared, "compliance"].filter((k) => !UI_STATE_KEYS.includes(k));
+  check(
+    declared.length >= 7 && !missing.length,
+    `history: snapshots keep every canvas key (${missing.join(", ") || "all"})`,
+  );
+
+  // Reports: versions, the user's stale edit, ownership of what figures show, exports, the print pass.
+  const reports = await import("../src/lib/server/reports");
+  const section = {
+    id: "s_1",
+    heading: "Where to focus",
+    body: "Edinburg [@places].",
+    figures: [
+      { id: "f_1", kind: "chart", chart: chart.id, sources: ["places"] },
+      { id: "f_2", kind: "stats", stats: [{ value: "<11", label: "Small", suppressed: true }] },
+    ],
+    by: "agent",
+    run: "lg-run-x",
+  };
+  const doc = { summary: "S [@places]", sections: [section], sources: [{ id: "places", name: "PLACES" }] };
+  const rp1 = reports.saveReport("u-a", "agent", { threadId: "t-9", title: "Plan", doc, runId: "lg-run-x" });
+  check(
+    rp1.version === 1 && rp1.editedBy === "agent" && rp1.doc.sections[0].figures.length === 2,
+    "report: the agent creates v1",
+  );
+  const rp2 = reports.saveReport("u-a", "user", {
+    id: rp1.id,
+    doc: { ...doc, sections: [{ ...section, body: "Mine", by: "user" }] },
+    baseVersion: 1,
+    note: "Edited",
+  });
+  check(rp2.version === 2 && rp2.doc.sections[0].by === "user" && rp2.title === "Plan", "report: the user saves v2");
+  failsWith(
+    () => reports.saveReport("u-a", "user", { id: rp1.id, doc, baseVersion: 1 }),
+    409,
+    "report: a stale edit is refused (409)",
+  );
+  failsWith(
+    () => reports.saveReport("u-b", "agent", { threadId: "t-9", title: "x", doc }),
+    403,
+    "report: not into another user's conversation",
+  );
+  failsWith(
+    () =>
+      reports.saveReport("u-a", "agent", {
+        threadId: "t-9",
+        title: "x",
+        doc: {
+          sections: [{ ...section, figures: [{ id: "f_9", kind: "plan", plan: { artifact: chart.id, budget: 1 } }] }],
+        },
+      }),
+    400,
+    "report: a figure must be the user's artifact of the right kind",
+  );
+  failsWith(
+    () => reports.saveReport("u-a", "agent", { threadId: "t-9", title: "x", doc: { sections: [section, section] } }),
+    400,
+    "report: section ids are unique",
+  );
+  failsWith(
+    () => reports.saveReport("u-a", "user", { threadId: "t-9", title: "x", doc }),
+    400,
+    "report: the user can't start one without an id",
+  );
+  check(reports.getReport(rp1.id, "u-b") === null, "report: another user can't read it");
+  check(reports.latestReport("u-a", "t-9")?.id === rp1.id, "report: the conversation's latest");
+  check(
+    reports.reportAtVersion(rp1.id, "u-a", 1)?.doc.sections[0].body === "Edinburg [@places]." &&
+      reports.getReport(rp1.id, "u-a")?.version === 2,
+    "report: looking at v1 changes nothing",
+  );
+  const rp3 = reports.restoreReport(rp1.id, "u-a", 1);
+  check(rp3.version === 3 && rp3.doc.sections[0].by === "agent", "report: restoring v1 makes v3");
+  check(
+    (reports.reportVersionsOf(rp1.id, "u-a") ?? []).map((v) => v.version).join() === "3,2,1" &&
+      reports.reportVersionsOf(rp1.id, "u-b") === null,
+    "report: every version is kept, for its user only",
+  );
+  const pdf = await (await import("../src/lib/server/exports")).saveExport("u-a", {
+    kind: "report_pdf",
+    title: "Plan",
+    filename: "plan-v3.pdf",
+    threadId: "t-9",
+    meta: { report: rp1.id, version: 3, mask: true },
+    content: Buffer.from("%PDF-1.7 fake"),
+  });
+  const listed = reports.listReports("u-a")[0];
+  check(
+    reports.reportExports("u-a", rp1.id)[0]?.id === pdf.id &&
+      listed?.exports[0]?.mask === true &&
+      listed.figures.chart === 1 &&
+      reports.reportExports("u-b", rp1.id).length === 0,
+    "report: its PDF is listed with it, for its user only",
+  );
+  const pass = await import("../src/lib/server/print-token");
+  process.env.BETTER_AUTH_SECRET ||= "verify-secret";
+  const token = pass.printToken(rp1.id, "u-a");
+  check(pass.verifyPrintToken(token, rp1.id) === "u-a", "print pass: opens its report");
+  check(pass.verifyPrintToken(token, "rpt_other") === null, "print pass: not another report");
+  check(pass.verifyPrintToken(token, rp1.id, Date.now() + 6 * 60_000) === null, "print pass: expires in five minutes");
+  check(pass.verifyPrintToken(`${token.split(".")[0]}.x${token.split(".")[1]}`, rp1.id) === null, "print pass: forged");
+  check(
+    pass.printUser(new Request(`http://x/api/artifacts/a?print=${token}`)) === "u-a" &&
+      pass.printUser(new Request("http://x/api/artifacts/a")) === null,
+    "print pass: the print page's reads carry it",
+  );
+  check(reports.deleteReport(rp1.id, "u-a") && !reports.getReport(rp1.id, "u-a"), "report: deleted");
+
   // ---------------------------------------------------------------- memories
   const memories = await import("../src/lib/server/memories");
   threads.claimThread("t-mem", "u-a", init);
@@ -354,10 +467,8 @@ async function main() {
 
   const { listAudit } = await import("../src/lib/server/audit");
   check(
-    listAudit("u-a", { prefixes: ["export."] })
-      .map((r) => r.action)
-      .sort()
-      .join() === "export.create,export.download",
+    [...new Set(listAudit("u-a", { prefixes: ["export."] }).map((r) => r.action))].sort().join() ===
+      "export.create,export.download",
     "audit: an export's creation and download are logged",
   );
   check(
@@ -391,6 +502,26 @@ async function main() {
     comment: "trim it",
   });
   check(r2?.id === r1?.id && r2?.score === -1 && r2.reason === "Too long", "rating: rating again updates it");
+  const onSection = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "section",
+    targetId: "s_1",
+    runId: "lg-run-1",
+    score: 1,
+  });
+  const bogus = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "report",
+    targetId: "r",
+    runId: "nope",
+    score: 1,
+  });
+  check(
+    onSection?.runId === "lg-run-1" && bogus?.runId === "lg-run-1",
+    "rating: a section goes to the run that wrote it (an unknown run falls back)",
+  );
+  feedback.rate("u-a", { threadId: "t-mem", targetKind: "section", targetId: "s_1", score: 0 });
+  feedback.rate("u-a", { threadId: "t-mem", targetKind: "report", targetId: "r", score: 0 });
   check(
     refuse(() => feedback.rate("u-b", { threadId: "t-mem", targetKind: "area", targetId: "78501", score: 1 }), 403),
     "rating: not on another user's conversation",

@@ -2,10 +2,12 @@
 
 Two checks, both with the lexicon in compliance/label.py:
 
-- **Before a guarded tool runs** (``draft_outreach_material``): every text
-  field is checked as a material. Anything off label blocks the call; the tool
+- **Before a guarded tool runs**: ``draft_outreach_material``'s text fields
+  are checked as a material (every sentence), ``write_report``'s as prose (the
+  sentences about outreach: a report may describe who has diabetes, but must
+  not plan outreach off label). Anything off label blocks the call; the tool
   never runs, and the model gets the findings back to revise. Claims MLR would
-  question only warn (the tool keeps them with the draft).
+  question only warn (the material tool keeps them with the draft).
 - **After each of the lead's replies**: its prose is checked where it talks
   about outreach. A finding doesn't undo what streamed; it is recorded in the
   ``compliance`` state key against the message, and the chat shows a flag
@@ -25,7 +27,7 @@ from typing import Any, NotRequired
 from agent_core import app_api
 from agent_core.context import run_context
 from compliance.constraints import LabelRule, rules_of
-from compliance.label import Label, blocking, check, check_fields, labels_from
+from compliance.label import Label, Mode, blocking, check, check_fields, labels_from
 from langchain.agents.middleware import AgentMiddleware, AgentState
 from langchain.agents.middleware.types import ToolCallRequest
 from langchain_core.messages import AIMessage, ToolMessage
@@ -34,10 +36,9 @@ from langgraph.types import Command
 
 from middleware.memories import memories_of
 
-#: Tools whose arguments become outreach material, and the argument holding it.
-GUARDED: dict[str, str] = {"draft_outreach_material": "material"}
 #: Text fields of a material that are checked.
 MATERIAL_FIELDS = ("title", "headline", "body", "call_to_action", "fair_balance", "audience_note")
+REPORT_FIELDS = ("title", "subtitle", "summary")
 MAX_FLAGS = 100
 
 
@@ -59,8 +60,31 @@ def _text(message: AIMessage) -> str:
 
 
 def material_fields(args: dict[str, Any]) -> dict[str, Any]:
-    material = args.get(GUARDED["draft_outreach_material"]) or {}
+    material = args.get("material") or {}
     return {k: material.get(k) for k in MATERIAL_FIELDS if isinstance(material, dict)}
+
+
+def report_fields(args: dict[str, Any]) -> dict[str, Any]:
+    update = args.get("update") or {}
+    if not isinstance(update, dict):
+        return {}
+    fields = {k: update.get(k) for k in REPORT_FIELDS}
+    for i, section in enumerate(update.get("sections") or []):
+        if not isinstance(section, dict):
+            continue
+        fields[f"sections[{i}].heading"] = section.get("heading")
+        fields[f"sections[{i}].body"] = section.get("body")
+        for j, figure in enumerate(section.get("figures") or []):
+            if isinstance(figure, dict):
+                fields[f"sections[{i}].figures[{j}].caption"] = figure.get("caption")
+    return fields
+
+
+#: Guarded tools: how to read their text, how strictly, and what to call it.
+GUARDED: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], Mode, str]] = {
+    "draft_outreach_material": (material_fields, "material", "draft"),
+    "write_report": (report_fields, "prose", "report"),
+}
 
 
 def _thread() -> str | None:
@@ -119,14 +143,15 @@ class LabelGuardMiddleware(AgentMiddleware):
         name = request.tool_call.get("name")
         if name not in GUARDED:
             return None
+        fields_of, mode, noun = GUARDED[name]
         labels = run_labels()
-        found = blocking(check_fields(material_fields(request.tool_call.get("args") or {}), labels))
+        found = blocking(check_fields(fields_of(request.tool_call.get("args") or {}), labels, mode=mode))
         if not found:
             return None
         findings = [f.as_dict() for f in found]
         content = json.dumps(
             {
-                "error": "LabelGuard blocked this draft: it reaches outside the product's label. "
+                "error": f"LabelGuard blocked this {noun}: it reaches outside the product's label. "
                 "Revise the wording (or the audience) and call the tool again; don't argue with the label.",
                 "label": "; ".join(label.summary() for label in labels),
                 "findings": [{k: f[k] for k in ("field", "term", "reason", "excerpt")} for f in findings],

@@ -66,6 +66,8 @@ export interface RateInput {
   targetId: string;
   targetLabel?: string;
   messageId?: string;
+  /** The run that wrote the target, when known (a report section). */
+  runId?: string;
   /** 1, -1, or 0 to take it back. */
   score: 1 | -1 | 0;
   reason?: string | null;

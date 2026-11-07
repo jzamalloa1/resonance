@@ -24,6 +24,7 @@ export function RateButtons({
   id,
   label,
   messageId,
+  runId,
   size = "sm",
   className,
 }: {
@@ -32,6 +33,7 @@ export function RateButtons({
   id: string;
   label?: string;
   messageId?: string;
+  runId?: string;
   size?: "xs" | "sm";
   className?: string;
 }) {
@@ -47,7 +49,7 @@ export function RateButtons({
     }
     setBusy(true);
     try {
-      await rate({ threadId, targetKind: kind, targetId: id, targetLabel: label, messageId, score });
+      await rate({ threadId, targetKind: kind, targetId: id, targetLabel: label, messageId, runId, score });
       setOpen(true);
     } catch (e) {
       toast.error(`Couldn’t save the rating: ${(e as Error).message}`);
@@ -97,6 +99,8 @@ export function RateButtons({
             rating={current}
             kind={kind}
             label={label}
+            messageId={messageId}
+            runId={runId}
             onDone={() => setOpen(false)}
           />
         ) : null}
@@ -109,11 +113,15 @@ function Details({
   rating,
   kind,
   label,
+  messageId,
+  runId,
   onDone,
 }: {
   rating: Rating;
   kind: TargetKind;
   label?: string;
+  messageId?: string;
+  runId?: string;
   onDone: () => void;
 }) {
   const [reason, setReason] = useState(rating.reason);
@@ -131,6 +139,8 @@ function Details({
         targetKind: kind,
         targetId: rating.targetId,
         targetLabel: label,
+        messageId,
+        runId,
         score: rating.score,
         reason,
         comment: comment.trim() || null,

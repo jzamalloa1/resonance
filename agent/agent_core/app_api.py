@@ -36,8 +36,8 @@ def _headers() -> dict[str, str]:
     return {"authorization": f"Bearer {token}", USER_HEADER: user}
 
 
-async def request(method: str, path: str, *, json: Any = None) -> httpx.Response:
-    async with httpx.AsyncClient(base_url=_base(), timeout=httpx.Timeout(60.0, connect=10.0)) as http:
+async def request(method: str, path: str, *, json: Any = None, timeout: float = 60.0) -> httpx.Response:
+    async with httpx.AsyncClient(base_url=_base(), timeout=httpx.Timeout(timeout, connect=10.0)) as http:
         response = await http.request(method, f"/api/internal{path}", headers=_headers(), json=json)
     if response.status_code == 404:
         raise AppApiError(f"Not found in the data room: {path}")
@@ -77,7 +77,7 @@ async def publish_artifact(
 async def publish_export(
     kind: str, title: str, filename: str, content: bytes, meta: dict[str, Any], thread_id: str | None
 ) -> dict[str, Any]:
-    """Store a file for the user to download (a target list; reports later): ``{id, filename, size}``."""
+    """Store a file for the user to download (a target list): ``{id, filename, size}``."""
     body = {
         "kind": kind,
         "title": title,
@@ -97,6 +97,23 @@ async def dashboard(thread_id: str) -> dict[str, Any] | None:
 async def save_dashboard(body: dict[str, Any]) -> dict[str, Any]:
     """Save a new version of the conversation's dashboard: ``{threadId, title, description, tiles, note}``."""
     return (await request("PUT", "/dashboards", json=body)).json()["dashboard"]
+
+
+async def report(thread_id: str, report_id: str | None = None) -> dict[str, Any] | None:
+    """The report ``report_id`` (else the conversation's latest), as the user has it now, or None."""
+    query = f"threadId={thread_id}" + (f"&id={report_id}" if report_id else "")
+    return (await request("GET", f"/reports?{query}")).json()["report"]
+
+
+async def save_report(body: dict[str, Any]) -> dict[str, Any]:
+    """Save a new version of a report: ``{threadId, id (None for a new one), title, doc, note, runId}``."""
+    return (await request("PUT", "/reports", json=body)).json()["report"]
+
+
+async def export_report(report_id: str, formats: list[str], mask: bool) -> list[dict[str, Any]]:
+    """Print the report to PDF and build its deck (the web app's headless browser): the new exports."""
+    body = {"formats": formats, "mask": mask}
+    return (await request("POST", f"/reports/{report_id}/export", json=body, timeout=240.0)).json()["exports"]
 
 
 #: What the agent may write to the audit log (the internal route allows these only).

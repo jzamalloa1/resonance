@@ -11,15 +11,16 @@ Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
 first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
 brand data built from real public data (CMS, CDC, Census). Not medical advice.
 
-> Status: **Phase 4 — generative UI, charts and dashboards** (on `dev`; last
-> release v0.2.0). The agent draws interactive charts in the chat (ECharts:
-> trends with a forecast band, need-vs-resonance quadrants, funnels…), builds
-> dashboards tile by tile on a canvas the user rearranges (every version
-> kept), and answers with generated UI (CopilotKit's native a2ui: area and
-> prescriber cards, ranked area tables). Charts over ZIP areas cross-filter
-> the map. Before that: the map stage with client-side scoring, uploads
-> through a PHI shield, five specialists, the sandbox explorer and console.
-> See [the roadmap](#roadmap).
+> Status: **Phase 7 — reports** (on `feat/reports`; last release v0.3.0).
+> "Write the outreach focus plan" streams a report onto the stage, section by
+> section: the map, the driver model, the channel plan and the approved focus
+> areas as figures, every number cited to its dataset and vintage or to the
+> model that made it. The user edits and rates sections (every version kept),
+> and exports a PDF and a PowerPoint deck printed from the report itself.
+> Before that: the driver model and the Focus board with a budget optimizer
+> (v0.3.0), memories and compliance, charts and dashboards, the map stage,
+> uploads through a PHI shield, the sandbox explorer and console. See
+> [the roadmap](#roadmap).
 
 ## Quickstart
 
@@ -44,7 +45,9 @@ state's Part D prescribers) into `data/cache/` (gitignored); later runs are
 instant. The demo pack is committed; `make demo-pack` regenerates it,
 byte-identical, from the same public data. The design system, with a gallery
 of every chart kind, is at `/styleboard`. Try "Build a brand performance
-dashboard for Velarin in Texas" once the demo pack is mapped.
+dashboard for Velarin in Texas" once the demo pack is mapped, and "Write the
+outreach focus plan for the brand team" once you've approved focus areas and a
+channel plan. Reports are at `/reports`.
 
 ## How it fits together
 
@@ -63,13 +66,15 @@ validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 agent/   Managed Deep Agent: agent.py (factory), instructions.md, agent_core/, middleware/,
-         tools/ (data room, public data, map, charts, dashboard), skills/, publicdata/ (fetch + cache),
+         tools/ (data room, public data, map, charts, dashboard, modeling, report), skills/,
+         publicdata/ (fetch + cache),
          analytics/ (area features, opportunity score, ChartSpec), compliance/ (PHI shield, small-cell
          suppression), genui/ (the UI catalog prompt, generated), trusted/, sandbox/
 bridge/  workspace bridge (FastAPI, 127.0.0.1): PHI shield for uploads, sandbox previews,
          map shapes and drive times
 web/     Next.js 16 app + CopilotKit runtime route, accounts, data room, map stage, charts,
-         dashboards, generated UI catalog, SQLite (data/resonance.sqlite)
+         dashboards, Focus board, reports (reader, print page, PDF/PPTX export), generated UI
+         catalog, SQLite (data/resonance.sqlite)
 data/    demo/ (Velarin pack generator + pack), cache/, uploads/ and artifacts/ (gitignored)
 docs/    architecture diagrams, stack notes, spikes, data sources
 ```
@@ -80,7 +85,8 @@ docs/    architecture diagrams, stack notes, spikes, data sources
 make check     # zero model calls: ruff, pytest (agent, PHI shield, map, charts, dashboards, bridge),
                # mda build, tsc, Biome, adapter replay, route/ownership/artifact/dashboard checks,
                # Run Theater derivations, map checks (scorer parity, ramps), chart checks (spec
-               # parity, mark rules), generated files up to date, one @ag-ui/client
+               # parity, mark rules), plan (optimizer parity), reports (the agent's doc, markdown,
+               # live preview, deck), generated files up to date, one @ag-ui/client
 make generated # rewrite generated files (the agent's UI catalog prompt, the web's source list)
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build
@@ -100,9 +106,9 @@ make mermaid   # render and validate every diagram
 1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
 2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console — done
 3. Map stage: artifacts, layers, weights with client-side scoring, inspector, drive times, demo mask → **v0.2.0**
-4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards — on `dev`
-5. Memories, feedback, compliance
-6. Modeling: drivers, look-alikes, focus board, outreach plan → v0.3.0
-7. Reports (PDF, PPTX, XLSX)
+4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards — done
+5. Memories, feedback, compliance — done
+6. Modeling: drivers, look-alikes, focus board, outreach plan → **v0.3.0**
+7. Reports: written live, cited, versioned; PDF and PowerPoint — on `feat/reports`
 8. Newest-feature showcase: background region scans, browser formulary checks, lineage, replay
 9. Polish → v1.0.0
