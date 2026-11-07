@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
 
 /**
@@ -130,4 +130,172 @@ export const artifacts = sqliteTable(
     index("artifacts_user_thread_idx").on(t.userId, t.threadId),
     index("artifacts_user_sha_idx").on(t.userId, t.sha256),
   ],
+);
+
+/**
+ * Dashboards: tiles on a grid (lib/dashboards/types.ts), one per conversation
+ * that built one. The agent's update_dashboard and the user's edits both save
+ * a new version; `dashboard_versions` keeps every one for history and restore.
+ */
+export const dashboards = sqliteTable(
+  "dashboards",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    title: text("title").notNull(),
+    description: text("description"),
+    tiles: text("tiles", { mode: "json" }).$type<unknown[]>().notNull(),
+    version: integer("version").notNull().default(1),
+    /** "agent" or "user": who saved the current version. */
+    editedBy: text("edited_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    index("dashboards_user_idx").on(t.userId, t.updatedAt),
+    uniqueIndex("dashboards_user_thread_idx").on(t.userId, t.threadId),
+  ],
+);
+
+export const dashboardVersions = sqliteTable(
+  "dashboard_versions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    dashboardId: text("dashboard_id")
+      .notNull()
+      .references(() => dashboards.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    author: text("author").notNull(),
+    title: text("title").notNull(),
+    /** One line on what changed. */
+    note: text("note"),
+    tiles: text("tiles", { mode: "json" }).$type<unknown[]>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [uniqueIndex("dashboard_versions_idx").on(t.dashboardId, t.version)],
+);
+
+/**
+ * What a user asked Resonance to remember: facts it reads, and hard
+ * constraints the app enforces (lib/memories/rules.ts). Only the user saves
+ * one: a click on a "Remember this?" card, their own "remember …" message, the
+ * Memories page, or a "Not a fit" rating. The CopilotKit route puts the
+ * enabled ones in every run's context, server-side.
+ */
+export const memories = sqliteTable(
+  "memories",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "fact" or "constraint". */
+    kind: text("kind").notNull(),
+    /** In the user's words. */
+    text: text("text").notNull(),
+    /** A constraint's rule: label, area or exclude_areas. */
+    rule: text("rule", { mode: "json" }).$type<Record<string, unknown>>(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    /** "chat", "page" or "feedback". */
+    source: text("source").notNull(),
+    threadId: text("thread_id"),
+    /** The `remember` call it came from: a reopened card finds its memory by it. */
+    toolCallId: text("tool_call_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("memories_user_idx").on(t.userId, t.createdAt), index("memories_call_idx").on(t.userId, t.toolCallId)],
+);
+
+/**
+ * Every agent run, as the web server saw it go by: who, which conversation,
+ * Quick or Deep, the LangGraph run id (LangSmith's trace id), the messages it
+ * produced, its tool calls and cost. Ratings find their trace here.
+ */
+export const agentRuns = sqliteTable(
+  "agent_runs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id").notNull(),
+    /** The LangGraph run id, once the stream names it (= the LangSmith trace id). */
+    runId: text("run_id"),
+    depth: text("depth").notNull(),
+    provider: text("provider"),
+    /** "running", "done", "interrupted", "error" or "stopped". */
+    status: text("status").notNull(),
+    messageIds: text("message_ids", { mode: "json" }).$type<string[]>().notNull(),
+    toolCalls: integer("tool_calls").notNull().default(0),
+    /** Millionths of a dollar, from the usage tracker. */
+    costMicroUsd: integer("cost_microusd"),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("agent_runs_thread_idx").on(t.threadId, t.startedAt), index("agent_runs_user_idx").on(t.userId)],
+);
+
+/**
+ * Ratings: a thumb (+1 or -1) with an optional reason and comment, on a reply,
+ * an area, a prescriber, a dashboard tile or a draft. One per user and target
+ * (rating again updates it). Each is also sent to LangSmith as feedback on the
+ * run's trace; `langsmith` records how that went.
+ */
+export const feedback = sqliteTable(
+  "feedback",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    runId: text("run_id"),
+    /** "reply", "area", "prescriber", "tile" or "material". */
+    targetKind: text("target_kind").notNull(),
+    targetId: text("target_id").notNull(),
+    targetLabel: text("target_label"),
+    score: integer("score").notNull(),
+    reason: text("reason"),
+    comment: text("comment"),
+    depth: text("depth"),
+    /** "sent", "failed", "no_run" or "off". */
+    langsmith: text("langsmith").notNull().default("off"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    uniqueIndex("feedback_target_idx").on(t.userId, t.targetKind, t.targetId),
+    index("feedback_user_idx").on(t.userId, t.updatedAt),
+  ],
+);
+
+/**
+ * Files a user downloads: the prescriber target list (XLSX) now, reports
+ * later. The row describes it; the bytes live under data/exports/<user>/.
+ * Every download is audited.
+ */
+export const exports = sqliteTable(
+  "exports",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    /** "target_list" (Phase 6); "report_pdf", "report_pptx" later. */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    filename: text("filename").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    meta: text("meta", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Relative to data/exports/. */
+    storagePath: text("storage_path").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("exports_user_thread_idx").on(t.userId, t.threadId)],
 );

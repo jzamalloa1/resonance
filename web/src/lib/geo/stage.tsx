@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { UseAgentUpdate, useAgent, useAgentContext } from "@/lib/copilotkit/react";
+import { useConstraintRules } from "@/lib/memories/client";
+import { describe, excluded as excludedBy, untestable } from "@/lib/memories/rules";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { type Shapes, useArtifact } from "./data";
 import { type Classes, classOf, divergingClasses, percentileClasses, sequentialClasses, type Theme } from "./ramps";
@@ -9,6 +11,7 @@ import { score } from "./score";
 import {
   type AgentWeights,
   type Artifact,
+  hasColumn,
   type LayerRef,
   type MapState,
   type MapView,
@@ -42,6 +45,17 @@ export interface ShownLayer {
 
 export type WeightSource = "default" | "agent" | "model" | "user";
 
+/** The map panel's tabs: what's colored, one area, the focus plan. */
+export type MapTab = "layers" | "area" | "focus";
+
+/** ZIP areas picked out by a chart (a brush, a quadrant): the map dims the rest. */
+export interface Crossfilter {
+  keys: ReadonlySet<string>;
+  /** Where the selection came from, e.g. the chart's title. */
+  label: string;
+  at: number;
+}
+
 export interface MapStage {
   theme: Theme;
   map: MapState | null;
@@ -61,21 +75,33 @@ export interface MapStage {
   select: (zcta: string | null) => void;
   /** Row of each ZCTA in the features table. */
   rowOf: Map<string, number>;
-  /** Opportunity percentile per ZCTA under the current weights. */
+  /** Opportunity percentile per ZCTA under the current weights (areas the constraints leave in). */
   opportunity: Map<string, number>;
+  /** Areas the user's hard constraints rule out, and why. */
+  excluded: Map<string, string[]>;
+  /** The area rules in force (descriptions), and those the matrix can't test. */
+  constraints: { applied: string[]; untestable: string[] };
   weights: Record<string, number>;
   weightSource: WeightSource;
   agentWeights: AgentWeights | null;
   defaults: Record<string, number>;
   setWeight: (key: string, value: number) => void;
   resetWeights: (to: "agent" | "default") => void;
-  tab: "layers" | "area";
-  setTab: (tab: "layers" | "area") => void;
+  tab: MapTab;
+  setTab: (tab: MapTab) => void;
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
   /** Drive-time areas around the selected area's center, when shown. */
   drive: { zcta: string; shapes: Shapes } | null;
   setDrive: (drive: { zcta: string; shapes: Shapes } | null) => void;
+  crossfilter: Crossfilter | null;
+  /** Select ZIP areas from a chart (null clears). */
+  setCrossfilter: (keys: string[] | null, label?: string) => void;
+  /** Fit the camera to these ZIP areas (a local view; the agent's views still win when newer). */
+  flyTo: (zctas: string[], label?: string) => void;
+  /** The need × resonance quadrant over the map. */
+  lensOpen: boolean;
+  setLensOpen: (open: boolean) => void;
 }
 
 const MapStageContext = createContext<MapStage | null>(null);
@@ -84,6 +110,11 @@ export function useMapStage(): MapStage {
   const ctx = useContext(MapStageContext);
   if (!ctx) throw new Error("useMapStage must be used inside MapStageProvider");
   return ctx;
+}
+
+/** The map stage when there is one (charts also render outside Explore). */
+export function useOptionalMapStage(): MapStage | null {
+  return useContext(MapStageContext);
 }
 
 function useTheme(): Theme {
@@ -117,9 +148,18 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const [shownId, setShownId] = useState<string | null>(null);
   const [pointsOn, setPointsOn] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<"layers" | "area">("layers");
+  const [tab, setTab] = useState<MapTab>("layers");
   const [panelOpen, setPanelOpen] = useState(true);
   const [drive, setDrive] = useState<{ zcta: string; shapes: Shapes } | null>(null);
+  const [crossfilter, setCrossfilterState] = useState<Crossfilter | null>(null);
+  const [localView, setLocalView] = useState<MapView | null>(null);
+  const [lensOpen, setLensOpen] = useState(false);
+  const setCrossfilter = useCallback((keys: string[] | null, label = "Chart selection") => {
+    setCrossfilterState(keys?.length ? { keys: new Set(keys), label, at: Date.now() } : null);
+  }, []);
+  const flyTo = useCallback((zctas: string[], label?: string) => {
+    if (zctas.length) setLocalView({ zctas: zctas.slice(0, 400), label, at: Date.now() });
+  }, []);
 
   // Phones start with the panel folded: the map comes first there.
   useEffect(() => {
@@ -217,16 +257,31 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
       transforms: Object.fromEntries(meta.map((f) => [f.key, f.transform])),
     };
   }, [features]);
+  // Hard constraints (memories): areas that fail one get no score and leave
+  // every ranking; the Python side does the same (tools/map.py `constrained`).
+  const rules = useConstraintRules();
+  const areaRules = useMemo(() => rules.filter((r) => r.type !== "label"), [rules]);
+  const { excluded, constraints } = useMemo(() => {
+    const columns = (name: string) => (features && hasColumn(features, name) ? numbers(features, name) : null);
+    return {
+      excluded: features ? excludedBy(zctas, columns, areaRules) : new Map<string, string[]>(),
+      constraints: { applied: areaRules.map(describe), untestable: features ? untestable(columns, areaRules) : [] },
+    };
+  }, [features, zctas, areaRules]);
   const opportunity = useMemo(() => {
     const out = new Map<string, number>();
     if (!scoring || !Object.keys(display).length) return out;
     const weights = Object.fromEntries(Object.entries(display).filter(([k]) => k in scoring.columns));
-    const { percentile } = score(scoring.columns, weights, scoring.transforms);
-    zctas.forEach((z, i) => {
-      out.set(z, percentile[i]);
+    const keep = zctas.map((z, i) => (excluded.has(z) ? -1 : i)).filter((i) => i >= 0);
+    const columns = excluded.size
+      ? Object.fromEntries(Object.entries(scoring.columns).map(([k, v]) => [k, keep.map((i) => v[i])]))
+      : scoring.columns;
+    const { percentile } = score(columns, weights, scoring.transforms);
+    keep.forEach((row, i) => {
+      out.set(zctas[row], percentile[i]);
     });
     return out;
-  }, [scoring, display, zctas]);
+  }, [scoring, display, zctas, excluded]);
 
   // ------------------------------------------------------------ the shown layer
   const ownArtifact = useArtifact(
@@ -268,6 +323,7 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const selectedRow = selected ? rowOf.get(selected) : undefined;
   const context = useMemo(() => {
     const value: Record<string, string | number | boolean | Record<string, string | number | null> | null> = {};
+    // Keys are snake_case: they are read by the agent (middleware/app_context.py).
     if (map?.state) value.state = map.state;
     if (shownRef) value.layer = shownRef.title;
     if (selected) {
@@ -281,15 +337,33 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
       };
     }
     if (userWeights) value.weights_set_by_user = round(userWeights);
+    if (crossfilter) {
+      const keys = [...crossfilter.keys];
+      value.chart_selection = { from: crossfilter.label, count: keys.length, zctas: keys.slice(0, 30).join(" ") };
+    }
+    if (excluded.size) value.excluded_by_constraints = excluded.size;
+    if (selected && excluded.has(selected)) value.selected_area_excluded_by = (excluded.get(selected) ?? []).join("; ");
     if (shell.mask) value.mask = true;
     return value;
-  }, [map?.state, shownRef, selected, selectedRow, features, opportunity, userWeights, shell.mask]);
+  }, [
+    map?.state,
+    shownRef,
+    selected,
+    selectedRow,
+    features,
+    opportunity,
+    userWeights,
+    crossfilter,
+    excluded,
+    shell.mask,
+  ]);
   useAgentContext({ description: "resonance.map", value: context });
 
+  const agentView = map?.view ?? null;
   const value: MapStage = {
     theme,
     map,
-    view: map?.view ?? null,
+    view: localView && (!agentView || localView.at > agentView.at) ? localView : agentView,
     features,
     points,
     loading: featuresRes.loading || pointsRes.loading,
@@ -310,6 +384,8 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
     },
     rowOf,
     opportunity,
+    excluded,
+    constraints,
     weights: display,
     weightSource,
     agentWeights,
@@ -322,6 +398,14 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
     setPanelOpen,
     drive,
     setDrive,
+    crossfilter,
+    setCrossfilter,
+    flyTo,
+    lensOpen,
+    setLensOpen: (open) => {
+      setLensOpen(open);
+      if (!open) setCrossfilterState(null);
+    },
   };
   return <MapStageContext.Provider value={value}>{children}</MapStageContext.Provider>;
 }

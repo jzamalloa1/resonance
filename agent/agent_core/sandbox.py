@@ -171,17 +171,25 @@ async def run(
         sandbox = await _sandbox_client().get_sandbox(name)
         done = asyncio.Event()
         pumper = asyncio.create_task(pump(done))
-        try:
-            result = await sandbox.run(
-                command,
+        # The stream can lose the command's exit (seen live: the script had
+        # finished, the stream waited half an hour, then "Command not found").
+        # The command leaves its exit code in a marker file; a watcher reads it,
+        # and if the stream hasn't closed shortly after, the run ends with the
+        # output collected so far.
+        marker = f"/tmp/resonance-{command_id}.exit"
+        stream = asyncio.create_task(
+            sandbox.run(
+                f"( {command} ); code=$?; echo $code > {marker}; exit $code",
                 timeout=timeout,
                 on_stdout=collect("stdout", stdout),
                 on_stderr=collect("stderr", stderr),
             )
+        )
+        try:
+            exit_code = await _await_exit(stream, backend, marker, timeout)
         finally:
             done.set()
             await pumper
-        exit_code = result.exit_code
         await flush()
     except SandboxUnavailable:
         response = await backend.aexecute(command, timeout=timeout)
@@ -192,6 +200,47 @@ async def run(
     seconds = round(time.monotonic() - started, 2)
     await events.console(call_id, command_id, "end", exit_code=exit_code, seconds=seconds)
     return RunResult(exit_code, "".join(stdout), "".join(stderr), seconds)
+
+
+#: How often the watcher reads the exit marker, and how long the stream gets to close after it.
+MARKER_POLL = 4.0
+MARKER_GRACE = 6.0
+
+
+async def _read_marker(backend: Any, marker: str) -> int | None:
+    try:
+        response = await asyncio.wait_for(backend.aexecute(f"cat {marker} 2>/dev/null"), 15)
+    except Exception:  # noqa: BLE001 - the watcher must never fail the run
+        return None
+    code = (getattr(response, "output", "") or "").strip()
+    return int(code) if code.lstrip("-").isdigit() else None
+
+
+async def _await_exit(stream: asyncio.Task, backend: Any, marker: str, timeout: int) -> int | None:
+    """The command's exit code: from the stream, or from its marker when the stream loses it."""
+    deadline = time.monotonic() + timeout + 15
+    while True:
+        finished, _ = await asyncio.wait({stream}, timeout=MARKER_POLL)
+        if finished:
+            try:
+                return stream.result().exit_code
+            except Exception as error:  # noqa: BLE001 - the stream broke; the marker may still know
+                code = await _read_marker(backend, marker)
+                if code is None:
+                    raise
+                print(f"[resonance] sandbox stream failed ({error}); exit {code} from the marker")
+                return code
+        code = await _read_marker(backend, marker)
+        if code is not None:
+            finished, _ = await asyncio.wait({stream}, timeout=MARKER_GRACE)
+            if finished and not stream.exception():
+                return stream.result().exit_code
+            stream.cancel()
+            print(f"[resonance] sandbox stream didn't close; exit {code} from the marker")
+            return code
+        if time.monotonic() > deadline:
+            stream.cancel()
+            raise TimeoutError(f"The command didn't finish within {timeout} s.")
 
 
 def python(script_path: str, *args: str) -> str:

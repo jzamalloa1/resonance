@@ -2,8 +2,14 @@
  * Zero-cost checks for the CopilotKit route's guard rails, on a throwaway
  * database: the path classifier matches the runtime's router, thread claims
  * give a thread to its first user and refuse everyone else, the internal
- * API (the agent's way into the data room) wants the token and a user, and
- * artifacts (map layers) are stored for one user and read back only by them.
+ * API (the agent's way into the data room) wants the token and a user,
+ * artifacts (map layers, charts) are stored for one user and read back only
+ * by them, dashboards keep every version, refuse a stale edit and only
+ * hold their user's charts, memories and ratings stay with their user (a
+ * rating finds the trace of the run that made the reply), the run log
+ * records trace ids, messages and tool calls, exports (the target list)
+ * download only for their user and are audited, and the audit log filters by
+ * family.
  *
  *   npm run verify:routes
  *
@@ -16,6 +22,7 @@ import path from "node:path";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
 process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
 process.env.RESONANCE_ARTIFACTS = path.join(dir, "artifacts");
+process.env.RESONANCE_EXPORTS = path.join(dir, "exports");
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -129,8 +136,291 @@ async function main() {
     }
   };
   await refused({ kind: "area", title: "x", threadId: "t-9", data: table }, 403, "artifact: not into another's thread");
-  await refused({ kind: "chart", title: "x", data: table }, 400, "artifact: unknown kind");
+  await refused({ kind: "pie", title: "x", data: table }, 400, "artifact: unknown kind");
   await refused({ kind: "area", title: "x", data: { columns: ["a"], data: [[1, 2]] } }, 400, "artifact: ragged rows");
+  await refused(
+    { kind: "chart", title: "x", meta: { spec: { kind: "bar", title: "x", x: "zcta", y: "nope" } }, data: table },
+    400,
+    "chart: a spec naming a missing column is refused",
+  );
+  await refused({ kind: "chart", title: "x", meta: { spec: { kind: "pie" } }, data: table }, 400, "chart: bad spec");
+  const chart = await artifacts.publishArtifact("u-a", {
+    kind: "chart",
+    title: "Values",
+    threadId: "t-9",
+    meta: { spec: { kind: "bar", title: "Values", x: "zcta", y: "v" } },
+    data: table,
+  });
+  check(chart.kind === "chart", "chart: published");
+
+  // Dashboards: versions, the user's stale edit, ownership of what tiles show.
+  const dashboards = await import("../src/lib/server/dashboards");
+  const stat = { id: "t_s", kind: "stat", title: "NBRx", layout: { x: 0, y: 0, w: 3, h: 3 }, stat: { value: 1 } };
+  const v1 = dashboards.saveDashboard("u-a", "agent", { threadId: "t-9", title: "Board", tiles: [stat] });
+  check(v1.version === 1 && v1.editedBy === "agent" && v1.tiles.length === 1, "dashboard: the agent creates v1");
+  const v2 = dashboards.saveDashboard("u-a", "user", {
+    id: v1.id,
+    tiles: [{ ...stat, title: "Mine" }],
+    baseVersion: 1,
+    note: "Renamed",
+  });
+  check(v2.version === 2 && v2.tiles[0].title === "Mine", "dashboard: the user saves v2");
+  const failsWith = (fn: () => unknown, status: number, msg: string) => {
+    try {
+      fn();
+      check(false, msg);
+    } catch (error) {
+      check((error as { status?: number }).status === status, msg);
+    }
+  };
+  failsWith(
+    () => dashboards.saveDashboard("u-a", "user", { id: v1.id, tiles: [], baseVersion: 1 }),
+    409,
+    "dashboard: a stale edit is refused (409)",
+  );
+  failsWith(
+    () => dashboards.saveDashboard("u-b", "agent", { threadId: "t-9", tiles: [] }),
+    403,
+    "dashboard: not into another user's conversation",
+  );
+  failsWith(
+    () =>
+      dashboards.saveDashboard("u-a", "agent", {
+        threadId: "t-9",
+        tiles: [{ id: "t_c", kind: "chart", title: "x", chart: "art_nope", layout: { x: 0, y: 0, w: 6, h: 5 } }],
+      }),
+    400,
+    "dashboard: a chart tile must be the user's chart",
+  );
+  failsWith(
+    () => dashboards.saveDashboard("u-a", "agent", { threadId: "t-9", tiles: [stat, stat] }),
+    400,
+    "dashboard: tile ids are unique",
+  );
+  const pinned = dashboards.pinChart("u-a", "t-9", chart.id);
+  check(
+    pinned.version === 3 && pinned.tiles.some((t) => t.chart === chart.id && t.by === "user"),
+    "dashboard: pinning a chart adds a tile",
+  );
+  check(dashboards.pinChart("u-a", "t-9", chart.id).version === 3, "dashboard: pinning twice changes nothing");
+  failsWith(() => dashboards.pinChart("u-b", "t-9", chart.id), 404, "dashboard: no pinning another user's chart");
+  check(dashboards.getDashboard(v1.id, "u-b") === null, "dashboard: another user can't read it");
+  const seen = dashboards.dashboardAtVersion(v1.id, "u-a", 1);
+  check(
+    seen?.dashboard.version === 1 &&
+      seen.dashboard.tiles[0].title === "NBRx" &&
+      dashboards.getDashboard(v1.id, "u-a")?.version === 3,
+    "dashboard: looking at v1 changes nothing",
+  );
+  check(
+    dashboards.dashboardAtVersion(v1.id, "u-b", 1) === null && dashboards.dashboardAtVersion(v1.id, "u-a", 99) === null,
+    "dashboard: no other user's versions, no missing ones",
+  );
+  const restored = dashboards.restoreDashboard(v1.id, "u-a", 1);
+  check(restored.version === 4 && restored.tiles[0].title === "NBRx", "dashboard: restoring v1 makes v4");
+  const history = dashboards.dashboardVersionsOf(v1.id, "u-a") ?? [];
+  check(
+    history.map((v) => v.version).join(",") === "4,3,2,1" && history[0].note === "Restored version 1",
+    "dashboard: every version is kept",
+  );
+  check(dashboards.listDashboards("u-a")[0]?.kinds.stat === 1, "dashboard: listed with its tile kinds");
+  check(dashboards.deleteDashboard(v1.id, "u-a") && !dashboards.getDashboard(v1.id, "u-a"), "dashboard: deleted");
+
+  // ---------------------------------------------------------------- memories
+  const memories = await import("../src/lib/server/memories");
+  threads.claimThread("t-mem", "u-a", init);
+  const label = { type: "label", indication: "type 2 diabetes", min_age: 18, product: "Velarin" };
+  const m1 = memories.createMemory("u-a", {
+    kind: "constraint",
+    text: "Our label is adults 18+",
+    rule: label,
+    source: "chat",
+    threadId: "t-mem",
+    toolCallId: "call-1",
+  });
+  const again = memories.createMemory("u-a", { kind: "constraint", text: "again", rule: label, toolCallId: "call-1" });
+  check(again.id === m1.id, "memory: saving one remember call twice keeps one memory");
+  const refuse = (fn: () => unknown, status: number) => {
+    try {
+      fn();
+      return false;
+    } catch (error) {
+      return (error as { status?: number }).status === status;
+    }
+  };
+  check(
+    refuse(() => memories.createMemory("u-a", { kind: "constraint", text: "no rule" }), 400),
+    "memory: a constraint needs a rule",
+  );
+  check(
+    refuse(
+      () =>
+        memories.createMemory("u-a", {
+          kind: "constraint",
+          text: "x",
+          rule: { type: "area", column: "x", op: "<", value: 1 },
+        }),
+      400,
+    ),
+    "memory: an unknown column is refused",
+  );
+  check(
+    refuse(() => memories.createMemory("u-b", { kind: "fact", text: "mine", threadId: "t-mem" }), 403),
+    "memory: not on another user's conversation",
+  );
+  memories.createMemory("u-a", { kind: "fact", text: "We cover Texas.", source: "page" });
+  memories.createMemory("u-b", { kind: "fact", text: "Bob's fact" });
+  check(
+    memories.listMemories("u-a").length === 2 && memories.listMemories("u-b").length === 1,
+    "memory: each user sees their own",
+  );
+  memories.updateMemory("u-a", m1.id, { enabled: false });
+  check(
+    memories.contextMemories("u-a").length === 1 && memories.contextMemories("u-a")[0].kind === "fact",
+    "memory: switched-off memories stay out of the run context",
+  );
+  check(
+    refuse(() => memories.updateMemory("u-b", m1.id, { text: "hijack" }), 404),
+    "memory: another user can't edit it",
+  );
+  check(
+    !memories.deleteMemory("u-b", m1.id) && memories.deleteMemory("u-a", m1.id),
+    "memory: only its user forgets it",
+  );
+
+  // ---------------------------------------------------------------- runs and ratings
+  const { observeRun, runFor } = await import("../src/lib/server/runs");
+  const run = observeRun({
+    userId: "u-a",
+    threadId: "t-mem",
+    depth: "quick",
+    provider: "anthropic",
+    inputIds: new Set(["u1"]),
+  });
+  run?.event({ type: "TEXT_MESSAGE_START", messageId: "msg-1" });
+  run?.event({ type: "TOOL_CALL_START", toolCallId: "call-a", toolCallName: "render_chart" });
+  run?.event({ type: "TOOL_CALL_START", toolCallId: "call-a", toolCallName: "render_chart" });
+  run?.event({
+    type: "MESSAGES_SNAPSHOT",
+    messages: [
+      { id: "u1", role: "user" },
+      { id: "msg-2", role: "assistant" },
+    ],
+  });
+  run?.event({ type: "RUN_FINISHED", runId: "lg-run-1" });
+  run?.end();
+  const found = runFor("u-a", "t-mem", "msg-2");
+  check(found?.runId === "lg-run-1" && found.depth === "quick", "runs: a message finds the run (trace) that made it");
+  check(runFor("u-a", "t-mem", "nope")?.runId === "lg-run-1", "runs: otherwise the conversation's latest run");
+  check(runFor("u-b", "t-mem", "msg-2") === null, "runs: never another user's run");
+  // Exports: the agent stores a file for its user; only they download it, and both are audited.
+  const exports = await import("../src/lib/server/exports");
+  const xlsx = Buffer.from("PK\u0003\u0004 fake workbook");
+  const saved = await exports.saveExport("u-a", {
+    kind: "target_list",
+    title: "Texas targets",
+    filename: "target list tx.xlsx",
+    threadId: "t-9",
+    meta: { rows: 12 },
+    content: xlsx.toString("base64"),
+  });
+  check(
+    saved.id.startsWith("exp_") && saved.filename === "target_list_tx.xlsx" && saved.mime.includes("spreadsheetml"),
+    "export: stored with a safe name and its type",
+  );
+  const back = await exports.readExport(saved.id, "u-a");
+  check(back?.bytes.equals(xlsx) === true, "export: its user downloads the same bytes");
+  check((await exports.readExport(saved.id, "u-b")) === null, "export: another user gets nothing");
+  const refusedExport = async (input: Record<string, unknown>, status: number, msg: string) => {
+    try {
+      await exports.saveExport("u-b", input);
+      check(false, msg);
+    } catch (error) {
+      check((error as { status?: number }).status === status, msg);
+    }
+  };
+  const content = xlsx.toString("base64");
+  await refusedExport(
+    { kind: "target_list", title: "x", filename: "a.xlsx", threadId: "t-9", content },
+    403,
+    "export: not into another's thread",
+  );
+  await refusedExport(
+    { kind: "target_list", title: "x", filename: "a.exe", content },
+    400,
+    "export: unknown file type",
+  );
+  await refusedExport({ kind: "report", title: "x", filename: "a.pdf", content }, 400, "export: unknown kind");
+
+  const { listAudit } = await import("../src/lib/server/audit");
+  check(
+    listAudit("u-a", { prefixes: ["export."] })
+      .map((r) => r.action)
+      .sort()
+      .join() === "export.create,export.download",
+    "audit: an export's creation and download are logged",
+  );
+  check(
+    listAudit("u-a", { prefixes: ["agent."] }).filter((r) => r.action === "agent.tool").length === 1,
+    "audit: one row per tool call, filtered by family",
+  );
+  check(
+    listAudit("u-a", { prefixes: ["memory."] }).every((r) => r.action.startsWith("memory.")) &&
+      listAudit("u-a", { prefixes: ["memory."] }).length >= 3,
+    "audit: memory saves, edits and deletes are logged",
+  );
+
+  const feedback = await import("../src/lib/server/feedback");
+  const r1 = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "reply",
+    targetId: "msg-2",
+    messageId: "msg-2",
+    score: 1,
+  });
+  check(
+    r1?.runId === "lg-run-1" && r1.depth === "quick" && r1.langsmith === "off",
+    "rating: on the reply's run (LangSmith off here)",
+  );
+  const r2 = feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "reply",
+    targetId: "msg-2",
+    score: -1,
+    reason: "Too long",
+    comment: "trim it",
+  });
+  check(r2?.id === r1?.id && r2?.score === -1 && r2.reason === "Too long", "rating: rating again updates it");
+  check(
+    refuse(() => feedback.rate("u-b", { threadId: "t-mem", targetKind: "area", targetId: "78501", score: 1 }), 403),
+    "rating: not on another user's conversation",
+  );
+  check(
+    refuse(() => feedback.rate("u-a", { targetKind: "planet", targetId: "x", score: 1 }), 400),
+    "rating: unknown targets are refused",
+  );
+  feedback.rate("u-a", {
+    threadId: "t-mem",
+    targetKind: "area",
+    targetId: "78501",
+    score: -1,
+    reason: "Not a fit: rural access",
+  });
+  check(feedback.listRatings("u-a", { threadId: "t-mem" }).length === 2, "rating: listed per conversation");
+  check(
+    feedback.rate("u-a", { threadId: "t-mem", targetKind: "area", targetId: "78501", score: 0 }) === null,
+    "rating: score 0 takes it back",
+  );
+  const { feedbackStats } = await import("../src/lib/feedback/stats");
+  const stats = feedbackStats(feedback.listRatings("u-a"), Date.now());
+  check(
+    stats.total === 1 && stats.byKind.reply.down === 1 && stats.reasons[0]?.reason === "Too long",
+    "feedback: stats by target and reason",
+  );
+  check(
+    stats.weekly.rows.length === 12 && stats.weekly.rows.at(-1)?.[2] === 1,
+    "feedback: this week's rating is in the last bucket",
+  );
 }
 
 main()

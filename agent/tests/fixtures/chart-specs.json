@@ -1,0 +1,16 @@
+{
+  "_doc": "ChartSpec cases both twins must agree on: agent/analytics/charts.py (tests/test_charts.py) and web/src/lib/charts/spec.ts (web/scripts/verify-charts.ts). `valid` is schema validity; `problems` what check_spec reports against `columns`.",
+  "cases": [
+    {"name": "bar", "spec": {"kind": "bar", "title": "Top counties", "x": "county", "y": "n", "sort": "desc"}, "columns": ["county", "n"], "valid": true, "problems": []},
+    {"name": "line with band", "spec": {"kind": "line", "title": "NBRx", "x": "week", "y": ["nbrx", "forecast"], "band": {"lower": "lo", "upper": "hi"}, "split": "2026-09-28", "dashed": ["forecast"]}, "columns": ["week", "nbrx", "forecast", "lo", "hi"], "valid": true, "problems": []},
+    {"name": "quadrant linked", "spec": {"kind": "quadrant", "title": "Need vs resonance", "x": "need", "y": "res", "key": "zcta", "link": "zcta", "quadrant": {"y": 100, "focus": "br"}}, "columns": ["zcta", "need", "res"], "valid": true, "problems": []},
+    {"name": "missing column", "spec": {"kind": "bar", "title": "Top", "x": "county", "y": "n"}, "columns": ["county"], "valid": true, "problems": ["no column \"n\""]},
+    {"name": "missing field", "spec": {"kind": "sankey", "title": "Funnel", "source": "a", "value": "v"}, "columns": ["a", "v"], "valid": true, "problems": ["sankey needs \"target\""]},
+    {"name": "radar needs three dims", "spec": {"kind": "radar", "title": "Compare", "label": "area", "dims": ["a", "b"]}, "columns": ["area", "a", "b"], "valid": true, "problems": ["radar needs at least 3 dims"]},
+    {"name": "series and several y", "spec": {"kind": "line", "title": "x", "x": "w", "y": ["a", "b"], "series": "s"}, "columns": ["w", "a", "b", "s"], "valid": true, "problems": ["use either several \"y\" columns or \"series\", not both"]},
+    {"name": "unknown kind", "spec": {"kind": "pie", "title": "Share"}, "columns": [], "valid": false},
+    {"name": "unknown field", "spec": {"kind": "bar", "title": "x", "x": "a", "y": "b", "colour": "red"}, "columns": ["a", "b"], "valid": false},
+    {"name": "no title", "spec": {"kind": "bar", "x": "a", "y": "b"}, "columns": ["a", "b"], "valid": false},
+    {"name": "limit too high", "spec": {"kind": "table", "title": "t", "limit": 9000}, "columns": [], "valid": false}
+  ]
+}

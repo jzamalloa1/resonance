@@ -13,6 +13,8 @@ dev = [
     "honcho>=2.0",
     # The demo-pack generator writes the field-insights PDF (data/demo/).
     "fpdf2>=2.8",
+    "scikit-learn>=1.7",
+    "shap>=0.48",
 ]
 
 [tool.uv]

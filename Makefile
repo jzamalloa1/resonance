@@ -7,7 +7,7 @@ MDA_VERSION := 0.10.0
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
-.PHONY: help install dev agent web bridge check check-agent check-web build mermaid demo-pack
+.PHONY: help install dev agent web bridge check check-agent check-web build mermaid demo-pack generated
 
 help:
 	@echo "make install   — Python workspace + web dependencies"
@@ -19,6 +19,7 @@ help:
 	@echo "make build     — production Next build"
 	@echo "make mermaid   — render and validate every diagram in docs/"
 	@echo "make demo-pack — regenerate the synthetic Velarin pack (data/demo/)"
+	@echo "make generated — rewrite files made from other code (UI catalog prompt, sources)"
 
 install:
 	uv sync --all-packages
@@ -53,6 +54,10 @@ check-web:
 	cd web && npm run verify:routes
 	cd web && npm run verify:run-theater
 	cd web && npm run verify:map
+	cd web && npm run verify:plan
+	cd web && npm run verify:charts
+	cd web && npm run genui:check
+	@cd agent && uv run --quiet python -m publicdata.catalog | diff -q - ../web/src/lib/generated/sources.json > /dev/null && echo "sources.json: up to date" || { echo "web/src/lib/generated/sources.json is stale: make generated"; exit 1; }
 	cd web && npm ls @ag-ui/client > /dev/null && echo "@ag-ui/client: one copy"
 
 build:
@@ -63,3 +68,10 @@ mermaid:
 
 demo-pack:
 	uv run python data/demo/generate.py
+
+# The agent's generative UI prompt (from the browser's catalog) and the
+# browser's copy of the source catalog (from the agent's); `make check` fails
+# when either is stale.
+generated:
+	cd web && npm run genui:export
+	cd agent && uv run --quiet python -m publicdata.catalog > ../web/src/lib/generated/sources.json

@@ -1,9 +1,9 @@
 import type { RunAgentInput } from "@ag-ui/client";
-import { LangGraphAgent } from "@ag-ui/langgraph";
+import { LangGraphAgent, type LangGraphAgentConfig } from "@ag-ui/langgraph";
 import { Observable } from "rxjs";
 import { toLangChainContent } from "./attachments";
 import { addressResume, type PendingInterrupt, resumeMap } from "./interrupt-resume";
-import { CONTEXT_KEY, headerValue, runContextFromHeaders, USER_HEADER } from "./run-context";
+import { CONTEXT_KEY, type Depth, headerValue, runContextFromHeaders, USER_HEADER } from "./run-context";
 import { SubagentTracker, withoutReasoningMessages, withoutSubagentMessages } from "./subagent-tracker";
 import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
 
@@ -20,27 +20,88 @@ import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
  * - **Usage per model call** from RAW events (§6.4, usage-tracker.ts).
  * - **Keyed resume** for several pending interrupts (§6.5, interrupt-resume.ts).
  * - **Rewind** from a user message (§6.6).
- * - **Everything as `context`** (§6.7, `shapePayloadConfig` below).
+ * - **Everything as `context`** (§6.7, `shapePayloadConfig` below), with the
+ *   user's memories added server-side (`hooks.memories`).
+ *
+ * `hooks` come from the route (server code this class must not import, so the
+ * adapter checks can run it outside Next): the user's memories for the run's
+ * context, and an observer that sees every event of every run (the run log,
+ * tool-call audit rows, cost).
  *
  * `npx tsx scripts/verify-adapter.ts` replays the cases through the stock
  * adapter and this class; run it on every @ag-ui/langgraph bump and drop a
  * patch once the stock adapter passes.
  */
+export interface RunMeta {
+  userId: string;
+  threadId: string;
+  depth: Depth;
+  provider?: string;
+  /** Messages the run started with: anything else in a snapshot is the run's. */
+  inputIds: Set<string>;
+}
+
+export interface RunObserver {
+  event(event: { type: string; [key: string]: unknown }): void;
+  /** The stream ended without RUN_FINISHED or RUN_ERROR (stopped, dropped). */
+  end(): void;
+}
+
+export interface ResonanceHooks {
+  /** The user's enabled memories, as the run context carries them. */
+  memories?: (userId: string) => unknown[];
+  observe?: (meta: RunMeta) => RunObserver | undefined;
+}
+
+export type ResonanceAgentConfig = LangGraphAgentConfig & { hooks?: ResonanceHooks };
+
 export class ResonanceAgent extends LangGraphAgent {
+  // biome-ignore lint/complexity/noUselessConstructor: widens the accepted config to carry `hooks`
+  constructor(config: ResonanceAgentConfig) {
+    super(config);
+  }
+
+  get hooks(): ResonanceHooks {
+    return (this.config as ResonanceAgentConfig).hooks ?? {};
+  }
+
   override run(input: RunAgentInput): ReturnType<LangGraphAgent["run"]> {
     const tracker = new SubagentTracker(input.messages);
     const { input: cleaned, previous } = takeUsageFromInput(withoutReasoningMessages(withoutSubagentMessages(input)));
     const usage = new UsageTracker(previous);
+    const block = runContextFromHeaders(this.headers);
+    const observer =
+      block && input.threadId
+        ? this.hooks.observe?.({
+            userId: block.userId,
+            threadId: input.threadId,
+            depth: block.depth,
+            provider: block.provider,
+            inputIds: new Set(input.messages.map((m) => m.id)),
+          })
+        : undefined;
     const source = super.run(cleaned);
     return new Observable((subscriber) => {
       const sub = source.subscribe({
         next: (event) => {
-          for (const out of usage.process(tracker.process(event))) subscriber.next(out);
+          for (const out of usage.process(tracker.process(event))) {
+            observer?.event(out as never);
+            subscriber.next(out);
+          }
         },
-        error: (err) => subscriber.error(err),
-        complete: () => subscriber.complete(),
+        error: (err) => {
+          observer?.end();
+          subscriber.error(err);
+        },
+        complete: () => {
+          observer?.end();
+          subscriber.complete();
+        },
       });
-      return () => sub.unsubscribe();
+      return () => {
+        observer?.end();
+        sub.unsubscribe();
+      };
     });
   }
 
@@ -159,7 +220,14 @@ function shapeAsContext(this: ResonanceAgent, config: unknown): Shaped {
     context: {
       ...(shaped.context ?? {}),
       copilotkit_forwarded_headers: forwarded,
-      [CONTEXT_KEY]: block ? { user_id: block.userId, depth: block.depth, provider: block.provider } : {},
+      [CONTEXT_KEY]: block
+        ? {
+            user_id: block.userId,
+            depth: block.depth,
+            provider: block.provider,
+            memories: this.hooks.memories?.(block.userId) ?? [],
+          }
+        : {},
     },
   };
 }

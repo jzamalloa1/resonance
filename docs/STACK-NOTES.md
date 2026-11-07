@@ -25,12 +25,39 @@ within each section.
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
+| | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
 | | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.14 / 1.7.14 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
 | | `@xyflow/react` / `motion` / `radix-ui` / `cmdk` / `sonner` | 12.12.0 / 14.9.0 / 1.8.1 / 1.1.1 / 2.0.8 |
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-04 — Native generative UI works in 1.83, under `/v2/generative-ui`**
+  (`createGenerativeUI`, `standardUI`, `exportA2UICatalog`,
+  `useGenerativeUIFunction`; the provider takes `generativeUI`). We use the
+  **markdown transport** with `sendContext: false, includeCatalog: false`:
+  the model writes ```a2ui fences and `CopilotChatAssistantMessage` renders
+  them itself. The **tool transport** (`render_ui`, validated by the
+  runtime's `GenerativeUIMiddleware`) adds a frontend tool and puts its guide
+  in run context, which our LangGraph path keeps out of the prompt
+  (`state["ag-ui"]["context"]`, below), and a frontend tool ends the graph.
+- **2026-11-04 — With `sendContext: false` the backend writes the prompt.**
+  The full A2UI catalog export of the standard set is ~210K characters;
+  `web/scripts/export-genui.ts` writes a compact listing (types only, shared
+  layout props once, a slim cut of components: ~23K characters) plus
+  CopilotKit's own `buildGenerativeUIMarkdownGuidelines` to
+  `agent/genui/catalog.md`, which the lead's middleware appends to the system
+  prompt (static, so cached). `make check` fails if it's stale.
+- **2026-11-04 — Agent-side function calls are off in 1.83**
+  (`GENERATIVE_UI_AGENT_FUNCTION_CALLS = false` in shared): fences can bind
+  app functions to user events (`{"functionCall": …}`), but the agent can't
+  call them directly; it drives the app through backend tools as before.
+- **2026-11-04 — `standardUI.definitions` is type-only.** At run time the
+  components are a `Map` (`ui.components`), and `ui.manifestComponents` is
+  exactly what the model sees (props as JSON Schema, events, slots).
+  `standardUI.omit([...])` takes names; a component we define with the same
+  name (our `Chart`) needs the standard one omitted first.
 
 - **2026-11-03 — `useAgentContext` values reach the graph as
   `state["ag-ui"]["context"]`** (`[{description, value}]`, value a JSON
@@ -252,6 +279,119 @@ within each section.
 - **2026-11-01 — `hooks.after` sees `ctx.context.newSession`** for sign-up and
   both sign-in paths (`/sign-in/email`, `/passkey/verify-authentication`):
   that's where the audit rows come from.
+
+## Memories, ratings and compliance (Phase 5)
+
+- **2026-11-04 — `useComponent` hides the tool call id**: its render gets only
+  the parsed args. A card that must know which call it is (to save once, and
+  to find what it saved when the conversation reopens) uses `useFrontendTool`
+  with `followUp: false` and a `render` (props: `toolCallId`, `args`,
+  `status`, `result`). `useComponent` is that plus a description prefix.
+- **2026-11-04 — Telling a live user message from history** (playbook §7.12):
+  `agent.addMessage` fires `onNewMessage` with no run `input`; replayed and
+  streamed messages carry one, and `setMessages` fires nothing. Our own sends
+  (⌘K, `?ask=`, edit) use `setMessages`, so they mark their ids live
+  themselves. CopilotChat's input goes through `addMessage`.
+- **2026-11-04 — CopilotKit 1.83's reply rating with a comment box** (the
+  `feedbackComment` slot) shows only while Automatic Learning records ratings
+  (Intelligence). Our thumbs are `additionalToolbarItems` on a wrapped
+  `CopilotChatAssistantMessage` (`Object.assign(Mine, CopilotChatAssistantMessage)`)
+  with our own popover; the slot component stays one stable function, and what
+  it needs (thread id, LabelGuard flags) comes through context.
+- **2026-11-04 — `RUN_FINISHED.runId` is the LangGraph run id**, not the
+  browser's: the adapter swaps in the server id from the stream's metadata
+  (`activeRun.id = metadata.run_id`). langgraph-api traces a run under that
+  id, so it is the LangSmith trace id: the run log keeps it per message and a
+  rating becomes feedback on that trace (`POST /feedback` with `run_id` and
+  `trace_id`). Verified: the first live rating came back `sent`.
+- **2026-11-04 — `after_model` hooks run innermost first**, so deepagents'
+  human-in-the-loop (appended after our middleware) interrupts before any of
+  our `after_model` hooks see the tool call. LabelGuard therefore checks drafts
+  in `wrap_tool_call` (after approval, before the tool runs) and the MLR card
+  runs the same checker live through the bridge; replies are flagged in
+  `after_model` into a `compliance` state key.
+- **2026-11-04 — HITL `description` can be a callable** `(tool_call, state,
+  runtime) -> str`; not needed here (the card checks live), noted for later.
+- **2026-11-04 — Next 16: `params`/`searchParams` must be awaited inside a
+  `<Suspense>` boundary** (cacheComponents), or a navigation logs "encountered
+  URL data during prerendering". A server page can't call a function exported
+  from a `"use client"` module (`materialOf` moved to shared code).
+- **2026-11-04 — drizzle `$count` is async** even on better-sqlite3; use
+  `select({ n: count() }).get()` in synchronous code.
+- **2026-11-04 — MapLibre feature state can drive a pattern layer's opacity**
+  (`fill-pattern` itself can't use feature state): the hatch for ruled-out
+  areas is its own fill layer, opacity `["case", ["==", ["feature-state", "x"], 1], 1, 0]`,
+  with an 8×8 image added on every style load (`addImage` with `pixelRatio: 2`).
+- **2026-11-05 — One headless live run left the ZIP fill unpainted** (feature
+  state, glow and data all present). Not reproduced in two reloads, a client
+  navigation or a second live build; headless WebGL has misbehaved before
+  (Phase 3). Watch for it in a real browser.
+
+## Modeling and the focus plan (Phase 6)
+
+- **2026-11-06 — The sandbox's streaming run can lose a command's exit.** Live,
+  the driver script finished in the sandbox in seconds (its files were there),
+  but `AsyncSandbox.run(..., on_stdout=...)` kept waiting and, half an hour
+  later, raised `SandboxOperationError: Command not found [CommandNotFound]`;
+  the `timeout` didn't cut it short. `agent_core.sandbox.run` now wraps the
+  command to leave its exit code in `/tmp/resonance-<id>.exit`, polls that
+  marker every 4 s through the backend's plain `aexecute`, and ends the run
+  from it if the stream hasn't closed 6 s later (or raised). Not reproduced
+  since; the same script ran in 9 s over the stream when tried directly.
+- **2026-11-06 — scikit-learn 1.9 and shap 0.54 on Python 3.14**: wheels for
+  both, locally (uv dev group, for the ground-truth tests) and in the sandbox
+  (setup.sh). shap's TreeExplainer doesn't need numba. In the sandbox (1 vCPU)
+  the driver model takes ~9 s: 5-fold CV of 400 trees on ~1,100 areas plus a
+  ridge baseline and SHAP for 1,646 areas.
+- **2026-11-06 — `useInterrupt({ renderInChat: false })` returns the element**
+  instead of publishing it into `<CopilotChat>`, so an interrupt can live
+  outside the chat. The Focus board's proposal (`propose_focus_areas`) is
+  owned by a headless hook in the focus stage, which stays mounted while the
+  chat closes (the chat unmounts; on a phone the board and the chat take
+  turns). The chat's own `useInterrupt` skips it with `enabled`, and the
+  tool's chat card mirrors the board. Both resolve the same interrupt.
+- **2026-11-06 — HITL edits with the tool's own argument shape**: an edit
+  decision is `{type: "edit", edited_action: {name, args}}` where `args` is
+  the tool's arguments as the model sent them (here `{proposal: {...}}`), so
+  dropping areas on the board is an edit of `proposal.areas`.
+- **2026-11-06 — A tool reads graph state through `runtime.state`**
+  (`ManagedToolRuntime` extends LangGraph's `ToolRuntime`: `state`, `context`,
+  `config`, `store`). `plan_channels` and `export_target_list` read the
+  approved `focus` there; the demo mask comes from `state["ag-ui"]["context"]`.
+- **2026-11-06 — The optimizer twins agree to ~1e-15**: closed-form spends per
+  marginal return and a 100-step bisection in log space, the same operations in
+  Python and TypeScript; `optimizer-parity.json` is held at 1e-9.
+
+## Charts and dashboards
+
+- **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the
+  whole 0-100% range; an axis of whole numbers ticks at whole numbers
+  (`minInterval: 1`), so a count never reads "0.4 ratings".
+- **2026-11-04 — ECharts 6 replaces `grid.containLabel`** with
+  `outerBoundsMode: "same"` + `outerBoundsContain` (`"all"` keeps axis names
+  inside the box too).
+- **2026-11-04 — A markArea's `"min"`/`"max"` are statistics of its own
+  series**, not the axis ends: a quadrant's corner areas drawn on one series
+  covered only that series' points. Explicit axis bounds (and `interval`, so
+  the top tick lands on the bound) fixed it.
+- **2026-11-04 — `setOption(…, {notMerge: true})` clears a brush**, including
+  one the user is still dragging. `brushselected` fires mid-drag (after a
+  pause, when debounced), so reporting a selection from it redrew the chart
+  under the pointer and dropped the box: brushes then only "took" sometimes.
+  We report on `brushEnd` only, whose areas carry `coordRange` in data
+  coordinates, and hit-test the points ourselves (`keysInAreas`); after the
+  redraw the saved areas are re-dispatched. Any new `spec`/`data` object also
+  redraws, so callers memoize them per artifact.
+- **2026-11-04 — Parallel axes**: the series method is
+  `getRawIndicesByActiveState("active")` (not `…WithState`), and
+  `axisareaselected` fires throughout the drag with no end event, so we report
+  after a 250 ms pause and never redraw for the chart's own selection (an axis
+  brush can't be re-dispatched).
+- **2026-11-04 — react-grid-layout 2** is a rewrite: `GridLayout` takes
+  `width` (from `useContainerWidth`), `gridConfig`, `dragConfig.handle` and
+  `resizeConfig`; `onDragStop`/`onResizeStop` hand over the new layout. Its
+  stylesheet ships at `react-grid-layout/css/styles.css` (the placeholder is
+  red: we restyle it).
 
 ## Map (MapLibre)
 

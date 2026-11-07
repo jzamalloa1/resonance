@@ -1,11 +1,15 @@
 "use client";
 
-import { ChevronLeft, Layers, Loader2, MapPin, Sparkles } from "lucide-react";
+import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { FocusBoard } from "@/components/focus/focus-board";
 import { Switch } from "@/components/ui/switch";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
 import { useMapStage } from "@/lib/geo/stage";
+import { hasColumn } from "@/lib/geo/types";
+import { useFocusStage } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { Inspector } from "./inspector";
@@ -114,6 +118,24 @@ function LayersTab() {
         </div>
       ) : null}
 
+      {hasColumn(stage.features, "resonance_index") ? (
+        <button
+          type="button"
+          aria-pressed={stage.lensOpen}
+          onClick={() => stage.setLensOpen(!stage.lensOpen)}
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+            stage.lensOpen ? "border-accent/45 bg-accent-soft" : "border-line hover:bg-hover",
+          )}
+        >
+          <ScanSearch className="size-4 shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-medium text-ink">Need × resonance quadrant</span>
+            <span className="block text-[11px] text-subtle">Brush high-need areas where the brand isn’t landing</span>
+          </span>
+        </button>
+      ) : null}
+
       {shown ? (
         <Legend
           title={
@@ -129,6 +151,7 @@ function LayersTab() {
         />
       ) : null}
 
+      <ConstraintsNote />
       {shown?.layer.kind === "score" ? <Weights /> : null}
       {shown && shown.layer.kind !== "score" && stage.areaLayers.some((l) => l.kind === "score") ? (
         <button
@@ -143,15 +166,53 @@ function LayersTab() {
   );
 }
 
+/** Hard constraints from the user's memories: what they rule out, with the hatch as the key. */
+function ConstraintsNote() {
+  const stage = useMapStage();
+  const { applied, untestable } = stage.constraints;
+  if (!applied.length) return null;
+  const n = stage.excluded.size;
+  return (
+    <div className="rounded-lg border border-line px-2.5 py-2">
+      <p className="flex items-center gap-2 text-[12px] font-medium text-ink">
+        <span
+          aria-hidden
+          className="size-3.5 shrink-0 rounded-[3px] border border-line-strong"
+          style={{
+            backgroundImage: "repeating-linear-gradient(135deg, var(--rs-text-subtle) 0 1px, transparent 1px 4px)",
+          }}
+        />
+        {n.toLocaleString()} {n === 1 ? "area" : "areas"} ruled out by your constraints
+      </p>
+      <ul className="mt-1 space-y-0.5 pl-5.5 text-[11px] leading-snug text-subtle">
+        {applied.map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+        {untestable.map((rule) => (
+          <li key={rule} className="text-warning">
+            Can’t test here: {rule}
+          </li>
+        ))}
+      </ul>
+      <Link href="/memories" className="mt-1 ml-5.5 inline-block text-[11px] text-accent hover:underline">
+        Manage in Memories
+      </Link>
+    </div>
+  );
+}
+
 /**
- * The map's glass panel: Layers (what's colored, the legend, the weights)
- * and Area (the inspector). A column on the left from md up; a bottom sheet
- * on phones. Folds to a button.
+ * The map's glass panel: Layers (what's colored, the legend, the weights),
+ * Area (the inspector) and Focus (the Focus board: proposals to approve, the
+ * approved focus and its plan). A column on the left from md up; a bottom
+ * sheet on phones. Folds to a button.
  */
 export function MapPanel({ bottom }: { bottom: number }) {
   const stage = useMapStage();
+  const focus = useFocusStage();
   const { chatOpen } = useShell();
   const hasMap = !!stage.map?.features;
+  const waiting = !!focus?.pending;
 
   return (
     <>
@@ -179,7 +240,7 @@ export function MapPanel({ bottom }: { bottom: number }) {
               {stage.loading ? <Loader2 className="size-3.5 animate-spin text-subtle" /> : null}
               {hasMap ? (
                 <div role="tablist" className="ml-auto flex rounded-lg bg-hover p-0.5 text-[11.5px]">
-                  {(["layers", "area"] as const).map((t) => (
+                  {(["layers", "area", "focus"] as const).map((t) => (
                     <button
                       key={t}
                       role="tab"
@@ -187,11 +248,17 @@ export function MapPanel({ bottom }: { bottom: number }) {
                       aria-selected={stage.tab === t}
                       onClick={() => stage.setTab(t)}
                       className={cn(
-                        "rounded-md px-2 py-0.5 capitalize transition-colors",
+                        "relative rounded-md px-2 py-0.5 capitalize transition-colors",
                         stage.tab === t ? "bg-bg-elevated text-ink shadow-sm" : "text-muted hover:text-ink",
                       )}
                     >
                       {t}
+                      {t === "focus" && waiting ? (
+                        <span
+                          className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent ring-2 ring-[var(--rs-panel-solid)]"
+                          title="A proposal is waiting for you"
+                        />
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -212,7 +279,15 @@ export function MapPanel({ bottom }: { bottom: number }) {
               {stage.error ? (
                 <p className="mb-3 text-[12px] text-danger">Couldn’t load the map data: {stage.error}</p>
               ) : null}
-              {!hasMap ? <EmptyState /> : stage.tab === "area" ? <Inspector /> : <LayersTab />}
+              {!hasMap ? (
+                <EmptyState />
+              ) : stage.tab === "area" ? (
+                <Inspector />
+              ) : stage.tab === "focus" ? (
+                <FocusBoard />
+              ) : (
+                <LayersTab />
+              )}
             </div>
           </motion.section>
         ) : null}
@@ -224,7 +299,8 @@ export function MapPanel({ bottom }: { bottom: number }) {
           className="glass-strong absolute bottom-[84px] left-3 z-10 flex h-9 items-center gap-2 rounded-xl px-3 text-[12.5px] font-medium text-ink shadow-md md:top-[64px] md:bottom-auto"
         >
           <Layers className="size-4 text-accent" />
-          {stage.selected ? `Map · ZIP ${stage.selected}` : "Map layers"}
+          {waiting ? "Focus areas to review" : stage.selected ? `Map · ZIP ${stage.selected}` : "Map layers"}
+          {waiting ? <span className="size-2 rounded-full bg-accent" aria-hidden /> : null}
         </button>
       ) : null}
     </>

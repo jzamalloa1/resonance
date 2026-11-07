@@ -4,28 +4,29 @@ How the pieces of Resonance run and talk to each other locally. Solid boxes
 exist in the code today; **dashed boxes are planned** (the phase that adds them
 is in the label). Updated on every merge to `dev`.
 
-_Last updated: 2026-11-03 — Phase 3 (map stage: artifacts, geometry, drive times)._
+_Last updated: 2026-11-06 — Phase 6 (driver model and channel plan in the sandbox, the Focus board, the exports store)._
 
 ```mermaid
 flowchart LR
   classDef planned stroke-dasharray: 5 5,color:#8a90a6
   classDef ext fill:#1b1d29,stroke:#5b6075,color:#e8eaf2
 
-  U["Browser<br/>Next 16 + CopilotKit v2 (1.83) + MapLibre 5<br/>shell, chat dock, Mission Control, data room,<br/>map stage (layers, client-side scoring, inspector)"]
+  U["Browser<br/>Next 16 + CopilotKit v2 (1.83) + MapLibre 5 + ECharts 6<br/>shell, chat dock (generated UI from a2ui fences, ratings, Remember cards, MLR gate),<br/>Mission Control, data room, map stage (layers, scoring under constraints,<br/>inspector with Why here, quadrant, Focus board + budget optimizer),<br/>dashboard canvas, Memories, Feedback, Audit"]
   PX["proxy.ts<br/>no session cookie → /login"]
-  R["Next route /api/copilotkit<br/>session → user · per-endpoint policy ·<br/>thread claim + ownership (404) · stamps user, depth, provider"]
-  A["Next APIs (session)<br/>/api/auth · /api/threads<br/>/api/datasets (upload, demo pack, files)<br/>/api/workspace/[thread] (index, previews, downloads)<br/>/api/artifacts/[id] (owner only) · /api/geo/* (shapes, drive times)"]
-  IA["Internal API (token + run's user)<br/>/api/internal/datasets · /api/internal/artifacts"]
+  R["Next route /api/copilotkit<br/>session → user · per-endpoint policy ·<br/>thread claim + ownership (404) · stamps user, depth, provider ·<br/>adds the user's memories to the run context · run log (trace id, tool calls, cost)"]
+  A["Next APIs (session)<br/>/api/auth · /api/threads<br/>/api/datasets (upload, demo pack, files)<br/>/api/workspace/[thread] (index, previews, downloads)<br/>/api/artifacts/[id] (owner only) · /api/geo/* (shapes, drive times)<br/>/api/dashboards (list, versions, restore, pin)<br/>/api/memories · /api/feedback · /api/compliance (label check, MLR decision) ·<br/>/api/audit/export · /api/exports/[id] (owner only, audited)"]
+  IA["Internal API (token + run's user)<br/>/api/internal/datasets · /api/internal/artifacts ·<br/>/api/internal/dashboards · /api/internal/audit · /api/internal/exports"]
   HR["HistoryRunner<br/>Local runner + saved snapshots"]
-  DB[("SQLite data/resonance.sqlite<br/>accounts · passkeys · threads · audit ·<br/>datasets · artifacts")]
+  DB[("SQLite data/resonance.sqlite<br/>accounts · passkeys · threads · audit ·<br/>datasets · artifacts · dashboards + versions ·<br/>memories · feedback · agent_runs · exports")]
   UP[("data/uploads/<br/>shield-checked files")]
-  AR[("data/artifacts/<br/>layer tables, small cells blanked")]
-  M["mda dev :2024<br/>LangGraph server · graph resonance<br/>lead + 5 specialists"]
-  WB["workspace bridge 127.0.0.1:2025<br/>PHI shield /scan · catalog ·<br/>sandbox ls / preview / file ·<br/>map shapes + drive times /geo"]
+  AR[("data/artifacts/<br/>layer and chart tables, small cells blanked;<br/>driver model, channel plans")]
+  EXF[("data/exports/<br/>target lists (XLSX)")]
+  M["mda dev :2024<br/>LangGraph server · graph resonance<br/>lead + 6 specialists<br/>trusted scripts: profile, drivers (GBM + SHAP), channels"]
+  WB["workspace bridge 127.0.0.1:2025<br/>PHI shield /scan · LabelGuard /label-check · catalog ·<br/>sandbox ls / preview / file ·<br/>map shapes + drive times /geo"]
   CACHE[("data/cache/public<br/>public data, cached")]
   LLM["Anthropic"]:::ext
   SB["LangSmith sandbox<br/>per thread, cloned from the setup.sh recipe<br/>egress: package registries only"]:::ext
-  LS["LangSmith<br/>traces"]:::ext
+  LS["LangSmith<br/>traces + rating feedback"]:::ext
   CK["CopilotKit Intelligence<br/>(optional runner)"]:::ext
   OFM["OpenFreeMap tiles"]:::ext
   PUB["CDC PLACES · Census ACS · CMS Part D ·<br/>HRSA HPSA · CDC SVI · Census geography"]:::ext
@@ -43,7 +44,8 @@ flowchart LR
   A --> UP
   A -->|"scan each upload"| WB
   A -->|"owner-checked: sandbox name from thread state"| WB
-  A -->|"geometry, drive times"| WB
+  A -->|"geometry, drive times, label checks"| WB
+  A -->|"ratings as feedback on the run's trace"| LS
   A --> AR
   HR --> DB
   HR -->|"LangGraph API"| M
@@ -52,10 +54,12 @@ flowchart LR
   M -->|"fetch in the agent process, then upload into the sandbox"| PUB
   M --> CACHE
   M -->|"data-room files, profiles, mappings"| IA
-  M -->|"publish layers (map tools)"| IA
+  M -->|"publish layers, charts, drafts, models and plans,<br/>save dashboards and exports, audit LabelGuard and focus decisions"| IA
   IA --> DB
   IA --> UP
   IA --> AR
+  IA --> EXF
+  A --> EXF
   WB --> SB
   WB --> SHP
   WB --> VAL
@@ -63,7 +67,7 @@ flowchart LR
   M -.-> LS
 
   BR["LangSmith browser<br/>Stagehand + recordings (Phase 8)"]:::planned
-  ART["Memories, feedback, charts, dashboards,<br/>reports APIs (Phase 4-7)"]:::planned
+  ART["Reports API, PDF/PPTX exports (Phase 7)"]:::planned
   MORE["NPPES, Open Payments, Overture (Phase 6+)"]:::planned
   A -.-> ART
   M -.-> BR
@@ -88,8 +92,10 @@ flowchart LR
   stop and annotate on someone else's thread answer **404**, and the attempt
   is audited. So do its workspace index, previews and downloads.
 - Datasets belong to their uploader: someone else's answers 404. So do
-  artifacts (map layers): the agent publishes them as the run's user, into
-  that user's conversation only, and `/api/artifacts/[id]` serves the owner.
+  artifacts (map layers, charts): the agent publishes them as the run's user,
+  into that user's conversation only, and `/api/artifacts/[id]` serves the
+  owner. Dashboards too: one per conversation, saved only into the owner's
+  conversation, and a tile can only show that user's charts and features.
 - Map geometry and drive times are public data, but served to signed-in users
   only, through the bridge, and cached (Census files once; each Valhalla
   question once).

@@ -33,15 +33,20 @@ need it could serve:
 3. **Where it resonates**: `build_area_features` with the brand's NBRx file
    computes the index per ZIP area and puts it on the map (see the
    `cartography` skill); find the hotspots in its output file.
-4. **Why**: relate resonance to drivers (diabetes prevalence, age 45-64,
-   endocrinologist access, GLP-1 class openness, shortage areas, coverage,
-   copay friction from hub data). Correlation first; a model when asked.
+4. **Why**: the driver model (`fit_driver_model`; see `driver-modeling`):
+   which features go with resonance (diabetes prevalence, age 45-64,
+   endocrinologist access, GLP-1 class openness, coverage, shortage areas),
+   how strongly, and how well they explain the map.
 5. **Where else**: high need, low resonance, and similar on the drivers to the
-   hotspots (look-alikes): the Opportunity layer, whose weights you can propose
-   with `set_weights`. Then the doctors there: high class prescribing, low
-   brand share (`/workspace/out/prescribers_<st>.csv`).
-6. **What to do**: channels per area, within the label and the user's
-   constraints, with the evidence for each.
+   hotspots: untapped potential and look-alike layers, and the Opportunity
+   layer (weights from the model, or the user's). Then the doctors there: high
+   class prescribing, low brand share (`/workspace/out/prescribers_<st>.csv`).
+   Propose them with `propose_focus_areas`; the user approves on the Focus
+   board.
+6. **What to do**: `plan_channels` for the approved areas (see
+   `outreach-playbook`): channels per area with response curves and a budget
+   split, within the label and the user's constraints; `export_target_list`
+   for the prescribers.
 
 ## Sandbox layout
 

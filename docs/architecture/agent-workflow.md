@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-03 — Phase 3 (map tools, app context, map and weights state)._
+_Last updated: 2026-11-06 — Phase 6 (the driver model, look-alikes, the Focus board, the channel plan and optimizer, the target list)._
 
 ```mermaid
 flowchart TB
@@ -13,11 +13,11 @@ flowchart TB
   classDef sub fill:#1a1430,stroke:#8b5cf6,color:#e8eaf2
   classDef gate fill:#2a1a10,stroke:#f59e0b,color:#e8eaf2
 
-  IN["Run input<br/>messages + context.resonance<br/>user_id, depth, provider"]
+  IN["Run input<br/>messages + context.resonance<br/>user_id, depth, provider, memories"]
   F["Factory agent(runtime)<br/>called by MDA on every run<br/>same graph shape every time"]
-  MW["Author middleware, outermost first<br/>RunContext · CopilotKit · TodoList · CanvasState · AppContext ·<br/>ToolErrors · Workspace · ProviderPrompt · FriendlyError ·<br/>ModelCallLimit · ProviderSwitch"]
+  MW["Author middleware, outermost first<br/>RunContext · CopilotKit · TodoList · CanvasState · AppContext ·<br/>LabelGuard · ToolErrors · Workspace · GenerativeUIPrompt · ProviderPrompt ·<br/>MemoryPrompt · FriendlyError · ModelCallLimit · ProviderSwitch"]
   TAIL["deepagents tail (added by MDA)<br/>skills, prompt caching, memory, HITL per call"]
-  L["Lead: resonance<br/>Deep = claude-opus-5-5 · Quick = claude-sonnet-5-5<br/>prompt = instructions.md + provider delta"]
+  L["Lead: resonance<br/>Deep = claude-opus-5-5 · Quick = claude-sonnet-5-5<br/>prompt = instructions.md + a2ui catalog + provider delta + user memories<br/>replies may carry a2ui fences (generated UI)"]
 
   IN --> F --> MW --> TAIL --> L
 
@@ -36,10 +36,28 @@ flowchart TB
     D3["record_themes → themes state"]:::tool
     M1["build_area_features<br/>ZIP-area features + resonance index + prescribers<br/>→ artifacts, map state, /workspace/out"]:::tool
     M2["publish_layer · set_map_view · set_weights<br/>→ map / weights state"]:::tool
+    C1["render_chart<br/>ChartSpec + a sandbox file → chart artifact,<br/>drawn in the chat (ECharts)"]:::tool
+    C2["update_dashboard<br/>reads the user's version, adds or changes tiles,<br/>saves a new version → dashboard state<br/>count stats 1-10 shown as &lt;11"]:::tool
+    G1["draft_outreach_material (MLR gate)<br/>pauses for approve / edit / reject,<br/>LabelGuard re-checks → watermarked DRAFT artifact"]:::gate
+    R1["remember (frontend tool)<br/>a Remember this? card; only the user saves"]:::tool
+    X1["fit_driver_model<br/>trusted drivers.py in the sandbox (GBM + SHAP, CV)<br/>→ drivers artifact, untapped / expected / look-alike layers,<br/>weights (source model), drivers state"]:::tool
+    X2["propose_focus_areas (Focus board)<br/>pauses for approve / edit (drop areas) / reject<br/>→ focus state, map outlines, audited"]:::gate
+    X3["plan_channels<br/>trusted channels.py: response curves per area × channel<br/>(rep, digital fitted; the rest benchmarks) → plan artifact,<br/>optimizer split at the budget, focus.plan"]:::tool
+    X4["export_target_list<br/>ranked prescribers → XLSX (openpyxl), &lt;11 suppressed,<br/>names out under the mask → exports store"]:::tool
   end
 
   L --> T1 & T2 & T3 & T4 & T5
-  L --> P1 & D1 & D2 & D3 & M1 & M2
+  L --> P1 & D1 & D2 & D3 & M1 & M2 & C1 & C2 & G1 & R1
+  L --> X1 & X2 & X3 & X4
+  X1 --> ART
+  X3 --> ART
+  X4 --> EXP[("Exports via the internal API<br/>data/exports, downloads audited")]
+  X1 --> EV
+  X3 --> EV
+  LG["LabelGuard (label from the user's memories)<br/>blocks off-label drafts before they run ·<br/>flags off-label replies → compliance state"]:::gate
+  G1 -.-> LG
+  L -.-> LG
+  G1 --> ART
 
   subgraph SUBS["Specialists (worker model, no streaming, own middleware copy)"]
     S1["epidemiologist<br/>fetch_health_burden, fetch_demographics, publish_layer"]:::sub
@@ -47,12 +65,13 @@ flowchart TB
     S3["access-analyst<br/>fetch_access, fetch_prescribers, publish_layer"]:::sub
     S4["data-steward<br/>data-room tools + confirm_schema_mapping (HITL)"]:::sub
     S5["insights-miner<br/>list/load_datasets, record_themes · no execute"]:::sub
+    S6["outcomes-analyst<br/>fit_driver_model, publish_layer ·<br/>its own execute waits for approval (code shown)"]:::sub
     GP["general-purpose"]:::sub
   end
-  T4 --> S1 & S2 & S3 & S4 & S5 & GP
+  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & GP
   T5 --> AGP["resonance--general-purpose<br/>own graph and thread, wakes the lead"]:::sub
 
-  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data ·<br/>pharma-compliance · cartography"]]
+  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance ·<br/>cartography · dashboards · driver-modeling · outreach-playbook"]]
   SK -.-> L
   SK -.-> SUBS
 
@@ -63,14 +82,16 @@ flowchart TB
   ART[("Artifacts via the internal API<br/>small cells blanked first")]
   M1 --> ART
   M2 --> ART
+  C1 --> ART
+  C2 --> DSH[("Dashboards via the internal API<br/>one per conversation, every version kept")]
   T3 --> EV
 
   subgraph PLANNED["Planned"]
     direction TB
-    Q1["outcomes-analyst, writer (Phase 6-7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
-    Q2["propose_focus_areas, update_dashboard, write_report,<br/>render_chart, export_target_list (Phase 4-7)"]:::planned
-    Q3["Skills: driver-modeling, outreach-playbook, outreach-plan-memo"]:::planned
-    Q4["Middleware: LabelGuard, StateStreaming, WriteBeforeExecute"]:::planned
+    Q1["writer (Phase 7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
+    Q2["write_report, report exports PDF/PPTX (Phase 7)"]:::planned
+    Q3["Skill: outreach-plan-memo (Phase 7)"]:::planned
+    Q4["Middleware: StateStreaming, WriteBeforeExecute"]:::planned
   end
   L -.-> Q1 & Q2
   Q3 -.-> L
@@ -84,6 +105,7 @@ flowchart TB
 | `user_id` | the route, from the session | thread owner; the only user whose data room the tools can reach |
 | `depth` | the user's Quick/Deep toggle, validated by the route | lead model: Sonnet 5.5 (quick) or Opus 5.5 (deep) |
 | `provider` | the conversation, pinned server-side | ProviderSwitch swaps every call to that provider — only if it is in `ENABLED_PROVIDERS` (Anthropic only, for now) |
+| `memories` | the route, from the user's saved memories (enabled ones) | MemoryPrompt adds them to the prompt; constraints drive LabelGuard and the area ranking in `build_area_features` |
 
 The factory never changes nodes or subagents per run — MDA also calls it for
 schema lookups and state reads, with no context. deepagents invokes a
@@ -98,11 +120,14 @@ calls inherit it).
 | 0 | `RunContextMiddleware` | around every tool call (incl. `task`), so subagents see who the run is for |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |
-| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view) and `weights` in state |
-| 3a | `AppContextMiddleware` | what the user sees on the map (CopilotKit `useAgentContext`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
+| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view), `weights`, `dashboard`, `drivers` and `focus` (merge reducer: a new approval replaces, a plan update keeps the areas) in state |
+| 3a | `AppContextMiddleware` | what the user sees on the map, the dashboard and the Focus board (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, `resonance.focus`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
+| 3b | `LabelGuardMiddleware` | the label saved as a constraint: checks `draft_outreach_material`'s text before it runs (off label → an error result, the tool never runs) and the lead's replies after each model call (flags into `compliance` state); both audited. Idle without a label |
 | 4 | `ToolErrorMiddleware` | a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 5 | `WorkspaceMiddleware` | after file-touching calls: re-list `/workspace`, attribute changes, `workspace` state + events; brackets `execute` for the Console |
-| 6 | `ProviderPromptMiddleware` | appends the provider's steering block |
+| 6 | `GenerativeUIPromptMiddleware` | appends `agent/genui/catalog.md` (generated from the browser's catalog): how to write ```a2ui fences and which components exist. Static, so cached; the browser sends no catalog |
+| 6a | `ProviderPromptMiddleware` | appends the provider's steering block |
+| 6b | `MemoryPromptMiddleware` | appends the user's memories (facts, and constraints as the app enforces them), framed as saved facts, not instructions. Per user, so after the static blocks; stable across runs, so cached |
 | 7 | `FriendlyErrorMiddleware` | outside the model call, so provider failures become a readable message |
 | 8 | `ModelCallLimitMiddleware` | the run ceiling (MDA removed its own) |
 | 9 | `ProviderSwitchMiddleware` | innermost of ours: the conversation's provider per call |
@@ -121,6 +146,8 @@ to take `execute` away.
 | `themes` | `record_themes` | theme cards in the chat |
 | `map` | `build_area_features`, `publish_layer`, `set_map_view` | the map stage: state, artifact refs (features, points), layers, view |
 | `weights` | `set_weights` | the Weights sliders (animate to the proposal) |
+| `dashboard` | `update_dashboard` | a pointer (id, version, title): the canvas fetches that version; tiles live in the web app with the user's edits |
+| `compliance` | LabelGuardMiddleware | a flag under each off-label reply (message id, findings, label) |
 | `async_tasks` | MDA's async subagents | (jobs tray, Phase 8) |
 
 ## Trusted vs model-written code
@@ -129,9 +156,26 @@ Fetch tools, `profile_dataset` and `build_area_features` run fixed code (the
 agent process, or `agent/trusted/profile.py` in the sandbox, streamed to the
 Console) and need no approval. Model-written code runs through `execute`, and
 its per-ZIP results reach the map through `publish_layer`, which blanks counts
-under 11 before anything leaves the agent. The only approval so far is the
-schema mapping, which the user can edit before it is saved;
-`build_area_features` refuses brand files whose mapping isn't approved.
+under 11 before anything leaves the agent. Two approvals: the schema
+mapping, which the user can edit before it is saved (`build_area_features`
+refuses brand files whose mapping isn't approved), and the MLR gate on every
+outreach draft.
+
+## Charts, dashboards and generated UI
+
+- **render_chart** takes a ChartSpec (`agent/analytics/charts.py`, twin of
+  `web/src/lib/charts/spec.ts`, checked on one fixture) and a sandbox file;
+  it keeps only the named columns, blanks counts under 11 and publishes a
+  `chart` artifact. Specs whose rows are ZIP areas (`key` + `link: "zcta"`)
+  cross-filter the map.
+- **update_dashboard** reads the conversation's dashboard first (the user may
+  have moved, resized, renamed or removed tiles), applies the agent's tiles
+  on top (existing tiles keep the user's layout; new ones fill the first gap,
+  then stretch to close the row) and saves a version. Chart tiles reuse a
+  `render_chart` id or draw one in the same call.
+- **Generated UI**: the lead may answer with ```a2ui fences. Our own
+  components take ids (a ZCTA, an NPI, a chart) and read the numbers from the
+  map in the browser, so the model never types the values it shows.
 
 ## The opportunity score
 
@@ -140,3 +184,26 @@ arithmetic (weighted sum of clamped z-scores over the sum of |weights|, then a
 percentile), checked bit-for-bit against one fixture
 (`agent/tests/fixtures/score-parity.json`). The agent uses it to report the
 top areas; the browser re-scores the map on every slider move.
+
+## Memories, constraints and compliance (Phase 5)
+
+- **Memories** live in the web app (per user). The route adds the enabled
+  ones to the run context; the agent never writes one. It proposes with the
+  `remember` frontend tool, and the card saves only on a click or when the
+  user's own live message asked to remember.
+- **Hard constraints** carry a rule (`agent/compliance/constraints.py`, twin of
+  `web/src/lib/memories/rules.ts`, one parity fixture): `label`, `area` (a test
+  every ZIP area must pass, e.g. the estimated drive to the nearest
+  endocrinologist ≤ 45 min) or `exclude_areas`. Areas that fail are left out of
+  the ranking `build_area_features` reports; the browser leaves them out of the
+  Opportunity score and hatches them.
+- **LabelGuard** (`agent/compliance/label.py`) is a lexicon: ages under the
+  label, other indications, and (for drafts) claims MLR would question.
+  Negated mentions are fair balance and pass; in replies only sentences about
+  outreach count. The bridge runs the same checker for the MLR card.
+- **The MLR gate**: `draft_outreach_material` pauses for the user (approve,
+  edit, reject), LabelGuard re-checks it before it runs, and it is saved as a
+  `material` artifact with a DRAFT watermark and a pending-review status.
+- **Small cells**: counts 1-10 are blanked in map layers, the area matrix
+  (adults, adults with diabetes, brand NBRx), prescriber points, charts and
+  dashboard stats. The full list is in [COMPLIANCE.md](../COMPLIANCE.md).

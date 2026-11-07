@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-03 — Phase 3 (the map: artifacts, layers, app context)._
+_Last updated: 2026-11-04 — Phase 5 (memories, constraints, LabelGuard, MLR gate, ratings)._
 
 ```mermaid
 sequenceDiagram
@@ -23,7 +23,7 @@ sequenceDiagram
   Bridge-->>Next: report (+ redacted bytes)
   Next->>Next: store clean / redacted copies, block the rest, audit
   UI->>Next: POST /api/copilotkit/agent/resonance/run ("I added these files…")
-  Next->>Next: session → user, claim thread, stamp user/depth/provider
+  Next->>Next: session → user, claim thread, stamp user/depth/provider, add the user's memories
   Next->>MDA: runs.stream(thread, input, context.resonance)
   MDA->>MDA: factory picks the model, lead plans (write_todos)
   MDA->>Sub: task(data-steward), run context carried in
@@ -89,11 +89,132 @@ sequenceDiagram
   User->>UI: moves a weight: re-scored in the browser, no run
 ```
 
+## Charts, a dashboard and generated UI
+
+"Build a brand performance dashboard", then a reply with an area table:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, dashboard canvas, map)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant SB as LangSmith sandbox
+
+  User->>UI: asks for a dashboard (map and dashboard context ride along)
+  UI->>Next: run (resonance.map, resonance.dashboard context items)
+  Next->>MDA: runs.stream(...): the system prompt carries the a2ui catalog
+  MDA->>SB: execute: weekly NBRx + forecast, hub funnel, share by specialty
+  MDA->>Next: render_chart × 4 → POST /api/internal/artifacts (kind chart)
+  MDA-->>UI: chart cards in the chat (ECharts, table view, pin)
+  MDA->>MDA: update_dashboard: arguments stream (stats, charts, map, note)
+  MDA-->>UI: TOOL_CALL_ARGS → ghost tiles appear on the canvas as written
+  MDA->>Next: GET /api/internal/dashboards (the user's current version)
+  MDA->>Next: PUT /api/internal/dashboards (new version, layout kept)
+  MDA-->>UI: STATE dashboard {id, version}
+  UI->>Next: GET /api/dashboards/[id] → tiles replace the ghosts
+  User->>UI: drags and resizes tiles
+  UI->>Next: PATCH /api/dashboards/[id] (baseVersion, 409 if the agent saved first)
+  User->>UI: asks for the top high-need areas
+  MDA-->>UI: reply with an a2ui fence (AreaTable of ZCTAs)
+  UI->>UI: CopilotKit renders our AreaTable, values read from the map stage
+  User->>UI: brushes a quadrant: the map fades every other area
+```
+
+## Remembering a rule, and drafting under it
+
+"Remember: our label is adults 18+, and never plan outreach where there's no
+endocrinologist within 45 minutes", then a draft:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, map, Memories)
+  participant Next as Next (routes, internal API)
+  participant Bridge as Bridge :2025 (LabelGuard)
+  participant MDA as mda dev :2024 (lead)
+  participant LS as LangSmith
+
+  User->>UI: types Remember … (a live message from this page)
+  UI->>Next: run
+  Next->>MDA: runs.stream(...): context.resonance.memories (none yet)
+  MDA-->>UI: remember × 2 (frontend tool: label rule, area rule)
+  UI->>UI: Remember this? cards (the user's own message said remember)
+  UI->>Next: POST /api/memories × 2 (once per call, audited)
+  UI->>UI: the map re-scores without the ruled-out areas, hatches them
+  User->>UI: asks for a leave-behind for endocrinologists in 78501
+  UI->>Next: run
+  Next->>MDA: runs.stream(...): memories in context → MemoryPrompt adds them
+  MDA-->>UI: draft_outreach_material → interrupt (the MLR gate)
+  UI->>Next: POST /api/compliance/check (the draft's text)
+  Next->>Bridge: /label-check with the user's label rule
+  Bridge-->>UI: findings (off label blocks Approve, claims warn)
+  User->>UI: edits the copy, saves it for MLR
+  UI->>Next: resume (edit decision) + POST /api/compliance/decision (audit)
+  MDA->>MDA: LabelGuard re-checks the text, then the tool runs
+  MDA->>Next: POST /api/internal/artifacts (kind material) + audit material.draft
+  MDA-->>UI: the watermarked DRAFT card (LabelGuard flags any off-label reply)
+  User->>UI: thumbs up with a comment
+  UI->>Next: POST /api/feedback (run found from the message)
+  Next-->>LS: feedback on the run's trace (user_rating)
+```
+
+The run log (`agent_runs`) is written as each run's events pass through the
+route: the LangGraph run id from `RUN_FINISHED` (LangSmith traces the run
+under the same id), the messages it added, one audit row per tool call, and
+its cost.
+
+## Why it resonates, where else, and what to spend
+
+"Why does Velarin resonate where it does?", then focus areas, a plan and the
+target list:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, map, Focus board)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant SB as LangSmith sandbox
+
+  User->>UI: why does it resonate where it does?
+  UI->>Next: run
+  Next->>MDA: runs.stream(...)
+  MDA->>SB: drivers.py on /workspace/out/area_features_tx.csv (Console streams it)
+  SB-->>MDA: drivers JSON + per-area CSV (expected, untapped, look-alike, SHAP)
+  MDA->>Next: POST /api/internal/artifacts (kind drivers)
+  MDA-->>UI: layers untapped / expected / look-alike, weights (source model), drivers state
+  UI->>UI: the sliders animate to the drivers, the map re-scores, the driver card shows
+  User->>UI: propose focus areas
+  UI->>Next: run
+  MDA-->>UI: propose_focus_areas → interrupt
+  UI->>UI: the Focus board opens: each area with its data, outlined dashed on the map
+  User->>UI: drops an area, approves
+  UI->>Next: resume (edit decision: the areas kept)
+  MDA->>Next: audit focus.decision
+  MDA-->>UI: focus state: approved areas outlined solid
+  User->>UI: plan channels at $750k
+  UI->>Next: run
+  MDA->>Next: GET the brand's files (activity, campaign, weekly NBRx, hub)
+  MDA->>SB: channels.py: fit rep and digital response, size the rest, saturation, overlap
+  MDA->>Next: POST /api/internal/artifacts (kind plan)
+  MDA-->>UI: focus.plan: the board shows the mix at $750k
+  User->>UI: moves the budget slider
+  UI->>UI: optimizer.ts re-splits the plan, the budget reaches the agent as focus context
+  User->>UI: export the target list
+  UI->>Next: run
+  MDA->>Next: POST /api/internal/exports (XLSX, small counts as under 11) → audited
+  MDA-->>UI: the download card
+  User->>UI: Download
+  UI->>Next: GET /api/exports/[id] (owner only, audited)
+```
+
 ## Coming in later phases
 
-1. Approvals for focus areas (on the Focus board) and model-written code
-   (Phase 6).
-2. Background jobs (`start_async_task`) run on their own threads; when one
+1. Background jobs (`start_async_task`) run on their own threads; when one
    finishes, MDA starts a run on the conversation's thread by itself. The web
    server watches the thread (`GET /threads/{id}/stream`) and refreshes the
    chat (Phase 8).

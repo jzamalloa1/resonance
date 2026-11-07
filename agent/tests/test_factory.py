@@ -54,7 +54,14 @@ def test_browser_values_outside_our_key_are_ignored():
 def test_specialists_are_declared_with_their_tools():
     config = _definition({CONTEXT_KEY: {"depth": "deep"}}).config
     specs = {s["name"]: s for s in config["subagents"]}
-    assert set(specs) == {"epidemiologist", "hcp-scout", "access-analyst", "data-steward", "insights-miner"}
+    assert set(specs) == {
+        "epidemiologist",
+        "hcp-scout",
+        "access-analyst",
+        "outcomes-analyst",
+        "data-steward",
+        "insights-miner",
+    }
     assert [t.name for t in specs["hcp-scout"]["tools"]] == ["fetch_prescribers"]
     for spec in specs.values():
         assert spec["skills"] == ["/skills/"]
@@ -72,3 +79,14 @@ def test_specialists_are_declared_with_their_tools():
     assert {"build_area_features", "publish_layer", "set_map_view", "set_weights"} <= lead_tools
     assert "publish_layer" in [t.name for t in specs["epidemiologist"]["tools"]]
     assert "AppContextMiddleware" in [type(m).__name__ for m in config["middleware"]]
+    # It draws charts in the chat and builds the dashboard; it knows the UI catalog.
+    assert {"render_chart", "update_dashboard"} <= lead_tools
+    assert "GenerativeUIPromptMiddleware" in [type(m).__name__ for m in config["middleware"]]
+    # Modeling: the lead and the outcomes analyst fit the driver model; the lead
+    # owns the focus plan, and the Focus board waits for the user.
+    assert {"fit_driver_model", "propose_focus_areas", "plan_channels", "export_target_list"} <= lead_tools
+    assert "propose_focus_areas" in config["interrupt_on"]
+    assert "fit_driver_model" in [t.name for t in specs["outcomes-analyst"]["tools"]]
+    # The analyst's own code waits for the user; the trusted model doesn't.
+    assert "execute" in specs["outcomes-analyst"]["interrupt_on"]
+    assert "fit_driver_model" not in specs["outcomes-analyst"]["interrupt_on"]

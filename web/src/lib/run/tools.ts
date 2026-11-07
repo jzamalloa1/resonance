@@ -55,7 +55,12 @@ export function summarizeTool(tool: string, args: Record<string, unknown>): stri
     case "fetch_demographics":
     case "fetch_access":
     case "build_area_features":
+    case "fit_driver_model":
       return str(args.state) ?? "";
+    case "propose_focus_areas":
+      return str((args.proposal as Record<string, unknown> | undefined)?.title) ?? "";
+    case "plan_channels":
+      return typeof args.budget_usd === "number" ? `$${Math.round(args.budget_usd / 1000)}k a year` : "";
     case "publish_layer":
       return str(args.title) ?? "";
     case "set_map_view": {
@@ -71,6 +76,13 @@ export function summarizeTool(tool: string, args: Record<string, unknown>): stri
     }
     case "set_weights":
       return str(args.rationale) ?? "";
+    case "render_chart":
+      return str((args.spec as Record<string, unknown> | undefined)?.title) ?? "";
+    case "update_dashboard": {
+      const update = (args.update ?? {}) as Record<string, unknown>;
+      const tiles = Array.isArray(update.tiles) ? update.tiles.length : 0;
+      return str(update.title) ?? (tiles ? `${tiles} tiles` : "");
+    }
     default:
       return str(args.title) ?? str(args.query) ?? str(args.name) ?? "";
   }
@@ -97,6 +109,13 @@ export const TOOL_LABELS: Record<string, string> = {
   publish_layer: "Publish layer",
   set_map_view: "Point the map",
   set_weights: "Propose weights",
+  render_chart: "Chart",
+  update_dashboard: "Dashboard",
+  fit_driver_model: "Driver model",
+  propose_focus_areas: "Focus areas",
+  plan_channels: "Channel plan",
+  export_target_list: "Target list",
+  draft_outreach_material: "Outreach draft",
 };
 
 /** A fetch or map tool's result (tools/publicdata.py, tools/map.py), in one line. */
@@ -115,6 +134,17 @@ export function summarizeResult(tool: string, result: string): string | undefine
       if (tool === "publish_layer") return `${r.title} · ${r.areas?.toLocaleString()} ZIP areas on the map`;
       const who = r.prescribers?.prescribers ? ` · ${r.prescribers.prescribers.toLocaleString()} prescribers` : "";
       return `${r.areas?.toLocaleString()} ZIP areas${who}${r.brand ? ` · ${r.brand.brand} resonance` : ""} on the map`;
+    } catch {
+      return undefined;
+    }
+  }
+  if (tool === "render_chart" || tool === "update_dashboard") {
+    try {
+      const r = JSON.parse(result) as { error?: string; title?: string; rows?: number; tiles?: unknown[] };
+      if (r.error) return r.error;
+      return tool === "render_chart"
+        ? `${r.title} · ${r.rows?.toLocaleString()} rows`
+        : `${r.title} · ${r.tiles?.length} tiles`;
     } catch {
       return undefined;
     }

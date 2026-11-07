@@ -19,6 +19,7 @@ import {
 import { useMapStage } from "@/lib/geo/stage";
 import { cell, numbers, strings } from "@/lib/geo/types";
 import { maskName } from "@/lib/mask";
+import { useFocusStage } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,8 @@ const PALETTE: Record<Theme, Record<string, string>> = {
     hover: "#e8eaf2",
     selected: "#f5f3ff",
     ring: "rgba(232, 234, 242, 0.7)",
+    focus: "#22d3ee",
+    proposed: "#a78bfa",
   },
   light: {
     background: "#eef0f6",
@@ -74,6 +77,8 @@ const PALETTE: Record<Theme, Record<string, string>> = {
     hover: "#0b0d15",
     selected: "#2e1065",
     ring: "rgba(11, 13, 21, 0.6)",
+    focus: "#0e7490",
+    proposed: "#6d3fe0",
   },
 };
 
@@ -102,7 +107,7 @@ export function recolor(style: StyleSpecification, theme: Theme): StyleSpecifica
   return { ...style, layers } as StyleSpecification;
 }
 
-async function loadStyle(theme: Theme): Promise<StyleSpecification> {
+export async function loadStyle(theme: Theme): Promise<StyleSpecification> {
   const res = await fetch(STYLES[theme]);
   return recolor((await res.json()) as StyleSpecification, theme);
 }
@@ -120,8 +125,28 @@ function fit(m: MapLibreMap, box: Box, options: FitOptions, padding: Padding) {
 }
 const TRANSPARENT = "rgba(0,0,0,0)";
 
-function binColor(colors: string[]): unknown {
+export function binColor(colors: string[]): unknown {
   return ["match", ["coalesce", ["feature-state", "bin"], -1], ...colors.flatMap((c, i) => [i, c]), TRANSPARENT];
+}
+
+/** The texture for areas a constraint rules out: thin 45° lines, the dataviz method's texture fill. */
+const HATCH: Record<Theme, [number, number, number, number]> = {
+  dark: [200, 204, 222, 120],
+  light: [60, 64, 84, 110],
+};
+
+function hatch(theme: Theme) {
+  const size = 8;
+  const data = new Uint8Array(size * size * 4);
+  const [r, g, b, a] = HATCH[theme];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = (x + y) % size;
+      const alpha = d === 0 ? a : d === 1 || d === size - 1 ? a / 3 : 0;
+      data.set([r, g, b, alpha], (y * size + x) * 4);
+    }
+  }
+  return { width: size, height: size, data };
 }
 
 function source(map: MapLibreMap, id: string): GeoJSONSource | undefined {
@@ -158,7 +183,27 @@ function install(map: MapLibreMap, theme: Theme) {
     source: "zcta",
     paint: {
       "fill-color": TRANSPARENT,
-      "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.9, theme === "dark" ? 0.6 : 0.66],
+      // Hovered areas brighten; areas outside a chart's selection (xf 0) fade back.
+      "fill-opacity": [
+        "case",
+        ["boolean", ["feature-state", "hover"], false],
+        0.9,
+        ["==", ["feature-state", "xf"], 0],
+        theme === "dark" ? 0.1 : 0.14,
+        theme === "dark" ? 0.6 : 0.66,
+      ],
+    },
+  });
+  // Areas a hard constraint rules out (feature-state x = 1): hatched over any layer.
+  if (map.hasImage("rs-hatch")) map.removeImage("rs-hatch");
+  map.addImage("rs-hatch", hatch(theme), { pixelRatio: 2 });
+  add({
+    id: "zcta-excluded",
+    type: "fill",
+    source: "zcta",
+    paint: {
+      "fill-pattern": "rs-hatch",
+      "fill-opacity": ["case", ["==", ["feature-state", "x"], 1], 1, 0],
     },
   });
   add({
@@ -189,6 +234,31 @@ function install(map: MapLibreMap, theme: Theme) {
       "line-color": c.hover,
       "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 1.6, 0],
     },
+  });
+  add({
+    id: "zcta-xf",
+    type: "line",
+    source: "zcta",
+    paint: {
+      "line-color": c.hover,
+      "line-width": ["case", ["==", ["feature-state", "xf"], 1], 1, 0],
+      "line-opacity": 0.85,
+    },
+  });
+  // Focus areas: proposed (dashed, while the user reviews them) and approved (solid).
+  add({
+    id: "zcta-proposed",
+    type: "line",
+    source: "zcta",
+    filter: ["in", ["get", "zcta"], ["literal", []]],
+    paint: { "line-color": c.proposed, "line-width": 2, "line-dasharray": [1.5, 1] },
+  });
+  add({
+    id: "zcta-focus",
+    type: "line",
+    source: "zcta",
+    filter: ["in", ["get", "zcta"], ["literal", []]],
+    paint: { "line-color": c.focus, "line-width": 2.2 },
   });
   add({
     id: "zcta-selected",
@@ -405,6 +475,39 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
     m.setFilter("zcta-selected", ["==", ["get", "zcta"], stage.selected ?? ""]);
   }, [stage.selected, revision]);
 
+  // Focus areas: the proposal under review (dashed) and the approved focus (solid).
+  const focusStage = useFocusStage();
+  const focusZctas = focusStage?.focusZctas;
+  const proposedZctas = focusStage?.proposedZctas;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision) return;
+    m.setFilter("zcta-focus", ["in", ["get", "zcta"], ["literal", focusZctas ?? []]]);
+    m.setFilter("zcta-proposed", ["in", ["get", "zcta"], ["literal", proposedZctas ?? []]]);
+  }, [focusZctas, proposedZctas, revision]);
+
+  // Hard constraints: excluded areas carry x = 1 (the hatch layer shows them).
+  const excluded = stage.excluded;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision || !shapes) return;
+    for (const f of shapes.features) {
+      const id = String(f.id);
+      m.setFeatureState({ source: "zcta", id }, { x: excluded.has(id) ? 1 : 0 });
+    }
+  }, [shapes, excluded, revision]);
+
+  // A chart's selection: in (1) or out (0); -1 when nothing is selected.
+  const crossfilter = stage.crossfilter;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !revision || !shapes) return;
+    for (const f of shapes.features) {
+      const id = String(f.id);
+      m.setFeatureState({ source: "zcta", id }, { xf: crossfilter ? (crossfilter.keys.has(id) ? 1 : 0) : -1 });
+    }
+  }, [shapes, crossfilter, revision]);
+
   // ------------------------------------------------------------ prescribers
   const points = stage.points;
   const pointData = useMemo<GeoJSON.FeatureCollection>(() => {
@@ -527,23 +630,29 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
         const row = s.rowOf.get(id);
         const county = row !== undefined && s.features ? (cell(s.features, row, "county_name") as string) : "";
         const value = s.shown?.values.get(id);
+        const ruledOut = s.excluded.get(id);
         const unit = s.shown?.layer.kind === "score" ? "" : (s.shown?.layer.unit ?? "");
         const label = s.shown?.layer.kind === "score" ? "percentile" : unit;
         setTip({
           x: e.point.x,
           y: e.point.y,
           title: `ZIP ${id}${county ? ` · ${county}` : ""}`,
-          lines: s.shown
-            ? [
-                `${s.shown.layer.title}: ${
-                  value === null || value === undefined
-                    ? row === undefined
-                      ? "not scored (under 300 adults)"
-                      : "suppressed or missing"
-                    : `${formatValue(value, unit)}${label && !unit.startsWith("%") ? ` ${label}` : ""}`
-                }`,
-              ]
-            : [],
+          lines: [
+            ...(s.shown
+              ? [
+                  `${s.shown.layer.title}: ${
+                    value === null || value === undefined
+                      ? ruledOut && s.shown.layer.kind === "score"
+                        ? "no score (ruled out)"
+                        : row === undefined
+                          ? "not scored (under 300 adults)"
+                          : "suppressed or missing"
+                      : `${formatValue(value, unit)}${label && !unit.startsWith("%") ? ` ${label}` : ""}`
+                  }`,
+                ]
+              : []),
+            ...(ruledOut ? [`Ruled out by your constraint: ${ruledOut[0]}`] : []),
+          ],
         });
         return;
       }

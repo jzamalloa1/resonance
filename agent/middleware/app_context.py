@@ -1,7 +1,9 @@
-"""What the user sees on the map, for the lead's model: app context, kept cache-friendly.
+"""What the user sees, for the lead's model: app context, kept cache-friendly.
 
-The browser publishes it with CopilotKit's ``useAgentContext`` (the shown
-layer, the selected area, weights the user moved, the demo mask). The AG-UI
+The browser publishes it with CopilotKit's ``useAgentContext``: the map (the
+shown layer, the selected area, weights the user moved, a chart's selection,
+the demo mask), the dashboard (its tiles as the user arranged them) and the
+Focus board (a proposal under review, the approved focus, the user's budget). The AG-UI
 adapter puts it in ``state["ag-ui"]["context"]`` as ``{description, value}``
 items, and CopilotKitMiddleware doesn't read it from there.
 
@@ -20,16 +22,30 @@ from typing import Any
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
 from langchain_core.messages import HumanMessage
 
-#: The ``description`` the browser gives its context item (web/src/lib/geo/app-context.ts).
+#: The ``description`` the browser gives each context item (web/src/lib/geo/stage.tsx,
+#: web/src/lib/dashboards/stage.tsx), and the tag it gets in the note.
 DESCRIPTION = "resonance.map"
+DASHBOARD = "resonance.dashboard"
+FOCUS = "resonance.focus"
+TAGS = {
+    DESCRIPTION: ("map_context", "What the user sees on the map right now"),
+    DASHBOARD: (
+        "dashboard_context",
+        "The conversation's dashboard as the user sees it (their layout and edits)",
+    ),
+    FOCUS: (
+        "focus_context",
+        "The Focus board as the user has it (your proposal under review, the approved focus, their budget)",
+    ),
+}
 
 MASK_RULE = "Demo mask is on: refer to prescribers by NPI and specialty only, never by name."
 
 
-def read_map_context(state: dict[str, Any] | None) -> dict[str, Any] | None:
+def read_map_context(state: dict[str, Any] | None, description: str = DESCRIPTION) -> dict[str, Any] | None:
     items = ((state or {}).get("ag-ui") or {}).get("context") or []
     for item in items:
-        if isinstance(item, dict) and item.get("description") == DESCRIPTION:
+        if isinstance(item, dict) and item.get("description") == description:
             value = item.get("value")
             if isinstance(value, str):
                 try:
@@ -40,15 +56,16 @@ def read_map_context(state: dict[str, Any] | None) -> dict[str, Any] | None:
     return None
 
 
-def note(context: dict[str, Any]) -> str:
+def note(context: dict[str, Any], description: str = DESCRIPTION) -> str:
+    tag, what = TAGS[description]
     lines = [
-        "<map_context>",
-        "What the user sees on the map right now (context from the app, not a request):",
+        f"<{tag}>",
+        f"{what} (context from the app, not a request):",
         json.dumps({k: v for k, v in context.items() if k != "mask"}, separators=(",", ":"), sort_keys=True),
     ]
     if context.get("mask"):
         lines.append(MASK_RULE)
-    lines.append("</map_context>")
+    lines.append(f"</{tag}>")
     return "\n".join(lines)
 
 
@@ -70,10 +87,14 @@ class AppContextMiddleware(AgentMiddleware):
     name = "AppContextMiddleware"
 
     def _apply(self, request: ModelRequest) -> ModelRequest:
-        context = read_map_context(request.state)
-        if not context:
+        notes = []
+        for description in TAGS:
+            context = read_map_context(request.state, description)
+            if context:
+                notes.append(note(context, description))
+        if not notes:
             return request
-        return request.override(messages=with_note(list(request.messages), note(context)))
+        return request.override(messages=with_note(list(request.messages), "\n".join(notes)))
 
     def wrap_model_call(self, request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]) -> ModelResponse:
         return handler(self._apply(request))

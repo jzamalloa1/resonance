@@ -145,3 +145,10 @@ SOURCES: dict[str, Source] = {
 def cite(*ids: str) -> list[dict[str, str]]:
     """Source records for a tool result's ``sources`` field."""
     return [SOURCES[i].as_dict() for i in ids]
+
+
+if __name__ == "__main__":
+    # The browser's copy (web/src/lib/generated/sources.json): `make generated`.
+    import json
+
+    print(json.dumps({i: {k: v for k, v in s.as_dict().items() if k != "note"} for i, s in SOURCES.items()}, indent=2))

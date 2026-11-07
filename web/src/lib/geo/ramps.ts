@@ -76,11 +76,24 @@ function labels(breaks: number[], unit: string): string[] {
   return out;
 }
 
-/** Seven quantile classes: each holds about a seventh of the areas. */
+/**
+ * Seven quantile classes: each holds about a seventh of the areas. When the
+ * lowest value is that common (most areas at 0 untapped, say), it gets the
+ * first class to itself and the rest split the other six, so the quantiles
+ * don't collapse onto it.
+ */
 export function sequentialClasses(values: ReadonlyArray<number | null>, theme: Theme, unit = ""): Classes {
   const sorted = values.filter((v): v is number => v !== null && Number.isFinite(v)).sort((a, b) => a - b);
   const colors = SEQUENTIAL[theme];
-  const breaks = Array.from({ length: colors.length - 1 }, (_, i) => quantile(sorted, (i + 1) / colors.length));
+  const atFloor = sorted.findIndex((v) => v > sorted[0]);
+  const above = atFloor < 0 ? [] : sorted.slice(atFloor);
+  const breaks =
+    atFloor >= sorted.length / colors.length && above.length >= colors.length - 1
+      ? [
+          above[0],
+          ...Array.from({ length: colors.length - 2 }, (_, i) => quantile(above, (i + 1) / (colors.length - 1))),
+        ]
+      : Array.from({ length: colors.length - 1 }, (_, i) => quantile(sorted, (i + 1) / colors.length));
   return { breaks, colors, labels: labels(breaks, unit) };
 }
 

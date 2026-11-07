@@ -128,6 +128,98 @@ the run graph is React Flow.
 - **Legends** show swatches with the break values between them (ranges don't
   fit seven across); the title carries the unit.
 
+## Patterns (Phase 4)
+
+- **Charts** (ECharts 6, `web/src/lib/charts/option.ts`) follow the dataviz
+  method: bars at most 24 px with a 4 px rounded data end, 2 px lines with an
+  8 px end dot ringed in the surface color, area washes at 10 %, hairline
+  solid grids, one value axis, a legend only for two or more series (line keys
+  in tooltips, values first), series in the validated categorical order. A
+  quadrant colors only its focus corner (slot 1) and mutes the rest; a long
+  tail is capped near the 98th percentile and drawn as edge triangles. Once
+  anything is selected, the selection takes over: selected points in slot 1,
+  the rest (focus corner included) muted, the corner shading off and the
+  legend reading "Selected". A brush looks the same while it's dragged. Every
+  chart has a table view; the gallery is on `/styleboard` (account menu or ⌘K).
+- **Cross-filtering**: a brush or a pick in any chart over ZIP areas sets one
+  selection on the map stage. The map fades everything else (fill opacity 0.1)
+  and outlines the selection; a chip or the quadrant's footer says how many
+  and offers Zoom and Clear.
+- **Dashboards** are glass tiles on a 12-column grid (56 px rows): a title row
+  that is also the drag handle, a menu (ask, rename, remove), and a body. Stat
+  tiles follow the stat-tile contract (proportional figures, a signed delta
+  with an arrow and words, colored by whether the direction is good, a
+  sparkline in the de-emphasis ink with the latest point lit). Tiles the agent
+  is still writing are ghosts with a shimmer. Phones stack one column, small
+  tiles two to a row. A stat tile is three rows at any width (number and
+  sparkline; label; change and source), truncating rather than clipping.
+  History opens an old version read-only under a banner (restore it, or go
+  back); only Restore saves, as a new version.
+- **Generated UI** (a2ui fences) wears our tokens through the `--a2ui-*`
+  variables (`lib/genui/catalog.tsx`), so the standard components match the
+  app in both themes; our own components (area and prescriber cards, the area
+  table) use the same quiet card as the chat's tool results.
+
+## Patterns (Phase 5)
+
+- **Ratings** are a pair of quiet thumbs (subtle ink, a soft good or danger
+  fill once chosen) wherever the agent made something: under each settled
+  reply, on the area and each prescriber in the Area panel, on the agent's
+  dashboard tiles, on drafts. A thumb saves at once; the popover offers reason
+  chips, a comment, and says where the rating went ("On this run's LangSmith
+  trace"). An excluding reason on an area turns into "Leave ZIP … out of future
+  plans?".
+- **Remember this?** is an accent card: the memory in quotes, the enforced
+  rule in a bordered line with a scale icon and what it will do, then Save /
+  Not now, or Saved · Undo · Manage. Facts and hard constraints differ by badge
+  only.
+- **Hard constraints on the map** use the texture fill, not a color: thin 45°
+  hatching over ruled-out areas, on top of any layer, so it never reads as a
+  value. The Layers panel counts them with the same hatch as the key; the
+  tooltip and the Area panel say which rule ruled the area out.
+- **LabelGuard** speaks in warning (a flag under a reply, with the phrases
+  marked in their sentences) and danger (off-label copy in a draft, which
+  can't be saved). Claims MLR will ask about are warnings.
+- **Drafts** always carry the watermark: a faint diagonal DRAFT behind the
+  copy and an amber "DRAFT · For MLR review · Not for distribution" band, in
+  the MLR card, the chat card and the full page (which prints).
+- **Memories, Feedback, Audit**: glass panels on the page frame. Feedback keeps
+  one measure per chart (ratings per week, stacked good / not good; the share
+  rated good on a fixed 0-100% axis) and splits as single bars with a 2 px gap.
+  The Audit log filters with pills and exports what the filter shows.
+
+## Patterns (Phase 6)
+
+- **The Focus board** is the map panel's third tab. A proposal waits there as
+  a list of area cards (a checkbox, the place, the agent's one-line why, and
+  four numbers from the data: untapped NBRx, expected vs actual resonance,
+  look-alike and opportunity percentiles), each with its prescribers indented
+  under it. Unchecking dims the card and its outline leaves the map. A sticky
+  footer approves what's left ("Approve 4 areas · 8 prescribers") or asks what
+  should change before rejecting. A dot on the tab and on the folded panel
+  button says something is waiting; the chat card mirrors it.
+- **Focus areas on the map** are outlines, never fills, so they sit on top of
+  any layer: dashed violet while proposed, solid cyan once approved.
+- **Drivers** read like the weight sliders: up in cyan with an up-right arrow,
+  down in warning with a down-right arrow, a sign on every number, bar length
+  for the share of the explanation, and "+21%/SD" for size. Per area, the
+  pushes are a diverging bar around a center line. Decoys that came out near
+  zero are named in one muted line, not drawn.
+- **The channel plan**: a hero number (new patients a year, estimated), the
+  budget slider (it re-splits as it moves; "Agent's $750k" brings the
+  agent's budget back), one stacked bar per area in the channels' fixed color
+  slots with a 2 px gap and a legend, a by-channel table with fitted /
+  benchmark badges, the response curves (one line per channel, diminishing
+  returns), "Watch for" notes with an icon per kind (saturation, overlap,
+  abandonment) and a "How the curves were made" disclosure.
+- **The Area panel's "Why here"**: four small tiles (expected, actual,
+  untapped, look-alike), the area's driver pushes, and a radar of the strongest
+  drivers against the hotspots' average, in state percentiles.
+- **Code to approve** (the outcomes analyst's own scripts) shows the command
+  and each script it runs, read from the sandbox, with line numbers.
+- **Downloads** are a card with a file-type tile and the file's facts (rows,
+  what was suppressed or masked) beside a primary XLSX button.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go
