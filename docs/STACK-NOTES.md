@@ -327,6 +327,41 @@ within each section.
   navigation or a second live build; headless WebGL has misbehaved before
   (Phase 3). Watch for it in a real browser.
 
+## Modeling and the focus plan (Phase 6)
+
+- **2026-11-06 — The sandbox's streaming run can lose a command's exit.** Live,
+  the driver script finished in the sandbox in seconds (its files were there),
+  but `AsyncSandbox.run(..., on_stdout=...)` kept waiting and, half an hour
+  later, raised `SandboxOperationError: Command not found [CommandNotFound]`;
+  the `timeout` didn't cut it short. `agent_core.sandbox.run` now wraps the
+  command to leave its exit code in `/tmp/resonance-<id>.exit`, polls that
+  marker every 4 s through the backend's plain `aexecute`, and ends the run
+  from it if the stream hasn't closed 6 s later (or raised). Not reproduced
+  since; the same script ran in 9 s over the stream when tried directly.
+- **2026-11-06 — scikit-learn 1.9 and shap 0.54 on Python 3.14**: wheels for
+  both, locally (uv dev group, for the ground-truth tests) and in the sandbox
+  (setup.sh). shap's TreeExplainer doesn't need numba. In the sandbox (1 vCPU)
+  the driver model takes ~9 s: 5-fold CV of 400 trees on ~1,100 areas plus a
+  ridge baseline and SHAP for 1,646 areas.
+- **2026-11-06 — `useInterrupt({ renderInChat: false })` returns the element**
+  instead of publishing it into `<CopilotChat>`, so an interrupt can live
+  outside the chat. The Focus board's proposal (`propose_focus_areas`) is
+  owned by a headless hook in the focus stage, which stays mounted while the
+  chat closes (the chat unmounts; on a phone the board and the chat take
+  turns). The chat's own `useInterrupt` skips it with `enabled`, and the
+  tool's chat card mirrors the board. Both resolve the same interrupt.
+- **2026-11-06 — HITL edits with the tool's own argument shape**: an edit
+  decision is `{type: "edit", edited_action: {name, args}}` where `args` is
+  the tool's arguments as the model sent them (here `{proposal: {...}}`), so
+  dropping areas on the board is an edit of `proposal.areas`.
+- **2026-11-06 — A tool reads graph state through `runtime.state`**
+  (`ManagedToolRuntime` extends LangGraph's `ToolRuntime`: `state`, `context`,
+  `config`, `store`). `plan_channels` and `export_target_list` read the
+  approved `focus` there; the demo mask comes from `state["ag-ui"]["context"]`.
+- **2026-11-06 — The optimizer twins agree to ~1e-15**: closed-form spends per
+  marginal return and a 100-step bisection in log space, the same operations in
+  Python and TypeScript; `optimizer-parity.json` is held at 1e-9.
+
 ## Charts and dashboards
 
 - **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the

@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "agent"))  # the public-data library lives with th
 from analytics.features import access_features, miles, public_frame  # noqa: E402
 from publicdata import partd  # noqa: E402
 from publicdata.catalog import SOURCES  # noqa: E402
+from publicdata.markets import CENTERS  # noqa: E402
 
 PACK = HERE / "velarin"
 SEED = 20261101
@@ -57,31 +58,10 @@ DRIVERS = {
 }
 NOISE_SD = 0.18
 
-#: Approximate centers of the Nielsen markets (DMAs) that cover Texas. Each
-#: ZCTA is assigned to the nearest one: close to, not the same as, Nielsen's
-#: county-based definitions.
-DMAS = {
-    "Dallas-Ft. Worth": (32.78, -96.80),
-    "Houston": (29.76, -95.37),
-    "San Antonio": (29.42, -98.49),
-    "Austin": (30.27, -97.74),
-    "Harlingen-Weslaco-Brownsville-McAllen": (26.19, -97.70),
-    "El Paso": (31.76, -106.49),
-    "Corpus Christi": (27.80, -97.40),
-    "Waco-Temple-Bryan": (31.30, -96.90),
-    "Tyler-Longview": (32.35, -95.30),
-    "Lubbock": (33.58, -101.85),
-    "Amarillo": (35.22, -101.83),
-    "Odessa-Midland": (31.95, -102.18),
-    "Beaumont-Port Arthur": (30.08, -94.13),
-    "Abilene-Sweetwater": (32.45, -99.73),
-    "Wichita Falls-Lawton": (33.91, -98.49),
-    "Sherman-Ada": (33.64, -96.61),
-    "Laredo": (27.53, -99.48),
-    "San Angelo": (31.46, -100.44),
-    "Victoria": (28.81, -97.00),
-    "Shreveport": (32.90, -94.40),
-}
+#: Media markets (DMAs): the nearest market center, as the app assigns them
+#: (agent/publicdata/markets.py), so the campaign file joins to the right areas.
+DMAS = CENTERS[STATE]
+
 #: Where the DTC campaign ran, and its flights (first week index, length).
 DTC_FLIGHTS = {
     "Dallas-Ft. Worth": [(4, 8), (30, 8)],

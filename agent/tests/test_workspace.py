@@ -183,3 +183,60 @@ async def test_events_inside_a_subagent_name_the_delegation(monkeypatch):
     with carry_run_context({"user_id": "u", TASK_CALL: "task-9"}):
         await events.emit(events.PROGRESS, {"call": "c2"})
     assert seen == [{"call": "c1"}, {"call": "c2", "task": "task-9"}]
+
+
+# ---------------------------------------------------------------- a lost exit
+
+
+class MarkerBackend:
+    """Answers `cat <marker>` with the exit code once the command has "finished"."""
+
+    def __init__(self, code: str = ""):
+        self.code = code
+
+    async def aexecute(self, command, timeout=None):
+        return SimpleNamespace(output=self.code, exit_code=0)
+
+
+@pytest.fixture
+def quick_watch(monkeypatch):
+    monkeypatch.setattr(sandbox, "MARKER_POLL", 0.02)
+    monkeypatch.setattr(sandbox, "MARKER_GRACE", 0.02)
+
+
+async def test_the_stream_reports_the_exit(quick_watch):
+    import asyncio
+
+    async def finish():
+        return SimpleNamespace(exit_code=3)
+
+    stream = asyncio.create_task(finish())
+    assert await sandbox._await_exit(stream, MarkerBackend(), "/tmp/m", 10) == 3
+
+
+async def test_a_lost_exit_comes_from_the_marker(quick_watch):
+    import asyncio
+
+    stream = asyncio.create_task(asyncio.sleep(3600))
+    assert await sandbox._await_exit(stream, MarkerBackend("0\n"), "/tmp/m", 10) == 0
+    await asyncio.sleep(0)
+    assert stream.cancelled()
+
+
+async def test_a_broken_stream_falls_back_to_the_marker(quick_watch):
+    import asyncio
+
+    async def broken():
+        raise RuntimeError("Command not found")
+
+    assert await sandbox._await_exit(asyncio.create_task(broken()), MarkerBackend("2"), "/tmp/m", 10) == 2
+    with pytest.raises(RuntimeError, match="Command not found"):
+        await sandbox._await_exit(asyncio.create_task(broken()), MarkerBackend(""), "/tmp/m", 10)
+
+
+async def test_a_command_that_never_ends_times_out(quick_watch):
+    import asyncio
+
+    stream = asyncio.create_task(asyncio.sleep(3600))
+    with pytest.raises(TimeoutError):
+        await sandbox._await_exit(stream, MarkerBackend(""), "/tmp/m", -14.9)

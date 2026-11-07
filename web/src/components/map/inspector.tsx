@@ -4,6 +4,7 @@ import { Car, Loader2, MessageSquareText, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RateButtons } from "@/components/feedback/rate";
+import { WhyHere } from "@/components/focus/area-why";
 import { Badge } from "@/components/ui/badge";
 import { contains, load, miles, type Shapes } from "@/lib/geo/data";
 import { formatValue } from "@/lib/geo/ramps";
@@ -311,6 +312,8 @@ export function Inspector() {
           </div>
         </div>
       </div>
+
+      <WhyHere zcta={zcta} />
 
       {SECTIONS.map((section) => (
         <section key={section.title} className="space-y-1">

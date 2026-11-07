@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Solid = in the code today; **dashed = planned** (phase in the label).
 
-_Last updated: 2026-11-04 — Phase 5 (memories, ratings, LabelGuard flags, the MLR gate, Feedback and Audit pages)._
+_Last updated: 2026-11-06 — Phase 6 (the Focus board, the channel plan and budget slider, driver cards, Why here, the target-list download)._
 
 ```mermaid
 flowchart TB
@@ -18,7 +18,7 @@ flowchart TB
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
     CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, run meter, demo mask, theme, account"]
-    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage: MapCanvas, MapPanel, quadrant lens,<br/>Map ⇄ Dashboard switch, dashboard canvas · ChatDock ·<br/>MissionControl · DropTarget"]
+    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage: MapCanvas, MapPanel<br/>(Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard switch,<br/>dashboard canvas · ChatDock · MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
     PG["/settings · /styleboard (incl. the chart gallery)"]
     MEMP["/memories<br/>facts and hard constraints: add, edit, switch off, forget ·<br/>LabelGuard status · what the agent reads"]
@@ -31,21 +31,25 @@ flowchart TB
 
   LIVE["LiveRunProvider<br/>one subscription to CUSTOM events:<br/>progress (by call and delegation), console, workspace"]
   RUNH["useRun()<br/>useAgent → messages + state, + LiveRunProvider<br/>→ lanes · plan · workspace · console · reasoning · cost · graph"]
-  INT["useInterrupt (ChatDock)<br/>ApprovalCard: schema mapper (edit roles), MLR gate<br/>(draft + live LabelGuard check, edit copy) → decisions"]
+  INT["useInterrupt (ChatDock)<br/>ApprovalCard: schema mapper (edit roles), MLR gate<br/>(draft + live LabelGuard check, edit copy), code to run<br/>(command + script read from the sandbox) → decisions"]
+  FST["FocusStageProvider<br/>drivers + focus state → artifacts by id ·<br/>headless useInterrupt (renderInChat: false) owns the proposal ·<br/>dropped areas / prescribers · approve = edit or approve, reject ·<br/>budget slider → optimizer.ts re-splits the plan"]
+  FB["Focus board (MapPanel tab)<br/>proposal with each area's data → approve / reject ·<br/>approved focus · plan: mix by area, by channel, response curves,<br/>warnings, assumptions · ask for the plan or the target list"]
+  WHY["Why here (Area panel)<br/>expected vs actual, untapped, look-alike,<br/>the area's SHAP pushes, radar vs the hotspots"]
+  EXP["/api/exports/[id]<br/>owner only, download audited"]
   REM["useRememberTool (frontend tool 'remember')<br/>Remember this? card · saves on a click, or once<br/>when the user's own live message said 'remember'"]
   RATE["RateButtons + rating popover<br/>replies (our assistant message), areas, prescribers,<br/>tiles, drafts · reason + comment · Not a fit → remember"]
   FLAG["ChatExtrasProvider<br/>compliance state → LabelGuard flag under a reply"]
   MEMS["memories store (useMemories)<br/>one list for the cards, the map and /memories"]
   CHECK["/api/compliance/check<br/>the user's label → bridge /label-check"]
   FAPI["/api/feedback · /api/memories"]
-  CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles)"]
-  GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources · functions showOnMap, openDashboard"]
+  CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles) · driver model ·<br/>focus proposal (mirrors the board) · channel plan · XLSX download"]
+  GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources, DriverBreakdown, ChannelMix ·<br/>functions showOnMap, openDashboard"]
   RT["/api/copilotkit<br/>ownership + stamped headers"]
   TH["/api/threads"]
   DS["/api/datasets<br/>PHI shield via the bridge"]
   WS["/api/workspace/[thread]<br/>index · preview · raw · download"]
   STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>constraints exclude areas (rules.ts), hatched ·<br/>score.ts re-scores the rest on every slider move"]
-  CTX["useAgentContext('resonance.map', 'resonance.dashboard')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them"]
+  CTX["useAgentContext('resonance.map', 'resonance.dashboard', 'resonance.focus')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them ·<br/>a proposal under review, the approved focus, the user's budget"]
   BOARD["DashboardStageProvider<br/>dashboard state pointer → fetch the version ·<br/>draft tiles from the streaming call · Map/Dashboard view ·<br/>user edits saved with baseVersion (409 → re-apply)"]
   DAPI["/api/dashboards<br/>list, by thread, PATCH, versions + one version, restore, pin"]
   XF["Cross-filter<br/>a chart's brush or pick → map stage selection →<br/>the map fades the rest; chip: zoom, clear"]
@@ -101,9 +105,19 @@ flowchart TB
   CARDS --> XF
   XF --> STAGE
 
-  FOCUS["Focus board, look-alikes (Phase 6)"]:::planned
+  RUNH -->|"drivers, focus state"| FST
+  RT -->|"focus proposal interrupt"| FST
+  FST -->|"resolve({decisions})"| RT
+  FST --> FB
+  FST --> WHY
+  FST --> CTX
+  FST -->|"focus outlines"| STAGE
+  FST --> ART
+  CARDS --> FST
+  GENUI --> FST
+  CARDS -->|"download"| EXP
+
   DASH["Reports (Phase 7)"]:::planned
-  EX -.-> FOCUS
   EX -.-> DASH
 ```
 
@@ -207,3 +221,24 @@ Velarin demo pack loads through the same path as an upload.
   saved. Saved drafts show as cards (open full page, rate).
 - **Map**: areas a constraint rules out are hatched, get no Opportunity score,
   and say why in the tooltip and the Area panel; the Layers panel counts them.
+
+## Modeling and the focus plan
+
+- **The driver model** arrives as a card in the chat (fit, drivers with
+  direction and size, the decoys near zero) and as three layers (untapped
+  potential, shown; expected resonance; look-alike). The weights slide to the
+  drivers ("From the driver model", with its rationale); the Area panel gains
+  "Why here".
+- **The Focus board** is the map panel's third tab, owned by the focus stage
+  (`lib/plan/stage.tsx`). A `propose_focus_areas` interrupt opens it: each
+  area with its numbers from the data, its prescribers, a checkbox each;
+  dropped areas leave the map's dashed outline. Approve sends an edit when
+  anything was dropped, a plain approval otherwise; reject asks what should
+  change. The chat card mirrors the board and can approve too. Approved areas
+  are outlined solid.
+- **The plan**: the budget slider re-splits the curves in the browser
+  (`lib/plan/optimizer.ts`, the Python twin's arithmetic), so the mix by area,
+  by channel and the response curves follow it at once; the agent sees the
+  user's budget as `focus_context`.
+- **Downloads**: the target list is a card in the chat with an XLSX button
+  (`/api/exports/[id]`, owner only, audited).

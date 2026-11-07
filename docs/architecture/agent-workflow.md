@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-04 — Phase 5 (memories and hard constraints, LabelGuard, the MLR gate, small-cell audit)._
+_Last updated: 2026-11-06 — Phase 6 (the driver model, look-alikes, the Focus board, the channel plan and optimizer, the target list)._
 
 ```mermaid
 flowchart TB
@@ -40,10 +40,20 @@ flowchart TB
     C2["update_dashboard<br/>reads the user's version, adds or changes tiles,<br/>saves a new version → dashboard state<br/>count stats 1-10 shown as &lt;11"]:::tool
     G1["draft_outreach_material (MLR gate)<br/>pauses for approve / edit / reject,<br/>LabelGuard re-checks → watermarked DRAFT artifact"]:::gate
     R1["remember (frontend tool)<br/>a Remember this? card; only the user saves"]:::tool
+    X1["fit_driver_model<br/>trusted drivers.py in the sandbox (GBM + SHAP, CV)<br/>→ drivers artifact, untapped / expected / look-alike layers,<br/>weights (source model), drivers state"]:::tool
+    X2["propose_focus_areas (Focus board)<br/>pauses for approve / edit (drop areas) / reject<br/>→ focus state, map outlines, audited"]:::gate
+    X3["plan_channels<br/>trusted channels.py: response curves per area × channel<br/>(rep, digital fitted; the rest benchmarks) → plan artifact,<br/>optimizer split at the budget, focus.plan"]:::tool
+    X4["export_target_list<br/>ranked prescribers → XLSX (openpyxl), &lt;11 suppressed,<br/>names out under the mask → exports store"]:::tool
   end
 
   L --> T1 & T2 & T3 & T4 & T5
   L --> P1 & D1 & D2 & D3 & M1 & M2 & C1 & C2 & G1 & R1
+  L --> X1 & X2 & X3 & X4
+  X1 --> ART
+  X3 --> ART
+  X4 --> EXP[("Exports via the internal API<br/>data/exports, downloads audited")]
+  X1 --> EV
+  X3 --> EV
   LG["LabelGuard (label from the user's memories)<br/>blocks off-label drafts before they run ·<br/>flags off-label replies → compliance state"]:::gate
   G1 -.-> LG
   L -.-> LG
@@ -55,12 +65,13 @@ flowchart TB
     S3["access-analyst<br/>fetch_access, fetch_prescribers, publish_layer"]:::sub
     S4["data-steward<br/>data-room tools + confirm_schema_mapping (HITL)"]:::sub
     S5["insights-miner<br/>list/load_datasets, record_themes · no execute"]:::sub
+    S6["outcomes-analyst<br/>fit_driver_model, publish_layer ·<br/>its own execute waits for approval (code shown)"]:::sub
     GP["general-purpose"]:::sub
   end
-  T4 --> S1 & S2 & S3 & S4 & S5 & GP
+  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & GP
   T5 --> AGP["resonance--general-purpose<br/>own graph and thread, wakes the lead"]:::sub
 
-  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data ·<br/>pharma-compliance · cartography · dashboards"]]
+  SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance ·<br/>cartography · dashboards · driver-modeling · outreach-playbook"]]
   SK -.-> L
   SK -.-> SUBS
 
@@ -77,9 +88,9 @@ flowchart TB
 
   subgraph PLANNED["Planned"]
     direction TB
-    Q1["outcomes-analyst, writer (Phase 6-7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
-    Q2["propose_focus_areas, write_report,<br/>export_target_list (Phase 6-7)"]:::planned
-    Q3["Skills: driver-modeling, outreach-playbook, outreach-plan-memo"]:::planned
+    Q1["writer (Phase 7)<br/>region-scanner async, access-inspector browser (Phase 8)"]:::planned
+    Q2["write_report, report exports PDF/PPTX (Phase 7)"]:::planned
+    Q3["Skill: outreach-plan-memo (Phase 7)"]:::planned
     Q4["Middleware: StateStreaming, WriteBeforeExecute"]:::planned
   end
   L -.-> Q1 & Q2
@@ -109,8 +120,8 @@ calls inherit it).
 | 0 | `RunContextMiddleware` | around every tool call (incl. `task`), so subagents see who the run is for |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |
-| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view) and `weights` in state |
-| 3a | `AppContextMiddleware` | what the user sees on the map and on the dashboard (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
+| 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view), `weights`, `dashboard`, `drivers` and `focus` (merge reducer: a new approval replaces, a plan update keeps the areas) in state |
+| 3a | `AppContextMiddleware` | what the user sees on the map, the dashboard and the Focus board (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, `resonance.focus`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
 | 3b | `LabelGuardMiddleware` | the label saved as a constraint: checks `draft_outreach_material`'s text before it runs (off label → an error result, the tool never runs) and the lead's replies after each model call (flags into `compliance` state); both audited. Idle without a label |
 | 4 | `ToolErrorMiddleware` | a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 5 | `WorkspaceMiddleware` | after file-touching calls: re-list `/workspace`, attribute changes, `workspace` state + events; brackets `execute` for the Console |

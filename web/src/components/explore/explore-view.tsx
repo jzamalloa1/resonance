@@ -9,6 +9,7 @@ import { MissionControl } from "@/components/mission/mission-control";
 import { DashboardStageProvider, useDashboardStage } from "@/lib/dashboards/stage";
 import { GenUIFunctions } from "@/lib/genui/catalog";
 import { MapStageProvider, useMapStage } from "@/lib/geo/stage";
+import { FocusStageProvider } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { ChatDock } from "./chat-dock";
 import { DropTarget } from "./drop-target";
@@ -18,7 +19,8 @@ import { DropTarget } from "./drop-target";
  * the Layers/Area panel on the left, the chat dock on the right and Mission
  * Control rising from the bottom; files dropped anywhere go to the data
  * room. Keyed by thread, so opening another conversation starts every panel
- * fresh. The map stage wraps the chat too: the agent's charts there
+ * fresh. The focus stage (lib/plan/stage.tsx) holds the Focus board's
+ * proposal, plan and budget for the panel, the map and the chat. The map stage wraps the chat too: the agent's charts there
  * cross-filter the map. Once the conversation has a dashboard, a switch puts
  * it on stage over the map.
  */
@@ -28,12 +30,14 @@ export function ExploreView() {
     <div className="absolute inset-0 overflow-hidden">
       <MapStageProvider key={`map-${threadId}`}>
         <DashboardStageProvider>
-          <GenUIFunctions />
-          <Stage />
-          <Suspense fallback={null}>
-            <ChatDock />
-          </Suspense>
-          <MissionControl />
+          <FocusStageProvider>
+            <GenUIFunctions />
+            <Stage />
+            <Suspense fallback={null}>
+              <ChatDock />
+            </Suspense>
+            <MissionControl />
+          </FocusStageProvider>
         </DashboardStageProvider>
       </MapStageProvider>
       <DropTarget />

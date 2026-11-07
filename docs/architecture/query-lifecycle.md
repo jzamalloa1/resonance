@@ -166,11 +166,55 @@ route: the LangGraph run id from `RUN_FINISHED` (LangSmith traces the run
 under the same id), the messages it added, one audit row per tool call, and
 its cost.
 
+## Why it resonates, where else, and what to spend
+
+"Why does Velarin resonate where it does?", then focus areas, a plan and the
+target list:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, map, Focus board)
+  participant Next as Next (routes, internal API)
+  participant MDA as mda dev :2024 (lead)
+  participant SB as LangSmith sandbox
+
+  User->>UI: why does it resonate where it does?
+  UI->>Next: run
+  Next->>MDA: runs.stream(...)
+  MDA->>SB: drivers.py on /workspace/out/area_features_tx.csv (Console streams it)
+  SB-->>MDA: drivers JSON + per-area CSV (expected, untapped, look-alike, SHAP)
+  MDA->>Next: POST /api/internal/artifacts (kind drivers)
+  MDA-->>UI: layers untapped / expected / look-alike, weights (source model), drivers state
+  UI->>UI: the sliders animate to the drivers, the map re-scores, the driver card shows
+  User->>UI: propose focus areas
+  UI->>Next: run
+  MDA-->>UI: propose_focus_areas → interrupt
+  UI->>UI: the Focus board opens: each area with its data, outlined dashed on the map
+  User->>UI: drops an area, approves
+  UI->>Next: resume (edit decision: the areas kept)
+  MDA->>Next: audit focus.decision
+  MDA-->>UI: focus state: approved areas outlined solid
+  User->>UI: plan channels at $750k
+  UI->>Next: run
+  MDA->>Next: GET the brand's files (activity, campaign, weekly NBRx, hub)
+  MDA->>SB: channels.py: fit rep and digital response, size the rest, saturation, overlap
+  MDA->>Next: POST /api/internal/artifacts (kind plan)
+  MDA-->>UI: focus.plan: the board shows the mix at $750k
+  User->>UI: moves the budget slider
+  UI->>UI: optimizer.ts re-splits the plan, the budget reaches the agent as focus context
+  User->>UI: export the target list
+  UI->>Next: run
+  MDA->>Next: POST /api/internal/exports (XLSX, small counts as under 11) → audited
+  MDA-->>UI: the download card
+  User->>UI: Download
+  UI->>Next: GET /api/exports/[id] (owner only, audited)
+```
+
 ## Coming in later phases
 
-1. Approvals for focus areas (on the Focus board) and model-written code
-   (Phase 6).
-2. Background jobs (`start_async_task`) run on their own threads; when one
+1. Background jobs (`start_async_task`) run on their own threads; when one
    finishes, MDA starts a run on the conversation's thread by itself. The web
    server watches the thread (`GET /threads/{id}/stream`) and refreshes the
    chat (Phase 8).

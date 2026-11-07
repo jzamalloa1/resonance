@@ -7,7 +7,8 @@
  * by them, dashboards keep every version, refuse a stale edit and only
  * hold their user's charts, memories and ratings stay with their user (a
  * rating finds the trace of the run that made the reply), the run log
- * records trace ids, messages and tool calls, and the audit log filters by
+ * records trace ids, messages and tool calls, exports (the target list)
+ * download only for their user and are audited, and the audit log filters by
  * family.
  *
  *   npm run verify:routes
@@ -21,6 +22,7 @@ import path from "node:path";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
 process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
 process.env.RESONANCE_ARTIFACTS = path.join(dir, "artifacts");
+process.env.RESONANCE_EXPORTS = path.join(dir, "exports");
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -311,7 +313,53 @@ async function main() {
   check(found?.runId === "lg-run-1" && found.depth === "quick", "runs: a message finds the run (trace) that made it");
   check(runFor("u-a", "t-mem", "nope")?.runId === "lg-run-1", "runs: otherwise the conversation's latest run");
   check(runFor("u-b", "t-mem", "msg-2") === null, "runs: never another user's run");
+  // Exports: the agent stores a file for its user; only they download it, and both are audited.
+  const exports = await import("../src/lib/server/exports");
+  const xlsx = Buffer.from("PK\u0003\u0004 fake workbook");
+  const saved = await exports.saveExport("u-a", {
+    kind: "target_list",
+    title: "Texas targets",
+    filename: "target list tx.xlsx",
+    threadId: "t-9",
+    meta: { rows: 12 },
+    content: xlsx.toString("base64"),
+  });
+  check(
+    saved.id.startsWith("exp_") && saved.filename === "target_list_tx.xlsx" && saved.mime.includes("spreadsheetml"),
+    "export: stored with a safe name and its type",
+  );
+  const back = await exports.readExport(saved.id, "u-a");
+  check(back?.bytes.equals(xlsx) === true, "export: its user downloads the same bytes");
+  check((await exports.readExport(saved.id, "u-b")) === null, "export: another user gets nothing");
+  const refusedExport = async (input: Record<string, unknown>, status: number, msg: string) => {
+    try {
+      await exports.saveExport("u-b", input);
+      check(false, msg);
+    } catch (error) {
+      check((error as { status?: number }).status === status, msg);
+    }
+  };
+  const content = xlsx.toString("base64");
+  await refusedExport(
+    { kind: "target_list", title: "x", filename: "a.xlsx", threadId: "t-9", content },
+    403,
+    "export: not into another's thread",
+  );
+  await refusedExport(
+    { kind: "target_list", title: "x", filename: "a.exe", content },
+    400,
+    "export: unknown file type",
+  );
+  await refusedExport({ kind: "report", title: "x", filename: "a.pdf", content }, 400, "export: unknown kind");
+
   const { listAudit } = await import("../src/lib/server/audit");
+  check(
+    listAudit("u-a", { prefixes: ["export."] })
+      .map((r) => r.action)
+      .sort()
+      .join() === "export.create,export.download",
+    "audit: an export's creation and download are logged",
+  );
   check(
     listAudit("u-a", { prefixes: ["agent."] }).filter((r) => r.action === "agent.tool").length === 1,
     "audit: one row per tool call, filtered by family",

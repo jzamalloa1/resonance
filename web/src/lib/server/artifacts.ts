@@ -12,14 +12,15 @@ import { ownerOf } from "./threads";
 
 /**
  * Artifacts: what an agent publishes for the browser to fetch by id (map
- * layers, charts; report figures later). The agent sends the table
+ * layers, charts, outreach drafts, the driver model, channel plans; report
+ * figures later). The agent sends the table
  * through the internal API with its small cells already blanked; the row
  * holds the description, the file under data/artifacts/<user>/ the rows.
  * Artifacts never change: publishing the same content again returns the
  * existing one.
  */
 
-export const KINDS = ["features", "area", "points", "chart", "material"] as const;
+export const KINDS = ["features", "area", "points", "chart", "material", "drivers", "plan"] as const;
 export type ArtifactKind = (typeof KINDS)[number];
 export const MAX_ARTIFACT_BYTES = 20 * 1024 * 1024;
 

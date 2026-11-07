@@ -45,6 +45,9 @@ export interface ShownLayer {
 
 export type WeightSource = "default" | "agent" | "model" | "user";
 
+/** The map panel's tabs: what's colored, one area, the focus plan. */
+export type MapTab = "layers" | "area" | "focus";
+
 /** ZIP areas picked out by a chart (a brush, a quadrant): the map dims the rest. */
 export interface Crossfilter {
   keys: ReadonlySet<string>;
@@ -84,8 +87,8 @@ export interface MapStage {
   defaults: Record<string, number>;
   setWeight: (key: string, value: number) => void;
   resetWeights: (to: "agent" | "default") => void;
-  tab: "layers" | "area";
-  setTab: (tab: "layers" | "area") => void;
+  tab: MapTab;
+  setTab: (tab: MapTab) => void;
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
   /** Drive-time areas around the selected area's center, when shown. */
@@ -145,7 +148,7 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const [shownId, setShownId] = useState<string | null>(null);
   const [pointsOn, setPointsOn] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<"layers" | "area">("layers");
+  const [tab, setTab] = useState<MapTab>("layers");
   const [panelOpen, setPanelOpen] = useState(true);
   const [drive, setDrive] = useState<{ zcta: string; shapes: Shapes } | null>(null);
   const [crossfilter, setCrossfilterState] = useState<Crossfilter | null>(null);

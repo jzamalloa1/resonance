@@ -3,11 +3,13 @@
 import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { FocusBoard } from "@/components/focus/focus-board";
 import { Switch } from "@/components/ui/switch";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
 import { useMapStage } from "@/lib/geo/stage";
 import { hasColumn } from "@/lib/geo/types";
+import { useFocusStage } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { Inspector } from "./inspector";
@@ -200,14 +202,17 @@ function ConstraintsNote() {
 }
 
 /**
- * The map's glass panel: Layers (what's colored, the legend, the weights)
- * and Area (the inspector). A column on the left from md up; a bottom sheet
- * on phones. Folds to a button.
+ * The map's glass panel: Layers (what's colored, the legend, the weights),
+ * Area (the inspector) and Focus (the Focus board: proposals to approve, the
+ * approved focus and its plan). A column on the left from md up; a bottom
+ * sheet on phones. Folds to a button.
  */
 export function MapPanel({ bottom }: { bottom: number }) {
   const stage = useMapStage();
+  const focus = useFocusStage();
   const { chatOpen } = useShell();
   const hasMap = !!stage.map?.features;
+  const waiting = !!focus?.pending;
 
   return (
     <>
@@ -235,7 +240,7 @@ export function MapPanel({ bottom }: { bottom: number }) {
               {stage.loading ? <Loader2 className="size-3.5 animate-spin text-subtle" /> : null}
               {hasMap ? (
                 <div role="tablist" className="ml-auto flex rounded-lg bg-hover p-0.5 text-[11.5px]">
-                  {(["layers", "area"] as const).map((t) => (
+                  {(["layers", "area", "focus"] as const).map((t) => (
                     <button
                       key={t}
                       role="tab"
@@ -243,11 +248,17 @@ export function MapPanel({ bottom }: { bottom: number }) {
                       aria-selected={stage.tab === t}
                       onClick={() => stage.setTab(t)}
                       className={cn(
-                        "rounded-md px-2 py-0.5 capitalize transition-colors",
+                        "relative rounded-md px-2 py-0.5 capitalize transition-colors",
                         stage.tab === t ? "bg-bg-elevated text-ink shadow-sm" : "text-muted hover:text-ink",
                       )}
                     >
                       {t}
+                      {t === "focus" && waiting ? (
+                        <span
+                          className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent ring-2 ring-[var(--rs-panel-solid)]"
+                          title="A proposal is waiting for you"
+                        />
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -268,7 +279,15 @@ export function MapPanel({ bottom }: { bottom: number }) {
               {stage.error ? (
                 <p className="mb-3 text-[12px] text-danger">Couldn’t load the map data: {stage.error}</p>
               ) : null}
-              {!hasMap ? <EmptyState /> : stage.tab === "area" ? <Inspector /> : <LayersTab />}
+              {!hasMap ? (
+                <EmptyState />
+              ) : stage.tab === "area" ? (
+                <Inspector />
+              ) : stage.tab === "focus" ? (
+                <FocusBoard />
+              ) : (
+                <LayersTab />
+              )}
             </div>
           </motion.section>
         ) : null}
@@ -280,7 +299,8 @@ export function MapPanel({ bottom }: { bottom: number }) {
           className="glass-strong absolute bottom-[84px] left-3 z-10 flex h-9 items-center gap-2 rounded-xl px-3 text-[12.5px] font-medium text-ink shadow-md md:top-[64px] md:bottom-auto"
         >
           <Layers className="size-4 text-accent" />
-          {stage.selected ? `Map · ZIP ${stage.selected}` : "Map layers"}
+          {waiting ? "Focus areas to review" : stage.selected ? `Map · ZIP ${stage.selected}` : "Map layers"}
+          {waiting ? <span className="size-2 rounded-full bg-accent" aria-hidden /> : null}
         </button>
       ) : null}
     </>

@@ -5,7 +5,7 @@ import { ArrowUpRight, MessageSquareText, PanelRightClose, Plus, Sparkles } from
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
-import { ApprovalCard, readApproval } from "@/components/approvals/approval-card";
+import { ApprovalCard, approvalValue, readApproval } from "@/components/approvals/approval-card";
 import { markLive, useRememberTool } from "@/components/memories/remember-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,12 +52,6 @@ const MESSAGE_VIEW = {
   assistantMessage: AssistantMessage,
 };
 
-/** An interrupt's raw LangGraph value: the AG-UI interrupt's `metadata.langgraph.raw`, or the value itself. */
-function approvalValue(value: unknown): unknown {
-  const raw = (value as { metadata?: { langgraph?: { raw?: unknown } } } | null)?.metadata?.langgraph?.raw;
-  return raw ?? value;
-}
-
 /** The conversation with the agent: a glass dock on the right, full screen on a phone. */
 export function ChatDock() {
   const shell = useShell();
@@ -72,10 +66,14 @@ export function ChatDock() {
   useRenderTool({ name: "*", render: (p) => <ToolCard {...(p as ComponentProps<typeof ToolCard>)} /> });
   // "Remember this?" cards: the agent proposes, the user saves.
   useRememberTool();
-  // Approvals the agent waits on (the schema mapper, the MLR gate), in the chat.
+  // Approvals the agent waits on (the schema mapper, the MLR gate, code to
+  // run), in the chat. Focus proposals belong to the Focus board.
   useInterrupt({
     agentId: AGENT_ID,
-    enabled: (event) => readApproval(approvalValue(event.value)) !== null,
+    enabled: (event) => {
+      const approval = readApproval(approvalValue(event.value));
+      return approval !== null && !approval.actions.every((a) => a.name === "propose_focus_areas");
+    },
     render: ({ interrupt, event, resolve }) => {
       const approval = readApproval(approvalValue(interrupt ?? event.value));
       if (!approval) return <span hidden />;

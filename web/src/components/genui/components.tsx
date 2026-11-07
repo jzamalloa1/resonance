@@ -6,6 +6,8 @@ import { ChartArtifact } from "@/components/charts/chart-artifact";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { SourceChips } from "@/components/charts/source-chips";
 import { StatBody } from "@/components/dashboards/tile-bodies";
+import { MixBars, mixRows } from "@/components/focus/channel-mix";
+import { AreaWhy, DriverBreakdownBody } from "@/components/focus/driver-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { columnLabel, formatValue, num } from "@/lib/charts/format";
 import { normalizeData, parseSpec } from "@/lib/charts/spec";
@@ -13,6 +15,8 @@ import type { PROPS } from "@/lib/genui/definition";
 import { useOptionalMapStage } from "@/lib/geo/stage";
 import { type ColumnMeta, cell } from "@/lib/geo/types";
 import { maskName, maskText } from "@/lib/mask";
+import { useFocusStage } from "@/lib/plan/stage";
+import { usd } from "@/lib/plan/types";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 
@@ -337,4 +341,53 @@ export function ComplianceFlag({ level, title, detail }: Props<"ComplianceFlag">
 
 export function Sources({ sources }: Props<"Sources">) {
   return <SourceChips sources={sources} />;
+}
+
+export function DriverBreakdown({ zcta, top, note }: Props<"DriverBreakdown">) {
+  const focus = useFocusStage();
+  const summary = focus?.summary;
+  if (!summary) return <NotOnMap what="Driver model" note={note ?? "Fit the driver model first."} />;
+  return (
+    <article className={shell} aria-label={zcta ? `Why ZIP ${zcta}` : "The driver model"}>
+      <h4 className="text-[13px] font-semibold text-ink">
+        {zcta ? `What moves ZIP ${zcta}` : "Why the brand resonates where it does"}
+      </h4>
+      {note ? <p className="mt-0.5 text-[12px] leading-snug text-muted">{note}</p> : null}
+      <div className="mt-2">
+        {zcta ? <AreaWhy zcta={zcta} top={top ?? 6} /> : <DriverBreakdownBody summary={summary} top={top ?? 6} />}
+      </div>
+    </article>
+  );
+}
+
+export function ChannelMix({ zcta, note }: Props<"ChannelMix">) {
+  const focus = useFocusStage();
+  if (!focus?.allocation || !focus.focus) return <NotOnMap what="Channel plan" note={note ?? "Plan channels first."} />;
+  const names = new Map(focus.focus.areas.map((a) => [a.zcta, a.name] as const));
+  const rows = mixRows(
+    focus.curves,
+    focus.allocation,
+    names,
+    focus.focus.areas.map((a) => a.zcta),
+  ).filter((r) => !zcta || r.zcta === zcta);
+  return (
+    <article className={shell} aria-label="Channel mix">
+      <header className="flex items-baseline gap-2">
+        <h4 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
+          {zcta ? `Channel mix · ${names.get(zcta) ?? zcta}` : "Channel mix by focus area"}
+        </h4>
+        <Badge tone={focus.budgetSource === "user" ? "neutral" : "accent"}>
+          {usd(focus.budget ?? 0)}
+          {focus.budgetSource === "user" ? " · yours" : ""}
+        </Badge>
+      </header>
+      {note ? <p className="mt-0.5 text-[12px] leading-snug text-muted">{note}</p> : null}
+      <div className="mt-2">
+        {rows.length ? <MixBars rows={rows} /> : <p className="text-[12px] text-subtle">Not a focus area.</p>}
+      </div>
+      <button type="button" onClick={focus.openBoard} className="mt-2 text-[12px] text-accent hover:underline">
+        Change the budget on the Focus board
+      </button>
+    </article>
+  );
 }

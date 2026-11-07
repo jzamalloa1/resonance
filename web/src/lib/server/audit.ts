@@ -40,7 +40,10 @@ export type AuditAction =
   | "compliance.flag"
   | "compliance.block"
   | "material.draft"
-  | "material.decision";
+  | "material.decision"
+  | "focus.decision"
+  | "export.create"
+  | "export.download";
 
 export interface AuditEntry {
   userId?: string | null;

@@ -7,6 +7,7 @@ ever reach the data of the user it is working for.
 
 from __future__ import annotations
 
+import base64
 import os
 from typing import Any
 
@@ -73,6 +74,21 @@ async def publish_artifact(
     return (await request("POST", "/artifacts", json=body)).json()["artifact"]
 
 
+async def publish_export(
+    kind: str, title: str, filename: str, content: bytes, meta: dict[str, Any], thread_id: str | None
+) -> dict[str, Any]:
+    """Store a file for the user to download (a target list; reports later): ``{id, filename, size}``."""
+    body = {
+        "kind": kind,
+        "title": title,
+        "filename": filename,
+        "threadId": thread_id,
+        "meta": meta,
+        "content": base64.b64encode(content).decode(),
+    }
+    return (await request("POST", "/exports", json=body)).json()["export"]
+
+
 async def dashboard(thread_id: str) -> dict[str, Any] | None:
     """The conversation's dashboard as it is now (the user's edits included), or None."""
     return (await request("GET", f"/dashboards?threadId={thread_id}")).json()["dashboard"]
@@ -84,7 +100,7 @@ async def save_dashboard(body: dict[str, Any]) -> dict[str, Any]:
 
 
 #: What the agent may write to the audit log (the internal route allows these only).
-AUDIT_ACTIONS = ("compliance.flag", "compliance.block", "material.draft")
+AUDIT_ACTIONS = ("compliance.flag", "compliance.block", "material.draft", "focus.decision")
 
 
 async def audit(action: str, target: str | None, detail: dict[str, Any]) -> None:
