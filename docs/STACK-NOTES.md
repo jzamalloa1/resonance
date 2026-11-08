@@ -483,6 +483,80 @@ within each section.
   `(print)/reports/[id]/print` (bare, root layout only) coexist; the
   generated `PageProps<"/reports/[id]/print">` types both.
 
+## Background jobs, the browser, lineage and replay (Phase 8)
+
+- **2026-11-08 — Declaring an async subagent (MDA 0.10.2).** `mda build`
+  reads `define_deep_agent(subagents=[...])` statically: an async one must be
+  an inline dict whose `name` and `"async": True` are literals written
+  **after** any `**spread` (`{**region_scanner(), "name": "region-scanner",
+  "async": True}`), or the build fails. MDA then builds it as its own graph
+  (`resonance--region-scanner`) from the lead's definition: `model`, `tools`,
+  `permissions`, `interrupt_on` and `mcp` are inherited unless the spec sets
+  them (set `tools` and `interrupt_on: {}`, or the job gets the lead's whole
+  toolset), `middleware` is the spec's own, `memory` none, the prompt is the
+  spec's `system_prompt`. MDA also adds an async `general-purpose` by itself.
+- **2026-11-08 — What a job gets.** `start_async_task` (deepagents 0.7.34)
+  creates the job's thread with metadata `parent_thread_id`/`subagent_name`
+  (the agent server copies it into the run's `config["metadata"]`) and runs it
+  **with the lead's run context**, so `run_context()` sees the user and their
+  constraints with no carrying. `runtime.thread.id` is the job's own thread;
+  the conversation is `parent_thread_id`. The job shares the conversation's
+  sandbox.
+- **2026-11-08 — How a finished job reaches the lead.** If the lead's thread
+  is idle, deepagents starts a run on it (`multitask_strategy="reject"`)
+  whose input is a user-role message of text blocks: a note, then
+  `<task-notification><task-id>…<agent-name>…<status>…<result>…`. If the lead
+  is busy, nothing is started: the lead reads the update before its next
+  model call. The browser never streams that wake-up run. The jobs API polls
+  the lead's thread status; when it is idle with a last message the browser
+  lacks, `/api/threads/[id]/latest` sends the lead's messages and state and
+  the browser appends what it lacks. `HistoryRunner.connect` does the same
+  after an in-memory replay, and `restore` merges them into the saved
+  snapshot (`withLater`). If the browser does run again before catching up,
+  `@ag-ui/langgraph` doesn't fork: it rewinds only when the browser's
+  non-tool message ids aren't all on the thread and its last user message is,
+  and the new message isn't; the run's final MESSAGES_SNAPSHOT brings the
+  wake-up messages in.
+- **2026-11-08 — A job's thread stream doesn't carry progress.** `GET
+  /threads/{id}/stream` (langgraph-api 0.19) replays a run's own stream modes
+  (`run_modes`), and the jobs' runs aren't created with `custom`. So the
+  tools' progress also goes to the web app (`agent_core/events.py`: when the
+  run's metadata has `parent_thread_id`, POST `/api/internal/jobs/[id]/events`)
+  and the tray polls. **`mda dev` lost the job threads on a restart** while
+  keeping the lead's (they hadn't been saved yet); the tray marks a job whose
+  thread answers 404 as lost.
+- **2026-11-08 — The access inspector's browser is the web app's.** Headless
+  Chrome (`playwright-core`, the installed Chrome) per conversation, behind
+  `/api/internal/browser`. Recording needs **Playwright's own ffmpeg**
+  (`npx playwright-core install ffmpeg`, a 1.4 MB download into Playwright's
+  cache; `make install` does it): Homebrew's ffmpeg isn't used. A function
+  passed to `page.evaluate` breaks under tsx (esbuild adds `__name(...)` calls
+  that don't exist in the page): the page reader is a script string. The
+  hand-off window is a second, visible Chrome seeded with the session's
+  `storageState()`; on continue its cookies go back with `addCookies`. A tool
+  that calls `interrupt()` runs again from the top on resume, so opening the
+  window is idempotent. Every request goes through a route that refuses
+  non-public addresses (DNS-resolved, cached per host). Texas's Formulary Drug
+  Search works headless: Name field, Enter, a results table with PA columns.
+- **2026-11-08 — CopilotKit slots.** `messageView.userMessage` takes our
+  component (typed with `Object.assign(View, CopilotChatUserMessage)`, like
+  the assistant slot) to show task notifications as chips. A slot given as a
+  component receives every prop the default would; given as an object, its
+  props are spread **after** the defaults. The `input` slot as a component
+  wraps `CopilotChatInput` and can supply `onStartTranscribe` /
+  `onFinishTranscribe` itself: CopilotKit shows its voice button only when the
+  runtime has a transcription service (`audioFileTranscriptionEnabled`, an
+  OpenAI one here, switched off), so dictation uses the browser's speech
+  recognition and writes through the input's `onChange`.
+- **2026-11-08 — Lineage and replay are derivations.** Artifacts carry `from`
+  (file, call, trusted script); the rest (the call's lane, the file's maker
+  in the workspace index, the console command, the question) comes from the
+  messages already in the browser. Replay slices the messages of a turn and
+  derives the plan from the last `write_todos` call by then; there is no clock
+  in a saved run, so it steps by message.
+- **2026-11-08 — mermaid:** a `;` inside a sequence-diagram message ends the
+  statement (parse error); use a comma.
+
 ## Charts and dashboards
 
 - **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the

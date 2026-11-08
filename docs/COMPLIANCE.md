@@ -115,3 +115,18 @@ frozen when written (the weights, the focus, the budget), so a report doesn't
 change after the fact; edits and restores are new versions, kept and audited.
 The PDF and the deck are printed from the report page by a headless browser
 holding a five-minute pass for that one report and its user's own data.
+
+## Background scans and the browser (Phase 8)
+
+Region scans use public data only and the same small-cell rule as the map:
+counts of people per area are blanked from 1 to 10 before ranking, and the
+user's hard constraints rule areas out of the ranking as they do on the map.
+There is no brand data outside the home state, so a scan never speaks of
+resonance or sales.
+
+The access inspector's browser reads public payer sites only: it refuses
+localhost and private networks on every request, never types a password (its
+fill tool refuses password fields), and hands any sign-in to the user in a
+window on their own machine that is not recorded. Every session (start, end,
+each recording watched) and every hand-off is in the audit log; screenshots
+and recordings belong to the conversation's owner.

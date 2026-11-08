@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = planned** (phase in the
 label). Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-07 — Phase 7 (the report: write_report streaming onto the stage, citations, the writer's review, PDF and PowerPoint exports)._
+_Last updated: 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
 
 ```mermaid
 flowchart TB
@@ -47,12 +47,13 @@ flowchart TB
     W1["write_report<br/>the outreach focus plan, in three streamed calls:<br/>sections by id, figures frozen from state, citations checked<br/>→ a new version in the web app, report state"]:::tool
     W2["read_report<br/>the report as the user has it, with section ids"]:::tool
     W3["export_report<br/>the web app prints the report page (headless Chrome)<br/>→ PDF + PPTX in the exports store"]:::tool
+    J1["compare_regions<br/>one table across the scans in /workspace/out/scan_*.json<br/>→ region_comparison.csv (chart it)"]:::tool
   end
 
   L --> T1 & T2 & T3 & T4 & T5
   L --> P1 & D1 & D2 & D3 & M1 & M2 & C1 & C2 & G1 & R1
   L --> X1 & X2 & X3 & X4
-  L --> W1 & W2 & W3
+  L --> W1 & W2 & W3 & J1
   W1 --> RPT[("Reports via the internal API<br/>every version kept, the user's edits too")]
   W3 --> EXP
   X1 --> ART
@@ -74,16 +75,22 @@ flowchart TB
     S5["insights-miner<br/>list/load_datasets, record_themes · no execute"]:::sub
     S6["outcomes-analyst<br/>fit_driver_model, publish_layer ·<br/>its own execute waits for approval (code shown)"]:::sub
     S7["writer<br/>read_report → edits for the lead · no shell, no file writes"]:::sub
+    S8["access-inspector<br/>open_page · click · fill_field · read_page · finish_browsing ·<br/>no shell, no file writes"]:::sub
     GP["general-purpose"]:::sub
   end
-  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & S7 & GP
+  T4 --> S1 & S2 & S3 & S4 & S5 & S6 & S7 & S8 & GP
+  HO["hand_off (in the inspector)<br/>a visible Chrome window for the user; the run waits<br/>on an interrupt until they continue or skip"]:::gate
+  S8 --> HO
+  S8 -->|"one step per call (internal API)"| BRW[("The web app's browser<br/>public sites only · screenshot per step ·<br/>recording → browser state")]
   T5 --> AGP["resonance--general-purpose<br/>own graph and thread, wakes the lead"]:::sub
+  T5 --> RS["resonance--region-scanner (async)<br/>one per state, own graph and thread, same sandbox ·<br/>scan_region: public data, Opportunity under the user's constraints,<br/>look-alikes to the home state's hotspots → scan_&lt;st&gt;.csv/json ·<br/>progress pushed to the web app (jobs tray) · wakes the lead when done"]:::sub
+  RS --> J1
 
   SK[["Skills (/skills/, lead + every specialist)<br/>resonance-method · public-health-data · pharma-compliance ·<br/>cartography · dashboards · driver-modeling · outreach-playbook ·<br/>outreach-plan-memo"]]
   SK -.-> L
   SK -.-> SUBS
 
-  EV["Live events (AG-UI CUSTOM, keyed by tool call,<br/>and by delegation inside a subagent)<br/>resonance.progress · resonance.console · resonance.workspace"]
+  EV["Live events (AG-UI CUSTOM, keyed by tool call,<br/>and by delegation inside a subagent)<br/>resonance.progress · resonance.console · resonance.workspace · resonance.browser"]
   P1 --> EV
   D1 --> EV
   M1 --> EV
@@ -96,10 +103,10 @@ flowchart TB
 
   subgraph PLANNED["Planned"]
     direction TB
-    Q1["region-scanner async, access-inspector browser (Phase 8)"]:::planned
+    Q1["MDA hosted browser for the inspector (needs a LangSmith egress exemption)"]:::planned
     Q4["Middleware: StateStreaming, WriteBeforeExecute"]:::planned
   end
-  L -.-> Q1
+  S8 -.-> Q1
   Q4 -.-> MW
 ```
 
@@ -139,8 +146,11 @@ calls inherit it).
 
 Each specialist gets its own copy of CanvasState, ToolErrors, Workspace (named
 for it, so files are attributed to it), ProviderPrompt, FriendlyError and
-ProviderSwitch (worker role); the insights miner adds `ToolAccessMiddleware`
-to take `execute` away.
+ProviderSwitch (worker role); the insights miner, the writer and the access
+inspector add `ToolAccessMiddleware` to take `execute` (and file writes) away.
+The region scanner is not a `task` specialist: MDA builds it as its own graph
+(`resonance--region-scanner`) with only `scan_region`, no approvals, and
+ToolErrors, ProviderPrompt, FriendlyError and ProviderSwitch.
 
 ## State keys
 
@@ -156,7 +166,8 @@ to take `execute` away.
 | `focus` | `propose_focus_areas` (the user's decision), `plan_channels` | the approved areas and prescribers and the plan (artifact, budget): the Focus board, map outlines, report figures |
 | `report` | `write_report` | a pointer (id, version, title) to the conversation's current report: the stage fetches that version |
 | `compliance` | LabelGuardMiddleware | a flag under each off-label reply (message id, findings, label) |
-| `async_tasks` | MDA's async subagents | (jobs tray, Phase 8) |
+| `browser` | `finish_browsing` (merge reducer: sessions by id) | the inspector's session under its chat card: steps, recording |
+| `async_tasks` | deepagents' `start_async_task` (and the checks, the wake-up) | the jobs tray: which jobs this conversation started; their details come from each job's thread |
 
 ## Trusted vs model-written code
 
@@ -243,3 +254,26 @@ top areas; the browser re-scores the map on every slider move.
   Chrome and build the deck from the same page's figures; the files land in
   the exports store with the report's id and version.
 
+## Background jobs and the browser (Phase 8)
+
+- **Region scans** run as an async subagent: `start_async_task` puts the job
+  on its own thread (deepagents copies `parent_thread_id` into its metadata
+  and forwards the run's context, so the user's constraints apply) and
+  returns at once; the lead keeps working. `scan_region` pushes its progress
+  to the web app (the job's stream has no browser watching). When a job
+  finishes, deepagents wakes an idle lead with a run of its own whose input is
+  a task notification (a user-role message the chat shows as a chip); a busy
+  lead picks the update up before its next model call. With every scan in,
+  the lead calls `compare_regions`.
+- **The access inspector** works in a real browser that the web app runs
+  (`web/src/lib/server/browser.ts`): each tool is one step through the
+  internal API, returning the page's text, links, fields and buttons, with a
+  screenshot kept per step and the session recorded. `hand_off` raises an
+  interrupt after opening a visible window on the user's machine; on resume it
+  runs again from the top (the web app keeps the window, so it doesn't open
+  twice) and takes the user's cookies back. MDA's hosted browser would replace
+  the web app's with the same tool shapes once LangSmith lets its sandbox
+  reach the web.
+- **Provenance**: map layers, charts, the driver model and the channel plan
+  record `from` (the file, the tool call, the trusted script) in their
+  artifact; the browser's "How this was made" walks back from it.
