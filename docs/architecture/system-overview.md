@@ -11,7 +11,7 @@ flowchart LR
   classDef planned stroke-dasharray: 5 5,color:#8a90a6
   classDef ext fill:#1b1d29,stroke:#5b6075,color:#e8eaf2
 
-  U["Browser<br/>Next 16 + CopilotKit v2 (1.83) + MapLibre 5 + ECharts 6<br/>shell, chat dock (generated UI from a2ui fences, ratings, Remember cards, MLR gate),<br/>Mission Control, data room, map stage (layers, scoring under constraints,<br/>inspector with Why here, quadrant, Focus board + budget optimizer),<br/>dashboard canvas, the report (streams onto the stage; reader, gallery),<br/>Memories, Feedback, Audit"]
+  U["Browser<br/>Next 16 + CopilotKit v2 (1.85) + MapLibre 5 + ECharts 6<br/>shell, chat dock (generated UI from a2ui fences, ratings, Remember cards, MLR gate),<br/>Mission Control, data room, map stage (layers, scoring under constraints,<br/>inspector with Why here, quadrant, Focus board + budget optimizer),<br/>dashboard canvas, the report (streams onto the stage; reader, gallery),<br/>Memories, Feedback, Audit"]
   PX["proxy.ts<br/>no session cookie → /login<br/>(except the print page with a pass)"]
   R["Next route /api/copilotkit<br/>session → user · per-endpoint policy ·<br/>thread claim + ownership (404) · stamps user, depth, provider ·<br/>adds the user's memories to the run context · run log (trace id, tool calls, cost)"]
   A["Next APIs (session)<br/>/api/auth · /api/threads<br/>/api/datasets (upload, demo pack, files)<br/>/api/workspace/[thread] (index, previews, downloads)<br/>/api/artifacts/[id] (owner only) · /api/geo/* (shapes, drive times)<br/>/api/dashboards (list, versions, restore, pin)<br/>/api/reports (list, versions, restore, edit, export) ·<br/>/api/memories · /api/feedback · /api/compliance (label check, MLR decision) ·<br/>/api/audit/export · /api/exports/[id] (owner only, audited)"]
@@ -81,7 +81,7 @@ flowchart LR
 
 | Process | Port | Started by | What it is |
 |---|---|---|---|
-| Agent server | 2024 | `make agent` (`mda dev`, MDA 0.10.0 via uvx) | An ordinary LangGraph server MDA compiles and runs from `agent/` (a copy in `agent/.mda/dev/`) |
+| Agent server | 2024 | `make agent` (`mda dev`, MDA 0.10.2 via uvx) | An ordinary LangGraph server MDA compiles and runs from `agent/` (a copy in `agent/.mda/dev/`) |
 | Web app | 3000 | `make web` (`next dev`) | React UI **and** the CopilotKit runtime (a library in the API route) |
 | Workspace bridge | 2025 (127.0.0.1) | `make bridge` (uvicorn) | The PHI shield for uploads, the public-data catalog, read-only access to a thread's sandbox, and map geometry and drive times |
 
