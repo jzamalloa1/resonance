@@ -93,10 +93,10 @@ export function BrowserSession({ task }: { task?: string }) {
   const current = typeof open === "number" ? steps.find((s) => s.n === open) : null;
   return (
     <div className="mt-1 mb-2 rounded-xl border border-line bg-panel-solid/70 p-2.5">
-      <div className="flex items-center gap-2 text-[12px]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
         <Globe className="size-3.5 text-accent-2" />
-        <span className="font-medium">Browser session</span>
-        <span className="text-subtle">
+        <span className="font-medium whitespace-nowrap">Browser session</span>
+        <span className="whitespace-nowrap text-subtle">
           {summary.steps} {summary.steps === 1 ? "step" : "steps"}
           {summary.handoffs ? ` · ${summary.handoffs} handed to you` : ""}
         </span>

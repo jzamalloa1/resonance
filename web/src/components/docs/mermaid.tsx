@@ -25,6 +25,18 @@ function token(name: string): string {
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
+ * The docs' classDefs fill nodes for the dark theme; in light, their fills
+ * and text colors go so the nodes take the theme's (borders and dashes stay).
+ */
+export function forTheme(code: string, theme: string): string {
+  if (theme !== "light") return code;
+  return code.replace(/^(\s*classDef\s+\S+\s+)(.*)$/gm, (_, head: string, styles: string) => {
+    const kept = styles.split(",").filter((p) => !/^\s*(fill|color)\s*:/.test(p));
+    return head + (kept.length ? kept.join(",") : "stroke-width:1px");
+  });
+}
+
+/**
  * A mermaid diagram from the docs, drawn in the browser in the app's colors
  * (strict security: no HTML, no clicks into scripts). Redrawn when the theme
  * changes; opens full size.
@@ -69,7 +81,7 @@ export function Mermaid({ code, title }: { code: string; title?: string }) {
         },
       });
       try {
-        const out = await mermaid.render(`${id}-${theme}`, code);
+        const out = await mermaid.render(`${id}-${theme}`, forTheme(code, theme));
         if (live) setSvg(out.svg);
       } catch (e) {
         if (live) setError((e as Error).message.split("\n")[0]);
