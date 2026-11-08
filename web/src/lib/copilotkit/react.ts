@@ -6,6 +6,7 @@
 export {
   CopilotChat,
   CopilotChatAssistantMessage,
+  CopilotChatInput,
   CopilotChatReasoningMessage,
   CopilotChatUserMessage,
   CopilotKit,

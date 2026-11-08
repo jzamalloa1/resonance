@@ -26,6 +26,7 @@ import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
 import { AssistantMessage, ChatExtrasProvider } from "./assistant-message";
 import { ReasoningCard, ToolCard } from "./chat-cards";
+import { DictationInput } from "./dictation-input";
 
 const STARTERS = [
   {
@@ -55,6 +56,12 @@ const MESSAGE_VIEW = {
   reasoningMessage: ReasoningCard,
   assistantMessage: AssistantMessage,
   userMessage: UserMessage,
+};
+
+const LABELS = {
+  chatInputPlaceholder: "Ask where to focus outreach…",
+  chatInputToolbarStartTranscribeButtonLabel: "Dictate (your browser's speech recognition)",
+  chatInputToolbarFinishTranscribeButtonLabel: "Done: put the words in the box",
 };
 
 /** The conversation with the agent: a glass dock on the right, full screen on a phone. */
@@ -193,11 +200,7 @@ export function ChatDock() {
             </header>
             <div ref={box} className="relative min-h-0 flex-1">
               <ChatExtrasProvider threadId={shell.threadId} onRegenerate={onRegenerate}>
-                <CopilotChat
-                  agentId={AGENT_ID}
-                  messageView={MESSAGE_VIEW}
-                  labels={{ chatInputPlaceholder: "Ask where to focus outreach…" }}
-                />
+                <CopilotChat agentId={AGENT_ID} messageView={MESSAGE_VIEW} input={DictationInput} labels={LABELS} />
               </ChatExtrasProvider>
               {waking ? (
                 <div
