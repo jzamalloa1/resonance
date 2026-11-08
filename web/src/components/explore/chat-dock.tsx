@@ -1,11 +1,12 @@
 "use client";
 
 import type { Message } from "@ag-ui/core";
-import { ArrowUpRight, MessageSquareText, PanelRightClose, Plus, Sparkles } from "lucide-react";
+import { ArrowUpRight, Loader2, MessageSquareText, PanelRightClose, Plus, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalCard, approvalValue, readApproval } from "@/components/approvals/approval-card";
+import { UserMessage } from "@/components/jobs/job-notice";
 import { markLive, useRememberTool } from "@/components/memories/remember-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import {
   useInterrupt,
   useRenderTool,
 } from "@/lib/copilotkit/react";
+import { useJobs } from "@/lib/jobs/jobs";
 import { withoutSubagentRows } from "@/lib/run/lanes";
 import { AGENT_ID, useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
@@ -44,12 +46,14 @@ const STARTERS = [
 
 /**
  * Stable on purpose (CopilotChat memoizes on it): replies get our thumbs and
- * LabelGuard flags through ChatExtrasProvider, not through new props.
+ * LabelGuard flags through ChatExtrasProvider, not through new props; a
+ * background job's notification shows as a chip.
  */
 const MESSAGE_VIEW = {
   transformMessages: withoutSubagentRows,
   reasoningMessage: ReasoningCard,
   assistantMessage: AssistantMessage,
+  userMessage: UserMessage,
 };
 
 /** The conversation with the agent: a glass dock on the right, full screen on a phone. */
@@ -62,6 +66,7 @@ export function ChatDock() {
   const { copilotkit } = useCopilotKit();
   const running = agent?.isRunning ?? false;
   const empty = (agent?.messages.length ?? 0) === 0;
+  const { waking } = useJobs();
 
   useRenderTool({ name: "*", render: (p) => <ToolCard {...(p as ComponentProps<typeof ToolCard>)} /> });
   // "Remember this?" cards: the agent proposes, the user saves.
@@ -191,6 +196,17 @@ export function ChatDock() {
                   labels={{ chatInputPlaceholder: "Ask where to focus outreach…" }}
                 />
               </ChatExtrasProvider>
+              {waking ? (
+                <div
+                  className="pointer-events-none absolute inset-x-0 flex justify-center"
+                  style={{ bottom: inputHeight + 8 }}
+                >
+                  <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] text-muted">
+                    <Loader2 className="size-3.5 animate-spin text-accent-2" />
+                    Resonance is reading a background result…
+                  </span>
+                </div>
+              ) : null}
               {showWelcome ? (
                 <div
                   className="absolute inset-x-0 top-0 flex overflow-y-auto px-5 py-6"

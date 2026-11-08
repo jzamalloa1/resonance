@@ -7,20 +7,53 @@ can place them on the right lane and graph node, also from inside a subagent.
 
 Nothing here may fail a run: outside a run (tests, scripts) there is no parent
 run to attach to, and the events are dropped.
+
+A background job (an async subagent) runs on its own thread, whose stream no
+browser watches: its progress also goes to the web app, which keeps the latest
+per job for the jobs tray.
 """
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any
 
 from langchain_core.callbacks import adispatch_custom_event
 
+from agent_core import app_api
 from agent_core.context import current_task_call
 
 PROGRESS = "resonance.progress"
 CONSOLE = "resonance.console"
 WORKSPACE = "resonance.workspace"
+
+
+def current_job() -> tuple[str, str] | None:
+    """``(job thread, conversation thread)`` when this run is a background job, else ``None``.
+
+    The agent server copies the job thread's metadata (``parent_thread_id``,
+    set by deepagents' ``start_async_task``) into the run's config.
+    """
+    try:
+        from langgraph.config import get_config  # noqa: PLC0415
+
+        config = get_config()
+    except RuntimeError:
+        return None
+    parent = (config.get("metadata") or {}).get("parent_thread_id")
+    job = (config.get("configurable") or {}).get("thread_id")
+    return (str(job), str(parent)) if parent and job else None
+
+
+#: Pushes in flight, held so they aren't collected before they finish.
+_PUSHES: set[asyncio.Task] = set()
+
+
+def _push(job: tuple[str, str], name: str, payload: dict[str, Any]) -> None:
+    task = asyncio.get_running_loop().create_task(app_api.job_event(job[0], job[1], name, payload))
+    _PUSHES.add(task)
+    task.add_done_callback(_PUSHES.discard)
 
 
 async def emit(name: str, payload: dict[str, Any]) -> None:
@@ -33,6 +66,8 @@ async def emit(name: str, payload: dict[str, Any]) -> None:
         await adispatch_custom_event(name, payload)
     except Exception:  # noqa: BLE001 - no run to attach to (tests, scripts)
         pass
+    if name == PROGRESS and (job := current_job()):
+        _push(job, name, payload)
 
 
 def _now_ms() -> int:

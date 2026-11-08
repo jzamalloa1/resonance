@@ -237,6 +237,63 @@ async function main() {
     `history: snapshots keep every canvas key (${missing.join(", ") || "all"})`,
   );
 
+  // Background jobs: what a job's thread says, and what the lead added without the browser.
+  const jobs = await import("../src/lib/server/jobs");
+  const read = jobs.readJobMessages([
+    { id: "h", type: "human", content: "Scan FL like TX." },
+    {
+      id: "a1",
+      type: "ai",
+      content: "",
+      tool_calls: [{ id: "c1", name: "scan_region", args: { state: "FL", like: "TX" } }],
+    },
+    { id: "t1", type: "tool", tool_call_id: "c1", content: "{}" },
+    { id: "a2", type: "ai", content: [{ type: "text", text: "Scored 841 areas." }] },
+  ]);
+  check(
+    read.task === "Scan FL like TX." &&
+      read.steps[0]?.args === "FL · like TX" &&
+      read.steps[0]?.status === "done" &&
+      read.result === "Scored 841 areas.",
+    "jobs: a job's task, calls and report come from its thread",
+  );
+  check(
+    jobs.jobStatus("running", "busy", false) === "running" &&
+      jobs.jobStatus("running", "idle", true) === "success" &&
+      jobs.jobStatus("cancelled", "idle", true) === "cancelled" &&
+      jobs.jobStatus("running", "interrupted", false) === "waiting",
+    "jobs: status follows the job's thread, cancellations the lead's record",
+  );
+  jobs.recordJobProgress("job-1", "t-1", "u-a", { call: "c1", label: "Scan · FL", step: "PLACES", pct: 0.1 });
+  jobs.recordJobProgress("job-1", "t-2", "u-b", { call: "c1", label: "Scan · FL", step: "taken over", pct: 0.9 });
+  check(
+    jobs.progressOf("job-1", "t-1")[0]?.step === "PLACES" && !jobs.progressOf("job-1", "t-2").length,
+    "jobs: progress stays with the conversation that first reported it",
+  );
+  const { withLater } = await import("../src/lib/server/history-runner");
+  threads.claimThread("t-jobs", "u-a", init);
+  const known = { messages: [{ id: "u1", role: "user", content: "hi" }], state: { todos: [] } };
+  const later = withLater("t-jobs", known, {
+    values: {
+      messages: [
+        { id: "u1", type: "human", content: "hi" },
+        { id: "n1", type: "human", content: [{ type: "text", text: "<task-notification>…" }] },
+        { id: "a9", type: "ai", content: "All three scans are in." },
+      ],
+      async_tasks: { "job-1": { task_id: "job-1" } },
+    },
+  });
+  check(
+    later.messages.map((m) => (m as { id: string }).id).join() === "u1,n1,a9" &&
+      "async_tasks" in later.state &&
+      threads.getSnapshot("t-jobs")?.messages.length === 3,
+    "history: a reply to a background job joins the saved conversation",
+  );
+  check(
+    withLater("t-jobs", later, { values: { messages: [{ id: "u1", type: "human", content: "hi" }] } }) === later,
+    "history: nothing new, nothing saved",
+  );
+
   // Reports: versions, the user's stale edit, ownership of what figures show, exports, the print pass.
   const reports = await import("../src/lib/server/reports");
   const section = {

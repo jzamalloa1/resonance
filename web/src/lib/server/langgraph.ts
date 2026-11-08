@@ -34,6 +34,27 @@ export async function getThreadState(threadId: string): Promise<LangGraphThreadS
   }
 }
 
+export interface LangGraphThread {
+  thread_id: string;
+  /** idle, busy, interrupted or error. */
+  status: string;
+  metadata?: Record<string, unknown>;
+  updated_at?: string;
+}
+
+/** The thread itself (its status: is a run going on it?), or undefined. */
+export async function getThread(threadId: string): Promise<LangGraphThread | undefined> {
+  try {
+    const res = await fetch(`${deploymentUrl}/threads/${encodeURIComponent(threadId)}`, {
+      headers: headers(),
+      cache: "no-store",
+    });
+    return res.ok ? ((await res.json()) as LangGraphThread) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function deleteLangGraphThread(threadId: string): Promise<void> {
   try {
     await fetch(`${deploymentUrl}/threads/${encodeURIComponent(threadId)}`, {

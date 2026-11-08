@@ -7,6 +7,7 @@ export {
   CopilotChat,
   CopilotChatAssistantMessage,
   CopilotChatReasoningMessage,
+  CopilotChatUserMessage,
   CopilotKit,
   messageRow,
   UseAgentUpdate,

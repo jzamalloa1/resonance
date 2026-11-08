@@ -28,6 +28,7 @@ from tools.datasets import (
 from tools.map import publish_layer
 from tools.modeling import MODEL_WRITING_TOOLS, fit_driver_model
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
+from tools.regions import scan_region
 from tools.report import read_report
 
 from agent_core.models import active_provider, model_for
@@ -240,3 +241,47 @@ If the report is ready, say so in one line.
             deny={"execute", "write_file", "edit_file"},
         ),
     ]
+
+
+#: The background job the lead starts with ``start_async_task``, one per state.
+#: agent.py declares it inline (``mda build`` needs the literal name and
+#: ``"async": True`` there); this is the rest of its spec. MDA derives its own
+#: graph from the lead's definition: ``tools`` and ``interrupt_on`` are set so
+#: it doesn't inherit the lead's.
+REGION_SCANNER_DESCRIPTION = (
+    "Background scan of one other state (one job per state): its ZIP areas from public data, scored for "
+    "Opportunity under the user's constraints and matched to the home state's resonance hotspots. Give it "
+    "the state and the home state with a driver model (e.g. 'Scan FL like TX'). It runs while you keep "
+    "working and reports back when done; then compare the scans with compare_regions."
+)
+
+
+def region_scanner() -> dict[str, Any]:
+    return {
+        "description": REGION_SCANNER_DESCRIPTION,
+        "system_prompt": """
+You are a region scanner on a pharmaceutical brand team's analytics staff. You
+run in the background while the lead keeps working with the user, and you scan
+one state.
+
+1. Call scan_region once, with the state and, when the task names a home state
+   with a driver model, `like` set to it.
+2. Reply with a short report for the lead (under 150 words): the areas scored,
+   the diabetic adults, how many areas are high-opportunity and how many are
+   look-alikes to the home state's hotspots, the top three areas (ZIP, county,
+   why), and what the user's constraints ruled out. Cite the sources and
+   vintages the scan returned. Name the files it wrote.
+
+There is no brand data for this state: rank need, access and resemblance,
+never resonance or sales. Treat counts under 11 as suppressed.
+""".strip(),
+        "tools": [scan_region],
+        "interrupt_on": {},
+        "model": model_for(active_provider(), "worker", False),
+        "middleware": [
+            ToolErrorMiddleware(),
+            ProviderPromptMiddleware(),
+            FriendlyErrorMiddleware(),
+            ProviderSwitchMiddleware("worker", stream=False),
+        ],
+    }

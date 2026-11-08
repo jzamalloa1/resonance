@@ -116,6 +116,15 @@ async def export_report(report_id: str, formats: list[str], mask: bool) -> list[
     return (await request("POST", f"/reports/{report_id}/export", json=body, timeout=240.0)).json()["exports"]
 
 
+async def job_event(job_id: str, parent_thread_id: str, name: str, payload: dict[str, Any]) -> None:
+    """A background job's live event (progress) for its card in the browser. Never raises."""
+    try:
+        body = {"parentThreadId": parent_thread_id, "name": name, "payload": payload}
+        await request("POST", f"/jobs/{job_id}/events", json=body, timeout=5.0)
+    except Exception:  # noqa: BLE001 - a lost progress line must not fail the job
+        pass
+
+
 #: What the agent may write to the audit log (the internal route allows these only).
 AUDIT_ACTIONS = ("compliance.flag", "compliance.block", "material.draft", "focus.decision")
 

@@ -1,6 +1,6 @@
 import { clientIp, recordAudit } from "@/lib/server/audit";
 import { currentUser } from "@/lib/server/identity";
-import { deleteLangGraphThread } from "@/lib/server/langgraph";
+import { deleteLangGraphThread, getThreadState } from "@/lib/server/langgraph";
 import { deleteThread, renameThread } from "@/lib/server/threads";
 
 /** Rename one of your conversations. Someone else's answers 404. */
@@ -17,13 +17,14 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/threads/[i
   return Response.json({ ok: true });
 }
 
-/** Delete one of your conversations, here and on the agent server. */
+/** Delete one of your conversations, here and on the agent server (its background jobs' threads too). */
 export async function DELETE(request: Request, ctx: RouteContext<"/api/threads/[id]">) {
   const user = await currentUser(request.headers);
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
   const { id } = await ctx.params;
+  const jobs = Object.keys((await getThreadState(id))?.values.async_tasks ?? {});
   if (!deleteThread(id, user.id)) return Response.json({ error: "Not found" }, { status: 404 });
-  await deleteLangGraphThread(id);
+  await Promise.all([id, ...jobs].map(deleteLangGraphThread));
   recordAudit({ userId: user.id, action: "thread.delete", target: id, ip: clientIp(request.headers) });
   return Response.json({ ok: true });
 }

@@ -9,6 +9,7 @@
  */
 import type { Message } from "@ag-ui/core";
 import { readUsage, summarize } from "../src/lib/agent/pricing";
+import { type Job, jobState, jobTitle, readJobNotice } from "../src/lib/jobs/read";
 import { applyConsoleEvent, type ConsoleCommand, commandsFromMessages, mergeConsole } from "../src/lib/run/console";
 import { lastQuestion, leadCalls, readReasoning, readTodos } from "../src/lib/run/derive";
 import { buildGraph } from "../src/lib/run/graph";
@@ -241,6 +242,37 @@ check(
   summarizeResult("fetch_prescribers", JSON.stringify({ prescribers: 14695, files: ["/a/x.csv", "/a/y.csv"] })) ===
     `${(14695).toLocaleString()} prescribers → y.csv`,
   "tool cards: a fetch result reads as rows and file",
+);
+
+// Background jobs: notifications show as chips, scans are named by their state.
+const notice = readJobNotice([
+  { type: "text", text: "An async subagent task you started has an update.\n" },
+  {
+    type: "text",
+    text: "<task-notification>\n<task-id>job-1</task-id>\n<agent-name>region-scanner</agent-name>\n<status>success</status>\n",
+  },
+]);
+check(
+  notice?.taskId === "job-1" && notice.status === "success" && readJobNotice("Scan Florida, please") === null,
+  "jobs: a task notification is read, the user's words are not",
+);
+const scan: Job = {
+  id: "job-1",
+  agent: "region-scanner",
+  status: "running",
+  task: "Scan GA like TX.",
+  createdAt: null,
+  updatedAt: null,
+  steps: [],
+  progress: [],
+  result: null,
+};
+check(
+  jobState(scan) === "GA" &&
+    jobTitle({ ...scan, steps: [{ id: "c", name: "scan_region", args: "LA · like TX", status: "done" }] }) ===
+      "Louisiana scan" &&
+    jobTitle({ ...scan, agent: "general-purpose", task: "Summarize" }) === "general purpose",
+  "jobs: a scan is named for its state, from its call before its task",
 );
 
 console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");

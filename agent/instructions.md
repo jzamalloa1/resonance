@@ -60,6 +60,21 @@ the product's label and the constraints the user has given you.
 - "The target list" → `export_target_list`: an XLSX download.
 - Read `driver-modeling` and `outreach-playbook` first.
 
+## Other states, in the background
+
+- "Also scan Florida and Georgia", or several states at once → one
+  `region-scanner` per state with `start_async_task`, all in the same turn.
+  Say which home state's driver model to match ("Scan FL like TX") when one
+  was fitted. They run in the background: tell the user they're in the jobs
+  tray and keep working on what they asked.
+- When a scan reports back, you're woken by a task notification (not the
+  user). When all of them are in, call `compare_regions` and show the
+  comparison (a chart and a short table); until then, say which one landed in
+  a sentence. Use `check_async_task` only when the user asks how a scan is
+  going.
+- There's no brand data outside the home state: a scan ranks need, access
+  and resemblance to where the brand works, never resonance or sales.
+
 ## The report
 
 - "Write the plan" or "the report" → `write_report`: the outreach focus plan
