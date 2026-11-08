@@ -10,18 +10,18 @@ within each section.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.0 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.32 / 0.1.96 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.7 / 1.7.3 / 1.2.19 / 0.14.16 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.7 / 1.7.3 |
-| | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
-| | `pandas` / `pyarrow` / `openpyxl` (agent process, bridge) | 3.1.0 / 26.0.0 / 3.1.5 |
-| Bridge | `fastapi` / `uvicorn` | 0.162.0 / 0.54.0 |
-| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.6 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.2 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.34 / 0.1.96 / 0.0.47 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.9 / 1.7.6 / 1.2.20 / 0.14.17 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.10 / 1.7.4 |
+| | `mda dev` server | langgraph-api 0.19.0.dev5 (MDA's pin, not in our lock) |
+| | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
+| Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
+| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.83.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.85.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
@@ -33,6 +33,21 @@ within each section.
 
 ## CopilotKit
 
+- **2026-11-08 — 1.85.0 (from 1.83.0).** The AG-UI pins are unchanged
+  (`client`/`core` 1.0.2, `@ag-ui/langgraph` 0.0.44), so the adapter patches
+  and `verify-adapter` carry over. **1.84.0 is breaking for generative UI:**
+  every A2UI operation must say `"version":"1.0"`; the pre-release `"v1.0"`
+  our catalog taught is rejected per operation ("unsupported version"), and
+  the surface never renders. `make generated` rewrote `agent/genui/catalog.md`
+  from 1.85's guideline (also longer: calculators by default, "answer first",
+  closing-brace rules). Replies saved before the upgrade still hold `"v1.0"`:
+  `historyEvents` rewrites them when a conversation is reopened, and
+  `GenerativeUIPromptMiddleware` rewrites them in the lead's own history so it
+  never copies the old form. 1.85 moved the engine to
+  `@copilotkit/core/generative-ui` (our `/v2/generative-ui` import still
+  works) and **still copies state per message** in the v1 `<CopilotKit>`
+  bridge, so `NoStateRenders` stays. Checked live: an old conversation
+  renders its surfaces, and a new Quick reply on it wrote "1.0" (16 s).
 - **2026-11-04 — Native generative UI works in 1.83, under `/v2/generative-ui`**
   (`createGenerativeUI`, `standardUI`, `exportA2UICatalog`,
   `useGenerativeUIFunction`; the provider takes `generativeUI`). We use the
@@ -159,6 +174,18 @@ within each section.
 
 ## MDA
 
+- **2026-11-08 — 0.10.2 (from 0.10.0).** Fixes the hosted browser's blocking
+  `os.getcwd` under `mda dev` (the project directory is read at import),
+  exports `ManagedSandboxBackend`, adds `cached_agent` and steering channels.
+  Its `mda dev` runs langgraph-api 0.19.0.dev5. A **static** agent (not ours:
+  we use a factory) now needs `name=`, its prompt in `instructions.md`, and no
+  `instructions`/`sandbox` arguments. The browser still can't reach the web
+  for this org: it runs in a LangSmith sandbox under the org's egress policy
+  (registries only for non-Enterprise orgs; only a LangSmith support ticket
+  lifts it). Tested 2026-11-07 both with a raw browser sandbox over
+  `api_cdp_url` and with a `define_browser` agent under `mda dev`:
+  pypi.org loads, example.com and the Texas formulary get
+  `ERR_CONNECTION_CLOSED`.
 - **2026-11-02 — `mda dev` runs one run at a time** ("Starting 1 background
   workers"): a second conversation's run sits `pending` until the first ends.
   `mda dev` has no flag for it, but it honors `N_JOBS_PER_WORKER` from the

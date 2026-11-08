@@ -6,7 +6,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     # MDA SDK. The CLI runs the same version through uvx (see Makefile), so the
     # shared `mda` uv tool on this machine is never upgraded under other projects.
-    "managed-deepagents>=0.10.0,<0.11",
+    "managed-deepagents>=0.10.2,<0.11",
     # Bridges the agent to CopilotKit: shared state, frontend tools, agent context.
     "copilotkit>=0.1.96",
     # Providers; both installed so a conversation can start on either.
