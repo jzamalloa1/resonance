@@ -3,7 +3,7 @@
 import { ExternalLink, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { LinkIcon } from "@/components/ui/link-pending";
 import { useDashboardStage } from "@/lib/dashboards/stage";
 import { useReportStage } from "@/lib/reports/stage";
@@ -12,9 +12,24 @@ import { cn, timeAgo } from "@/lib/utils";
 import { ExportButtons } from "./export-buttons";
 import { ReportDocument } from "./report-document";
 
+/** Room kept below (and above) the caret while following it. */
+const CARET_ROOM = 96;
+
+/** How far to scroll so the writing caret sits in view; 0 when it does, null with no caret. */
+function caretOffset(el: HTMLElement): number | null {
+  const caret = el.querySelector("[data-caret]");
+  if (!caret) return null;
+  const box = el.getBoundingClientRect();
+  const at = caret.getBoundingClientRect();
+  const below = at.bottom - (box.bottom - CARET_ROOM);
+  if (below > 0) return below;
+  const above = at.top - (box.top + CARET_ROOM);
+  return above < 0 ? above : 0;
+}
+
 /**
  * The conversation's report over the map: it streams in as the agent writes
- * (following the newest text unless the reader scrolled up), then reads,
+ * (keeping the caret in view unless the reader scrolled away), then reads,
  * rates and exports like the full page. Keeps the chat on the right and
  * Mission Control below.
  */
@@ -27,15 +42,37 @@ export function ExploreReport({ right, bottom }: { right: number; bottom: number
   const view = stage?.view;
   const open = board?.view === "report" && !!view;
 
-  // While the agent writes, keep the newest text in view unless the reader scrolled away.
+  // While the agent writes, keep the newest text (the caret) in view unless the
+  // reader scrolled away from it. New sections land above the references, so
+  // this follows the caret, not the end; and jumps, since a smooth scroll per
+  // update restarts the last one and judders.
   useEffect(() => {
     const el = scroller.current;
     if (!el || !stage?.writing || !follow.current) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    const off = caretOffset(el);
+    if (off) el.scrollTop += off;
   });
   useEffect(() => {
     if (stage?.writing) follow.current = true;
   }, [stage?.writing]);
+
+  const edit = stage?.edit;
+  const onEditSection = useCallback(
+    (id: string, patch: { heading: string; body: string }) =>
+      edit?.(
+        (doc) => ({
+          ...doc,
+          sections: doc.sections.map((s) => (s.id === id ? { ...s, ...patch, by: "user" as const } : s)),
+        }),
+        `Edited “${patch.heading}”`,
+      ),
+    [edit],
+  );
+  const onRemoveSection = useCallback(
+    (id: string) =>
+      void edit?.((doc) => ({ ...doc, sections: doc.sections.filter((s) => s.id !== id) }), "Removed a section"),
+    [edit],
+  );
 
   const report = stage?.report;
   const sections = view?.doc.sections.length ?? 0;
@@ -95,8 +132,8 @@ export function ExploreReport({ right, bottom }: { right: number; bottom: number
           <div
             ref={scroller}
             onScroll={(e) => {
-              const el = e.currentTarget;
-              follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+              // Still following while the caret is (about) in view.
+              if (stage.writing) follow.current = Math.abs(caretOffset(e.currentTarget) ?? 0) < 240;
             }}
             className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6"
           >
@@ -105,21 +142,8 @@ export function ExploreReport({ right, bottom }: { right: number; bottom: number
               mask={shell.mask}
               threadId={shell.threadId}
               editable={!!report && !stage.writing}
-              onEditSection={(id, patch) =>
-                stage.edit(
-                  (doc) => ({
-                    ...doc,
-                    sections: doc.sections.map((s) => (s.id === id ? { ...s, ...patch, by: "user" as const } : s)),
-                  }),
-                  `Edited “${patch.heading}”`,
-                )
-              }
-              onRemoveSection={(id) =>
-                void stage.edit(
-                  (doc) => ({ ...doc, sections: doc.sections.filter((s) => s.id !== id) }),
-                  "Removed a section",
-                )
-              }
+              onEditSection={onEditSection}
+              onRemoveSection={onRemoveSection}
             />
           </div>
         </motion.section>

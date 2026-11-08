@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, FileSpreadsheet, MessageSquare, Printer } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Printer } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -102,14 +102,27 @@ export function ReportReader({
       </div>
       <div className="relative mx-auto max-w-6xl px-4 pt-6 md:px-8">
         <div className="mb-5 flex flex-wrap items-center gap-2">
+          {/* The way back is the conversation (map, chat and the report beside them); the gallery is one step up. */}
+          {report.threadId ? (
+            <Button size="sm" variant="secondary" asChild>
+              <Link href={`/explore/${report.threadId}`}>
+                <LinkIcon>
+                  <ArrowLeft className="size-3.5" />
+                </LinkIcon>
+                Back to the conversation
+              </Link>
+            </Button>
+          ) : null}
           <Link
             href="/reports"
             className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-muted hover:bg-hover hover:text-ink"
           >
-            <LinkIcon>
-              <ArrowLeft className="size-3.5" />
-            </LinkIcon>{" "}
-            Reports
+            {report.threadId ? null : (
+              <LinkIcon>
+                <ArrowLeft className="size-3.5" />
+              </LinkIcon>
+            )}
+            All reports
           </Link>
           <span className="min-w-0 flex-1 truncate text-[12px] text-subtle">
             v{report.version} · {report.editedBy === "agent" ? "written by the agent" : "edited by you"}{" "}
@@ -202,17 +215,6 @@ export function ReportReader({
                     ))}
                   </ul>
                 </div>
-              ) : null}
-              {report.threadId ? (
-                <Link
-                  href={`/explore/${report.threadId}`}
-                  className="flex items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover hover:text-ink"
-                >
-                  <LinkIcon>
-                    <MessageSquare className="size-3.5" />
-                  </LinkIcon>
-                  Open the conversation
-                </Link>
               ) : null}
             </div>
           </nav>

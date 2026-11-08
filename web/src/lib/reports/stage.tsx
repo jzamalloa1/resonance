@@ -38,6 +38,8 @@ export function useReportStage(): ReportStage | null {
 
 /** How long a finished call's draft stays up while its saved version is fetched. */
 const SETTLE_MS = 4000;
+/** The preview redraws at most this often while a call streams (its arguments arrive per token). */
+const DRAFT_MS = 120;
 
 export function ReportStageProvider({ children }: { children: ReactNode }) {
   const { threadId } = useShell();
@@ -82,13 +84,45 @@ export function ReportStageProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, [pointer, adopt]);
 
+  // The arguments in flight, drawn on a timer: the first at once, then the
+  // latest every DRAFT_MS; the call's end draws its last arguments first.
+  const pending = useRef<{ callId: string; args: unknown } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawnAt = useRef(0);
+  const brought = useRef<string | null>(null);
+  useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
   const setDraft = useCallback(
     (callId: string, args: unknown) => {
-      setDraftState((d) => {
-        if (args === null) return d && d.callId === callId ? { ...d, settling: Date.now() } : d;
-        return { callId, args };
-      });
-      if (args !== null) bring?.("report");
+      if (args === null) {
+        // Only this call's end touches what's waiting (another call may be streaming).
+        const last = pending.current?.callId === callId ? pending.current : null;
+        if (last) {
+          clearTimeout(timer.current ?? undefined);
+          timer.current = null;
+          pending.current = null;
+        }
+        setDraftState((d) => {
+          const now = last ?? d;
+          return now && now.callId === callId ? { ...now, settling: Date.now() } : d;
+        });
+        return;
+      }
+      pending.current = { callId, args };
+      if (brought.current !== callId) {
+        brought.current = callId;
+        bring?.("report");
+      }
+      if (timer.current) return;
+      timer.current = setTimeout(
+        () => {
+          timer.current = null;
+          drawnAt.current = Date.now();
+          const next = pending.current;
+          pending.current = null;
+          if (next) setDraftState(next);
+        },
+        Math.max(0, DRAFT_MS - (Date.now() - drawnAt.current)),
+      );
     },
     [bring],
   );
@@ -155,14 +189,10 @@ export function ReportStageProvider({ children }: { children: ReactNode }) {
   }, [report, board?.view, ratings]);
   useAgentContext({ description: "resonance.report", value: context });
 
-  const value: ReportStage = {
-    report,
-    view,
-    writing: !!draft && !draft.settling,
-    exports,
-    setDraft,
-    edit,
-    addExports,
-  };
+  const writing = !!draft && !draft.settling;
+  const value = useMemo<ReportStage>(
+    () => ({ report, view, writing, exports, setDraft, edit, addExports }),
+    [report, view, writing, exports, setDraft, edit, addExports],
+  );
   return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>;
 }

@@ -234,14 +234,17 @@ the run graph is React Flow.
   citation the tool couldn't resolve yet (still streaming) is a muted dot.
   References name publisher, title (italic), vintage, the note and the URL,
   with "model" and "your data" badges.
-- **Writing live**: the stage follows the newest text unless the reader
-  scrolls up; the section being written has a faint violet ring and a
+- **Writing live**: the stage keeps the caret in view (it jumps, a few times
+  a second; smooth scrolling per update judders) unless the reader scrolls
+  away from it; the section being written has a faint violet ring and a
   blinking caret at the end of its text; figures not yet resolved are a soft
   placeholder ("Drawn when the section is saved"). The chat card says which
   part is streaming ("Writing “Channel plan and budget”…").
 - **Editing and rating**: each section has a pencil (heading and markdown in
   place, saved as a new version, then badged "Edited by you") and thumbs that
-  go to the run that wrote it. The page adds a sticky contents list that
+  go to the run that wrote it. The page leads with "Back to the
+  conversation" (a button; "All reports" beside it is the quieter way up)
+  and adds a sticky contents list that
   follows the reading position, versions, Print, PDF and PowerPoint, and the
   conversation's target list as an attachment.
 - **Paper** is light only: a full cover page, the summary on page two,

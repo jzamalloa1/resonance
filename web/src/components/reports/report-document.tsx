@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, PencilLine, ShieldCheck, Trash2, X } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, memo, type ReactNode, useMemo, useState } from "react";
 import { StatBody } from "@/components/dashboards/tile-bodies";
 import { RateButtons } from "@/components/feedback/rate";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { maskText } from "@/lib/mask";
 import type { ShownReport, ShownSection } from "@/lib/reports/draft";
 import { type Block, type Inline, parseBlocks, parseInline, wordCount } from "@/lib/reports/markdown";
-import { DISCLAIMER, figureNumbers, referenceNumbers } from "@/lib/reports/types";
+import { DISCLAIMER, figureNumbers, type ReportStat, referenceNumbers, type Source } from "@/lib/reports/types";
 import { cn } from "@/lib/utils";
 import { ReportFigure } from "./figures";
 
@@ -63,7 +63,7 @@ function InlineText({ inlines, refs, mask }: { inlines: Inline[]; refs: Map<stri
   );
 }
 
-export function ReportText({
+export const ReportText = memo(function ReportText({
   markdown,
   refs,
   mask,
@@ -81,7 +81,11 @@ export function ReportText({
   const last = blocks.length - 1;
   const tail = (i: number) =>
     caret && i === last ? (
-      <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[2px] animate-pulse bg-accent" aria-hidden />
+      <span
+        data-caret
+        className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[2px] animate-pulse bg-accent"
+        aria-hidden
+      />
     ) : null;
   return (
     <div className={cn("space-y-3 text-[14.5px] leading-[1.65] text-ink/90", className)}>
@@ -133,7 +137,7 @@ export function ReportText({
       {caret && !blocks.length ? tail(-1) : null}
     </div>
   );
-}
+});
 
 const date = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -162,8 +166,8 @@ export function ReportDocument({
   banner,
 }: DocumentProps) {
   const doc = report.doc;
-  const refs = referenceNumbers(doc);
-  const figs = figureNumbers(doc);
+  const refs = useSameMap(referenceNumbers(doc));
+  const figs = useSameMap(figureNumbers(doc));
   const words = wordCount(doc.summary) + doc.sections.reduce((n, s) => n + wordCount(s.body), 0);
   const minutes = Math.max(1, Math.round(words / 220));
   const highlights = doc.highlights ?? [];
@@ -201,29 +205,7 @@ export function ReportDocument({
             </p>
           ) : null}
         </div>
-        {highlights.length ? (
-          <div
-            className={cn(
-              "relative mt-6 grid gap-2.5",
-              highlights.length >= 4
-                ? "grid-cols-2 sm:grid-cols-4"
-                : highlights.length === 3
-                  ? "grid-cols-3"
-                  : "grid-cols-2",
-              print && "mt-10",
-            )}
-          >
-            {highlights.map((h, i) => (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: highlights have no ids; their order is fixed
-                key={i}
-                className="min-h-[96px] rounded-xl border border-line bg-hover/60 p-3 [&_p]:overflow-visible [&_p]:whitespace-normal"
-              >
-                <StatBody stat={h} />
-              </div>
-            ))}
-          </div>
-        ) : null}
+        {highlights.length ? <Highlights items={highlights} print={print} /> : null}
         <p className={cn("relative mt-5 text-[12px] text-subtle", print && "mt-auto pt-10")}>
           Prepared by Resonance · {date(report.updatedAt)} · {doc.sections.length}{" "}
           {doc.sections.length === 1 ? "section" : "sections"} · {minutes} min read
@@ -265,47 +247,7 @@ export function ReportDocument({
         />
       ))}
 
-      {doc.sources.length ? (
-        <section id="references" aria-labelledby="rs-references" className="rs-section mt-10 border-t border-line pt-6">
-          <h2 id="rs-references" className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">
-            References
-          </h2>
-          <ol className="space-y-2 text-[12.5px] leading-snug">
-            {doc.sources.map((s, i) => (
-              <li key={s.id} id={`ref-${i + 1}`} className="flex scroll-mt-24 gap-2.5">
-                <span className="w-5 shrink-0 text-right font-mono text-[11.5px] text-accent tabular-nums">
-                  {i + 1}
-                </span>
-                <span className="min-w-0 text-muted">
-                  {s.publisher ? <span className="text-ink">{s.publisher}. </span> : null}
-                  <span className="italic">{s.name}</span>
-                  {s.vintage ? ` (${s.vintage})` : ""}.{s.note ? ` ${s.note}` : ""}
-                  {s.url ? (
-                    <>
-                      {" "}
-                      <a
-                        href={s.url}
-                        className="break-all text-accent hover:underline"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {s.url.replace(/^https?:\/\//, "")}
-                      </a>
-                    </>
-                  ) : null}
-                  {s.kind === "method" ? (
-                    <Badge tone="accent" className="ml-1.5 align-middle">
-                      model
-                    </Badge>
-                  ) : s.kind === "brand" ? (
-                    <Badge className="ml-1.5 align-middle">your data</Badge>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {doc.sources.length ? <References sources={doc.sources} /> : null}
 
       <footer className="rs-section mt-8 rounded-xl border border-line bg-hover/40 px-4 py-3.5 text-[12px] leading-relaxed text-muted">
         <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-subtle uppercase">
@@ -328,18 +270,97 @@ export function ReportDocument({
   );
 }
 
-function SectionView({
-  section: s,
-  index,
-  refs,
-  figs,
-  print,
-  mask,
-  threadId,
-  editable,
-  onEdit,
-  onRemove,
-}: {
+// The cover's numbers and the references change only when the agent writes
+// them: memoized, they skip the redraws while a section streams in.
+const Highlights = memo(function Highlights({ items, print }: { items: ReportStat[]; print?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "relative mt-6 grid gap-2.5",
+        items.length >= 4 ? "grid-cols-2 sm:grid-cols-4" : items.length === 3 ? "grid-cols-3" : "grid-cols-2",
+        print && "mt-10",
+      )}
+    >
+      {items.map((h, i) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: highlights have no ids; their order is fixed
+          key={i}
+          className="min-h-[96px] rounded-xl border border-line bg-hover/60 p-3 [&_p]:overflow-visible [&_p]:whitespace-normal"
+        >
+          <StatBody stat={h} />
+        </div>
+      ))}
+    </div>
+  );
+});
+
+const References = memo(function References({ sources }: { sources: Source[] }) {
+  return (
+    <section id="references" aria-labelledby="rs-references" className="rs-section mt-10 border-t border-line pt-6">
+      <h2 id="rs-references" className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">
+        References
+      </h2>
+      <ol className="space-y-2 text-[12.5px] leading-snug">
+        {sources.map((s, i) => (
+          <li key={s.id} id={`ref-${i + 1}`} className="flex scroll-mt-24 gap-2.5">
+            <span className="w-5 shrink-0 text-right font-mono text-[11.5px] text-accent tabular-nums">{i + 1}</span>
+            <span className="min-w-0 text-muted">
+              {s.publisher ? <span className="text-ink">{s.publisher}. </span> : null}
+              <span className="italic">{s.name}</span>
+              {s.vintage ? ` (${s.vintage})` : ""}.{s.note ? ` ${s.note}` : ""}
+              {s.url ? (
+                <>
+                  {" "}
+                  <a href={s.url} className="break-all text-accent hover:underline" target="_blank" rel="noreferrer">
+                    {s.url.replace(/^https?:\/\//, "")}
+                  </a>
+                </>
+              ) : null}
+              {s.kind === "method" ? (
+                <Badge tone="accent" className="ml-1.5 align-middle">
+                  model
+                </Badge>
+              ) : s.kind === "brand" ? (
+                <Badge className="ml-1.5 align-middle">your data</Badge>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+});
+
+/**
+ * The same Map for as long as its entries stay the same, so the sections
+ * (memoized) skip redrawing while another one streams in.
+ */
+function useSameMap<K, V>(map: Map<K, V>): Map<K, V> {
+  const key = JSON.stringify([...map]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by its entries
+  return useMemo(() => map, [key]);
+}
+
+/**
+ * A section redraws when its content changes. Saved sections keep their
+ * objects; the call in flight rebuilds its sections on every update, so
+ * those compare by content (the one being written is the only one that changes).
+ */
+function sameSection(a: ShownSection, b: ShownSection): boolean {
+  if (a === b) return true;
+  return (
+    a.id === b.id &&
+    a.heading === b.heading &&
+    a.body === b.body &&
+    a.by === b.by &&
+    a.run === b.run &&
+    a.draft === b.draft &&
+    a.writing === b.writing &&
+    (a.figures === b.figures || JSON.stringify(a.figures) === JSON.stringify(b.figures))
+  );
+}
+
+type SectionProps = {
   section: ShownSection;
   index: number;
   refs: Map<string, number>;
@@ -350,7 +371,35 @@ function SectionView({
   editable?: boolean;
   onEdit?: (id: string, patch: { heading: string; body: string }) => Promise<void> | void;
   onRemove?: (id: string) => void;
-}) {
+};
+
+const SectionView = memo(
+  SectionBody,
+  (a: SectionProps, b: SectionProps) =>
+    sameSection(a.section, b.section) &&
+    a.index === b.index &&
+    a.refs === b.refs &&
+    a.figs === b.figs &&
+    a.print === b.print &&
+    a.mask === b.mask &&
+    a.threadId === b.threadId &&
+    a.editable === b.editable &&
+    a.onEdit === b.onEdit &&
+    a.onRemove === b.onRemove,
+);
+
+function SectionBody({
+  section: s,
+  index,
+  refs,
+  figs,
+  print,
+  mask,
+  threadId,
+  editable,
+  onEdit,
+  onRemove,
+}: SectionProps) {
   const [editing, setEditing] = useState(false);
   return (
     <section

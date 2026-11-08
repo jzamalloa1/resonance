@@ -152,10 +152,14 @@ export function MiniMap({
       });
       setMap(m);
     })();
+    // State outlives the map (a theme switch, or a page Next keeps hidden):
+    // the next map starts unloaded.
     return () => {
       cancelled = true;
       m?.remove();
       setMap(null);
+      setLoaded(0);
+      setPicture(null);
     };
   }, [theme]);
 

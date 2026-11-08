@@ -270,10 +270,12 @@ Velarin demo pack loads through the same path as an upload.
   `write_report`, its chat card hands the streaming arguments to the report
   stage (`lib/reports/stage.tsx`), which lays them over the saved report
   (`lib/reports/draft.ts`) and brings the Report view forward unless the user
-  picked a view during the run. The view follows the newest text; the section
+  picked a view during the run, redrawing at most every 120 ms. The view
+  keeps the caret in view; the section
   being written has a ring and a caret; figures appear when the call's
   version is saved and fetched.
-- **The reader** (`/reports/[id]`): the same document with contents that
+- **The reader** (`/reports/[id]`): "Back to the conversation" first, then
+  the same document with contents that
   follow the reading position, versions (look, then restore), section edits
   saved as the user's versions, thumbs on the report and each section (sent
   to the run that wrote it), Print, PDF, PowerPoint and the conversation's

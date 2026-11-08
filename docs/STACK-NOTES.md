@@ -428,6 +428,29 @@ within each section.
   and the plan went blank; the report couldn't draw the driver model). The
   list now holds every canvas key plus `compliance`, and `verify-routes`
   checks it against `canvas.py`.
+- **2026-11-07 — The live preview stuttered (4 fps) in a long conversation;
+  most of the cost wasn't ours.** Measured with a stub server streaming a
+  `write_report` call (12 characters per 25 ms) into Explore, 4× CPU
+  throttle, dev build:
+  - **CopilotKit's v1 `<CopilotKit>` provider always registers a custom
+    message renderer** (for `useCoAgentStateRender`, which we don't use).
+    With one registered, `CopilotChatMessageView` deep-copies the agent's
+    state for every message on every render (`getStateByRun` is
+    `JSON.parse(JSON.stringify(state))`), and the memo comparator serializes
+    both copies again. With the canvas in state and a long history: about a
+    second per few hundred events. Still so in 1.85.0. `NoStateRenders`
+    shadows `renderCustomMessages` on the instance with an empty list.
+  - **`defaultThrottleMs`** on the provider throttles every `useAgent`
+    subscriber (the chat included) with leading and trailing calls; 50 ms.
+  - Ours: a smooth scroll per update (each restarting the last), the whole
+    report redrawn per update (unstable `refs`/`figs` maps, inline
+    handlers, no memo), an update per token. Now: the draft draws at most
+    every 120 ms, sections are memoized by content, references and
+    highlights are memoized, and the stage jumps to keep the caret in view
+    (new sections land above the references, so "follow the end" was
+    following the wrong thing).
+  - Result: 4 → 16-18 fps at 4× throttle; at normal speed 19 → 58 fps
+    (median frame 50 → 17 ms; long tasks 1.3 s → 0.1 s).
 - **2026-11-07 — Route groups can share a dynamic segment.**
   `(app)/reports/[id]` (the reader, inside the app shell) and
   `(print)/reports/[id]/print` (bare, root layout only) coexist; the
@@ -481,6 +504,13 @@ within each section.
   feature state.
 - **2026-11-03 — Headless Chrome needs no flags for WebGL here**; forcing
   SwiftShader (`--use-angle=swiftshader`) left the map canvas black.
+- **2026-11-07 — A map made in an effect must reset the state tied to it in
+  the cleanup.** Next keeps the last pages in a hidden `<Activity>` (below):
+  leaving Explore removes the map but keeps `ready`, `revision` and the fit
+  memory, so the next map was painted before its style loaded ("Style is not
+  done loading"), its pointer handlers never attached, and the stage stayed
+  black. `MapCanvas` and `MiniMap` reset them when their map goes.
+  `Map.remove()` does release the WebGL context (`loseContext`).
 
 ## Styling
 
@@ -509,6 +539,10 @@ within each section.
 
 ## Next.js
 
+- **2026-11-07 — With Cache Components, navigating away keeps the page in a
+  hidden React `<Activity>`.** Its effects are cleaned up and run again when
+  the user comes back; its state (and refs) stay. Anything an effect creates
+  must forget, in its cleanup, the state that described it (see Map).
 - **2026-11-01 — Middleware is `proxy.ts` in Next 16** (Node runtime by
   default). Ours only checks the session cookie's presence (Better Auth's
   `getSessionCookie`); pages and routes verify the session themselves.
