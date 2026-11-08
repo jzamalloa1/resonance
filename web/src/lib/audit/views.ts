@@ -4,7 +4,7 @@ export const AUDIT_VIEWS: { id: string; label: string; prefixes?: string[] }[] =
   {
     id: "agent",
     label: "Agent runs and tools",
-    prefixes: ["thread.", "agent.", "artifact.", "dashboard.", "focus.", "report.save", "report.restore"],
+    prefixes: ["thread.", "agent.", "artifact.", "dashboard.", "focus.", "report.save", "report.restore", "browser."],
   },
   {
     id: "data",

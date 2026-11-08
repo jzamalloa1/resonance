@@ -4,7 +4,8 @@
  * React here, so the server and the zero-cost checks share it.
  */
 
-export type JobStatus = "pending" | "running" | "waiting" | "success" | "error" | "cancelled";
+/** `lost`: the agent server no longer has the job's thread (it restarted before saving it). */
+export type JobStatus = "pending" | "running" | "waiting" | "success" | "error" | "cancelled" | "lost";
 
 export interface JobProgress {
   call: string | null;
@@ -34,7 +35,7 @@ export interface Job {
   result: string | null;
 }
 
-const TERMINAL = new Set<JobStatus>(["success", "error", "cancelled"]);
+const TERMINAL = new Set<JobStatus>(["success", "error", "cancelled", "lost"]);
 export const isDone = (job: Pick<Job, "status">) => TERMINAL.has(job.status);
 
 // ---------------------------------------------------------------- naming

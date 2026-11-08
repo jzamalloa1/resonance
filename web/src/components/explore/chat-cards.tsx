@@ -3,6 +3,7 @@
 import type { ReasoningMessage } from "@ag-ui/core";
 import { Brain, Check, ChevronRight, GitBranch, LayoutDashboard, Loader2, Pin, PinOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BrowserPeek, BrowserSession } from "@/components/browser/browser-cards";
 import { ChartArtifact } from "@/components/charts/chart-artifact";
 import { MaterialCall } from "@/components/compliance/material-call";
 import { DriverCall, ExportCall, FocusCall, PlanCall } from "@/components/focus/focus-calls";
@@ -210,6 +211,13 @@ function DelegationCard({ toolCallId, args, status }: { toolCallId?: string; arg
     <>
       <DelegationRow a={a} done={done} progress={progress} />
       {done && a.subagent_type === "insights-miner" ? <PublishedThemes /> : null}
+      {a.subagent_type === "access-inspector" ? (
+        done ? (
+          <BrowserSession task={toolCallId} />
+        ) : (
+          <BrowserPeek task={toolCallId} />
+        )
+      ) : null}
     </>
   );
 }

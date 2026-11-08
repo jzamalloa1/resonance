@@ -12,6 +12,7 @@ const SAID: Record<string, string> = {
   timeout: "ran out of time",
   cancelled: "was cancelled",
   waiting: "is waiting for input",
+  lost: "was lost when the agent server restarted",
 };
 
 /**

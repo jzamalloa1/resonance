@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalCard, approvalValue, readApproval } from "@/components/approvals/approval-card";
+import { useHandoffInterrupt } from "@/components/browser/browser-cards";
 import { UserMessage } from "@/components/jobs/job-notice";
 import { markLive, useRememberTool } from "@/components/memories/remember-card";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +86,8 @@ export function ChatDock() {
       return <ApprovalCard {...approval} onDecide={(decisions) => resolve({ decisions })} />;
     },
   });
+  // The access inspector handing a sign-in to the user.
+  useHandoffInterrupt();
   // CopilotChat skips its own welcome screen when the thread id is explicit
   // (ours always is), so the dock draws one above the input until the first
   // message, once the thread has finished connecting.

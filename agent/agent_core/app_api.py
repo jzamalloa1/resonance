@@ -116,6 +116,12 @@ async def export_report(report_id: str, formats: list[str], mask: bool) -> list[
     return (await request("POST", f"/reports/{report_id}/export", json=body, timeout=240.0)).json()["exports"]
 
 
+async def browser(thread_id: str, action: str, **fields: Any) -> dict[str, Any]:
+    """One step of the access inspector's browser (the web app runs it): the page it shows after."""
+    body = {"threadId": thread_id, "action": action, **fields}
+    return (await request("POST", "/browser", json=body, timeout=90.0)).json()
+
+
 async def job_event(job_id: str, parent_thread_id: str, name: str, payload: dict[str, Any]) -> None:
     """A background job's live event (progress) for its card in the browser. Never raises."""
     try:

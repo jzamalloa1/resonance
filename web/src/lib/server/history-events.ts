@@ -96,6 +96,7 @@ export const UI_STATE_KEYS = [
   "drivers",
   "focus",
   "report",
+  "browser",
   "compliance",
 ];
 

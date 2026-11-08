@@ -99,7 +99,10 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       if (before && !isDone({ status: before }) && isDone(job)) {
         const name = jobTitle(job);
         if (job.status === "success") toast.success(`${name} finished`, { description: "Resonance is reading it." });
-        else toast.error(`${name} ${job.status === "cancelled" ? "was cancelled" : "failed"}`);
+        else
+          toast.error(
+            `${name} ${job.status === "cancelled" ? "was cancelled" : job.status === "lost" ? "was lost" : "failed"}`,
+          );
       }
     }
   }, [view]);

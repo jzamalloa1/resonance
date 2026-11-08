@@ -24,6 +24,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
 process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
 process.env.RESONANCE_ARTIFACTS = path.join(dir, "artifacts");
 process.env.RESONANCE_EXPORTS = path.join(dir, "exports");
+process.env.RESONANCE_BROWSER = path.join(dir, "browser");
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -292,6 +293,40 @@ async function main() {
   check(
     withLater("t-jobs", later, { values: { messages: [{ id: "u1", type: "human", content: "hi" }] } }) === later,
     "history: nothing new, nothing saved",
+  );
+
+  // The access inspector's browser goes to public sites only, and its sessions are their user's.
+  const web = await import("../src/lib/server/browser");
+  check(
+    [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.20.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "::1",
+      "::ffff:10.0.0.1",
+      "fd00::1",
+    ].every(web.privateAddress) && !web.privateAddress("8.8.8.8"),
+    "browser: loopback, private and link-local addresses are private",
+  );
+  const blocked = await Promise.all(
+    [
+      "http://localhost:3000/",
+      "http://127.0.0.1:2024/ok",
+      "http://[::1]/",
+      "file:///etc/passwd",
+      "http://printer.local/",
+    ].map(web.publicUrl),
+  );
+  check(
+    !blocked.some(Boolean) && (await web.publicUrl("https://8.8.8.8/")),
+    "browser: only public http(s) addresses open",
+  );
+  check(
+    (await web.sessionInfo("../../etc", "u-a")) === null &&
+      (await web.sessionInfo("brw_0123456789abcdef", "u-a")) === null,
+    "browser: a session id that isn't one, or isn't yours, reads nothing",
   );
 
   // Reports: versions, the user's stale edit, ownership of what figures show, exports, the print pass.

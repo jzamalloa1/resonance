@@ -20,6 +20,7 @@ const STATUS: Record<
   success: { label: "Done", tone: "good" },
   error: { label: "Failed", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "neutral" },
+  lost: { label: "Lost", tone: "neutral" },
 };
 
 /** Seconds since `from` (to `to` once it's done), re-rendered every second while `ticking`. */
@@ -116,6 +117,11 @@ function JobRow({ job, highlighted, onAsk }: { job: Job; highlighted: boolean; o
         </Badge>
       </div>
       {job.task ? <p className="mt-0.5 line-clamp-1 text-[11.5px] text-subtle">{job.task}</p> : null}
+      {job.status === "lost" ? (
+        <p className="mt-1 text-[11.5px] text-muted">
+          The agent server restarted before it saved this job; ask again to rerun it.
+        </p>
+      ) : null}
 
       {!done ? (
         <div className="mt-2">

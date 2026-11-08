@@ -24,6 +24,9 @@ help:
 install:
 	uv sync --all-packages
 	cd web && npm ci
+	# The access inspector records its browser sessions: Playwright's ffmpeg
+	# (a small download into Playwright's cache; Chrome itself is the installed one).
+	cd web && npx playwright-core install ffmpeg
 
 dev:
 	uv run honcho start

@@ -141,13 +141,20 @@ export function jobStatus(record: string, thread: string | undefined, hasResult:
   }
 }
 
-async function readJob(task: AsyncTask, parent: string): Promise<Job> {
+async function readJob(task: AsyncTask, parent: string, serverUp: boolean): Promise<Job> {
   const [thread, state] = await Promise.all([getThread(task.task_id), getThreadState(task.task_id)]);
   const read = readJobMessages((state?.values.messages ?? []) as LcMessage[]);
+  // The server answers but has no such thread: whatever the lead last heard, it's gone.
+  const gone = serverUp && !thread && !state;
+  const finished = ["success", "error", "cancelled"].includes(task.status);
   return {
     id: task.task_id,
     agent: task.agent_name,
-    status: jobStatus(task.status, thread?.status, !!read.result),
+    status: gone
+      ? finished
+        ? (task.status as JobStatus)
+        : "lost"
+      : jobStatus(task.status, thread?.status, !!read.result),
     ...read,
     createdAt: task.created_at ?? null,
     updatedAt: thread?.updated_at ?? task.last_updated_at ?? null,
@@ -165,6 +172,6 @@ export async function jobsOf(threadId: string): Promise<JobsView> {
   const messages = (state?.values.messages ?? []) as LcMessage[];
   return {
     lead: { status: lead?.status ?? "unknown", lastMessageId: messages.at(-1)?.id ?? null },
-    jobs: await Promise.all(tasks.map((t) => readJob(t, threadId))),
+    jobs: await Promise.all(tasks.map((t) => readJob(t, threadId, !!lead))),
   };
 }

@@ -23,6 +23,9 @@ subagent's update reaches the lead when its task returns.
   title), set by write_report; the browser fetches that version. Like the
   dashboard, the report lives in the web app with the user's edits. Calls in
   the same step (the model sent several) merge: the newest save wins.
+- ``browser``: the access inspector's browser sessions (id, delegation,
+  steps, last page, whether recorded), merged by id; the screenshots and the
+  recording live in the web app.
 """
 
 from __future__ import annotations
@@ -65,6 +68,15 @@ def merge_report(left: dict[str, Any] | None, right: dict[str, Any] | None) -> d
     return dict(right) if right.get("at", 0) >= left.get("at", 0) else dict(left)
 
 
+def merge_browser(left: list[dict[str, Any]] | None, right: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Reducer: sessions by id, a later summary of the same session replacing the earlier; the last 20."""
+    merged: dict[str, dict[str, Any]] = {}
+    for session in [*(left or []), *(right or [])]:
+        if isinstance(session, dict) and session.get("id"):
+            merged[session["id"]] = {**merged.get(session["id"], {}), **session}
+    return list(merged.values())[-20:]
+
+
 class CanvasState(AgentState):
     themes: NotRequired[list[dict[str, Any]]]
     map: NotRequired[Annotated[dict[str, Any], merge_map]]
@@ -73,6 +85,7 @@ class CanvasState(AgentState):
     drivers: NotRequired[dict[str, Any]]
     focus: NotRequired[Annotated[dict[str, Any], merge_focus]]
     report: NotRequired[Annotated[dict[str, Any], merge_report]]
+    browser: NotRequired[Annotated[list[dict[str, Any]], merge_browser]]
 
 
 class CanvasStateMiddleware(AgentMiddleware):

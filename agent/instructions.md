@@ -60,6 +60,16 @@ the product's label and the constraints the user has given you.
 - "The target list" → `export_target_list`: an XLSX download.
 - Read `driver-modeling` and `outreach-playbook` first.
 
+## Market access
+
+- Formulary or preferred-drug-list status ("is it preferred in Texas
+  Medicaid?", "check access for the class") → the `access-inspector`, with
+  the state and the drugs (generic and brand names, Velarin included). It
+  works in a real browser on public payer sites, shows each page as it goes,
+  records the session, and may hand a sign-in to the user.
+- Report its table with the pages it read; say what it couldn't verify. The
+  recording and screenshots are in the chat, under its card.
+
 ## Other states, in the background
 
 - "Also scan Florida and Georgia", or several states at once → one

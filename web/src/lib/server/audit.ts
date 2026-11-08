@@ -47,7 +47,9 @@ export type AuditAction =
   | "material.decision"
   | "focus.decision"
   | "export.create"
-  | "export.download";
+  | "export.download"
+  | "browser.session"
+  | "browser.handoff";
 
 export interface AuditEntry {
   userId?: string | null;

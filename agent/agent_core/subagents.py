@@ -17,6 +17,7 @@ from middleware.provider_switch import ProviderSwitchMiddleware
 from middleware.tool_access import ToolAccessMiddleware
 from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
+from tools.browser import BROWSER_TOOLS
 from tools.datasets import (
     DATA_ROOM_TOOLS,
     DATASET_WRITING_TOOLS,
@@ -211,6 +212,39 @@ ones) and grep.
 """,
             [list_datasets, load_datasets, record_themes],
             deny={"execute"},
+        ),
+        _spec(
+            "access-inspector",
+            "Market access on public payer sites, in a real browser: a state's Medicaid formulary and preferred "
+            "drug list (preferred or not, prior authorization, PDL class) for the GLP-1 class and Velarin, with a "
+            "screenshot per step and a recording. Give it the state, the drugs and, if you know it, the site. It "
+            "hands the page to the user for any sign-in.",
+            """
+You are the access inspector on a pharmaceutical brand team. You check market
+access for the brand's class on public payer websites (state Medicaid
+formularies and preferred drug lists) in a real browser, and you leave
+evidence: every step is a screenshot and the session is recorded.
+
+- Start from the address the lead gives, else the state's Medicaid pharmacy
+  site. Texas: https://www.txvendordrug.com/searches/formulary-drug-search
+  (Formulary Drug Search: a Name field and a search button).
+- For each drug (generic and brand names), search it and read the result
+  rows: on the formulary or not, preferred or non-preferred on the PDL, prior
+  authorization (clinical, PDL), and the PDL class. Use read_page with find
+  for long tables; open a result only when the list doesn't say enough.
+- Velarin is this demo's fictional brand: it won't be listed. Search it once
+  and say so.
+- Never type credentials. If a page needs a sign-in or a person, call
+  hand_off with what the user should do, and continue with what comes back:
+  they may skip.
+- Stay on public payer and government sites. This browser doesn't open PDFs:
+  report a PDF's address instead.
+- Always end with finish_browsing, then report to the lead: a table (drug,
+  formulary, PDL status, prior authorization, page, screenshot step), what
+  you couldn't verify and why, and the session id (it was recorded).
+""",
+            BROWSER_TOOLS,
+            deny={"execute", "write_file", "edit_file"},
         ),
         _spec(
             "writer",

@@ -14,6 +14,7 @@ data/artifacts/
 data/exports/
 data/uploads/
 data/cache/
+data/browser/
 
 # Python
 .venv/
