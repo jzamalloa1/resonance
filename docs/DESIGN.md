@@ -220,6 +220,42 @@ the run graph is React Flow.
 - **Downloads** are a card with a file-type tile and the file's facts (rows,
   what was suppressed or masked) beside a primary XLSX button.
 
+## Patterns (Phase 7)
+
+- **The report** is a document column (860 px) for every place it's read: on
+  Explore's stage (a third view beside Map and Dashboard), on its own page,
+  and on paper. A cover card with the aurora hairline, a cyan kicker
+  ("Outreach focus plan · TX · version 3"), the title, the subtitle and up to
+  four highlight stats; the executive summary in a violet-ruled callout;
+  numbered sections ("01" in mono violet beside the heading); figures in
+  framed cards with "Figure 3 · Opportunity, percentile" above and the caption
+  and its source numbers below; numbered references; compliance notes last.
+- **Citations** are superscript violet numbers linking to the reference; a
+  citation the tool couldn't resolve yet (still streaming) is a muted dot.
+  References name publisher, title (italic), vintage, the note and the URL,
+  with "model" and "your data" badges.
+- **Writing live**: the stage keeps the caret in view (it jumps, a few times
+  a second; smooth scrolling per update judders) unless the reader scrolls
+  away from it; the section being written has a faint violet ring and a
+  blinking caret at the end of its text; figures not yet resolved are a soft
+  placeholder ("Drawn when the section is saved"). The chat card says which
+  part is streaming ("Writing “Channel plan and budget”…").
+- **Editing and rating**: each section has a pencil (heading and markdown in
+  place, saved as a new version, then badged "Edited by you") and thumbs that
+  go to the run that wrote it. The page leads with "Back to the
+  conversation" (a button; "All reports" beside it is the quieter way up)
+  and adds a sticky contents list that
+  follows the reading position, versions, Print, PDF and PowerPoint, and the
+  conversation's target list as an attachment.
+- **Paper** is light only: a full cover page, the summary on page two,
+  figures never split across pages, headings kept with their text, a footer
+  with the title, the disclaimer and "page / pages". The deck: a dark cover
+  in the app's colors with an aurora strip, light content slides with a thin
+  aurora rule, text left and the figure right, a references slide.
+- **The gallery** (`/reports`): a card per report with the kicker, title,
+  subtitle, three headline numbers, two lines of the summary, figure counts
+  and PDF/PPTX badges.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

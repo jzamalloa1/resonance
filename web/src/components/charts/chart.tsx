@@ -41,6 +41,8 @@ export interface ChartProps {
   onPick?: (key: string) => void;
   /** Start in brush mode (rectangle or lasso) where the chart can brush. */
   brush?: "rect" | "polygon" | null;
+  /** Called once the chart has finished drawing (a report's print waits for it). */
+  onReady?: () => void;
   className?: string;
 }
 
@@ -59,6 +61,7 @@ export function Chart({
   onBrush,
   onPick,
   brush,
+  onReady,
   className,
 }: ChartProps) {
   const theme = useChartTheme();
@@ -70,8 +73,8 @@ export function Chart({
   /** Its brush areas, redrawn after the chart is. */
   const areas = useRef<BrushArea[] | null>(null);
   const drawn = useRef<unknown[]>([]);
-  const handlers = useRef({ onBrush, onPick });
-  handlers.current = { onBrush, onPick };
+  const handlers = useRef({ onBrush, onPick, onReady });
+  handlers.current = { onBrush, onPick, onReady };
   const selectedSig = signature(selected);
 
   useEffect(() => {
@@ -147,6 +150,7 @@ export function Chart({
     built.current = next;
     if (!next) return;
     chart.setOption(next.option, { notMerge: true });
+    if (handlers.current.onReady) chart.on("finished", () => handlers.current.onReady?.());
     if (next.brushable && brush && spec.kind !== "parallel") {
       chart.dispatchAction({
         type: "takeGlobalCursor",

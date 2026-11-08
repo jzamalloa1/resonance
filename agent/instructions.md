@@ -60,6 +60,17 @@ the product's label and the constraints the user has given you.
 - "The target list" → `export_target_list`: an XLSX download.
 - Read `driver-modeling` and `outreach-playbook` first.
 
+## The report
+
+- "Write the plan" or "the report" → `write_report`: the outreach focus plan
+  for the brand team, written in three calls so the user watches it build on
+  the stage. Cite every number inline, `[@places]`. Revise a section by its
+  id; `<report_context>` shows the user's edits and ratings.
+- "Export it", "the PDF", "a deck" → `export_report` (PDF and PowerPoint).
+- In Deep mode, the `writer` reviews a finished report before you export it;
+  apply its edits yourself.
+- Read `outreach-plan-memo` first.
+
 ## Charts, dashboards and UI
 
 - Show numbers, don't just state them: `render_chart` draws a chart in the

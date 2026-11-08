@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
 import type { GenerativeUIConfig } from "@/lib/copilotkit/genui";
+import { NoStateRenders } from "@/lib/copilotkit/no-state-renders";
 import { CopilotKit } from "@/lib/copilotkit/react";
 import { GENUI_THEME, resonanceUI } from "@/lib/genui/catalog";
 import { LiveRunProvider } from "@/lib/run/live";
@@ -199,11 +200,16 @@ export function AppShell({
           useSingleEndpoint={false}
           enableInspector={process.env.NEXT_PUBLIC_ENABLE_INSPECTOR === "true"}
           headers={headers}
+          // The chat and every panel reading the agent redraw at most every
+          // 50 ms (the first and last update always land): a streamed token
+          // per redraw costs more than the eye gains.
+          defaultThrottleMs={50}
           // Native generative UI over the markdown transport: the agent writes
           // ```a2ui fences against our catalog, which it knows from its own
           // prompt (agent/genui/catalog.md), so the browser sends none.
           generativeUI={GENERATIVE_UI}
         >
+          <NoStateRenders />
           <LiveRunProvider>
             <div className="flex h-dvh overflow-hidden bg-bg">
               <Rail />

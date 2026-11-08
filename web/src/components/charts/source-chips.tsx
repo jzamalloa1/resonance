@@ -18,11 +18,27 @@ const BRAND: SourceRef = {
   vintage: "latest upload",
 };
 
+/** The conversation's own models, as reports cite them. */
+const METHODS: Record<string, SourceRef> = {
+  "model:drivers": {
+    id: "model:drivers",
+    name: "The driver model fitted in this conversation",
+    publisher: "Model",
+    vintage: "drivers",
+  },
+  "model:plan": {
+    id: "model:plan",
+    name: "The channel plan and its budget optimizer",
+    publisher: "Model",
+    vintage: "channel plan",
+  },
+};
+
 /** Catalog ids (or already-resolved records) → the records chips show. */
 export function resolveSources(sources: ReadonlyArray<string | SourceRef> | undefined | null): SourceRef[] {
   const out: SourceRef[] = [];
   for (const s of sources ?? []) {
-    const ref = typeof s === "string" ? (CATALOG[s] ?? (s === "brand" ? BRAND : { id: s, name: s })) : s;
+    const ref = typeof s === "string" ? (CATALOG[s] ?? METHODS[s] ?? (s === "brand" ? BRAND : { id: s, name: s })) : s;
     if (!out.some((o) => o.id === ref.id)) out.push(ref);
   }
   return out;

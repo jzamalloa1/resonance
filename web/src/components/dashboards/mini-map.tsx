@@ -35,21 +35,48 @@ function useTheme(): Theme {
   return theme;
 }
 
+const FOCUS_LINE: Record<Theme, string> = { dark: "#22d3ee", light: "#0e7490" };
+
 /**
- * A dashboard's map tile: one state's ZIP areas colored by opportunity,
- * resonance or prevalence, with the main map's classes. Still (no pan or
- * zoom). On Explore, for the conversation's own features, it follows the
- * live weights and the charts' selection.
+ * A dashboard's map tile, or a report's map figure: one state's ZIP areas
+ * colored by opportunity, resonance or prevalence, with the main map's
+ * classes. Still (no pan or zoom). On Explore, for the conversation's own
+ * features, a tile follows the live weights and the charts' selection; a
+ * report's figure is `frozen` at the weights it was written with, outlines
+ * its focus areas and frames them, and says when it has drawn (`onReady`).
  */
-export function MiniMap({ features: artifactId, state, layer }: { features: string; state: string; layer: string }) {
+export function MiniMap({
+  features: artifactId,
+  state,
+  layer,
+  weights,
+  focus,
+  frozen,
+  still,
+  onReady,
+}: {
+  features: string;
+  state: string;
+  layer: string;
+  weights?: Record<string, number>;
+  focus?: string[];
+  frozen?: boolean;
+  /** Print: once drawn, the map becomes a picture (a WebGL canvas can print blank). */
+  still?: boolean;
+  onReady?: () => void;
+}) {
   const theme = useTheme();
   const artifact = useArtifact(artifactId).data;
   const shapes = useResource<Shapes>(zctaUrl(state)).data;
   const stage = useOptionalMapStage();
-  const live = stage?.features?.id === artifactId ? stage : null;
+  const live = !frozen && stage?.features?.id === artifactId ? stage : null;
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
+  const focusKey = (focus ?? []).join(" ");
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [loaded, setLoaded] = useState(0);
+  const [picture, setPicture] = useState<string | null>(null);
 
   const colored = useMemo<{ bins: Map<string, number>; classes: Classes } | null>(() => {
     if (!artifact) return null;
@@ -61,9 +88,9 @@ export function MiniMap({ features: artifactId, state, layer }: { features: stri
       else {
         const meta = artifact.meta.features ?? [];
         const columns = Object.fromEntries(meta.map((f) => [f.key, numbers(artifact, f.key)]));
-        const weights = Object.fromEntries(meta.map((f) => [f.key, f.weight]));
+        const w = Object.fromEntries(meta.map((f) => [f.key, weights?.[f.key] ?? f.weight]));
         const transforms = Object.fromEntries(meta.map((f) => [f.key, f.transform]));
-        values = score(columns, weights, transforms).percentile;
+        values = score(columns, w, transforms).percentile;
       }
       classes = percentileClasses(theme);
     } else if (layer === "resonance") {
@@ -78,8 +105,9 @@ export function MiniMap({ features: artifactId, state, layer }: { features: stri
       bins.set(z, classOf(values[i], classes.breaks));
     });
     return { bins, classes };
-  }, [artifact, layer, live, theme]);
+  }, [artifact, layer, live, theme, weights]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `still` is fixed for a figure's life
   useEffect(() => {
     let cancelled = false;
     let m: MapLibreMap | null = null;
@@ -87,7 +115,13 @@ export function MiniMap({ features: artifactId, state, layer }: { features: stri
       const maplibre = (await import("maplibre-gl")).default;
       const style = await loadStyle(theme);
       if (cancelled || !box.current) return;
-      m = new maplibre.Map({ container: box.current, style, interactive: false, attributionControl: false });
+      m = new maplibre.Map({
+        container: box.current,
+        style,
+        interactive: false,
+        attributionControl: false,
+        ...(still ? { canvasContextAttributes: { preserveDrawingBuffer: true } } : {}),
+      });
       m.on("style.load", () => {
         const mm = m as MapLibreMap;
         const labels = mm.getStyle().layers.find((l) => l.type === "symbol")?.id;
@@ -104,28 +138,53 @@ export function MiniMap({ features: artifactId, state, layer }: { features: stri
           },
           labels,
         );
+        mm.addLayer(
+          {
+            id: "focus",
+            type: "line",
+            source: "zcta",
+            filter: ["in", ["get", "zcta"], ["literal", []]],
+            paint: { "line-color": FOCUS_LINE[theme], "line-width": 1.8 },
+          },
+          labels,
+        );
         setLoaded((n) => n + 1);
       });
       setMap(m);
     })();
+    // State outlives the map (a theme switch, or a page Next keeps hidden):
+    // the next map starts unloaded.
     return () => {
       cancelled = true;
       m?.remove();
       setMap(null);
+      setLoaded(0);
+      setPicture(null);
     };
   }, [theme]);
 
-  // Keep the camera on the state as the tile resizes.
+  // The frame: the focus areas (with room around them) when there are some, else the state.
+  const frame = useMemo(() => {
+    if (!shapes) return null;
+    const all = boundsById(shapes);
+    const zctas = focusKey ? focusKey.split(" ") : [];
+    const b = zctas.length ? union(zctas.map((z) => all.get(z))) : null;
+    if (!b) return union(all.values());
+    const padX = Math.max((b[2] - b[0]) * 0.35, 0.25);
+    const padY = Math.max((b[3] - b[1]) * 0.35, 0.2);
+    return [b[0] - padX, b[1] - padY, b[2] + padX, b[3] + padY] as typeof b;
+  }, [shapes, focusKey]);
+
+  // Keep the camera on the frame as the tile resizes.
   useEffect(() => {
     if (!map || !box.current) return;
     const observer = new ResizeObserver(() => {
       map.resize();
-      const b = shapes ? union(boundsById(shapes).values()) : null;
-      if (b) map.fitBounds(b, { padding: 12, duration: 0 });
+      if (frame) map.fitBounds(frame, { padding: 12, duration: 0 });
     });
     observer.observe(box.current);
     return () => observer.disconnect();
-  }, [map, shapes]);
+  }, [map, frame]);
 
   useEffect(() => {
     if (!map || !loaded || !shapes || !colored) return;
@@ -139,27 +198,52 @@ export function MiniMap({ features: artifactId, state, layer }: { features: stri
         { bin: colored.bins.get(id) ?? -1, xf: keys ? (keys.has(id) ? 1 : 0) : -1 },
       );
     }
+    map.setFilter("focus", ["in", ["get", "zcta"], ["literal", focusKey ? focusKey.split(" ") : []]]);
     // Measure first: right after load the container may not have settled (see map-canvas).
-    const b = union(boundsById(shapes).values());
-    const fitState = () => {
-      if (!b) return;
+    const fitFrame = () => {
+      if (!frame) return;
       map.resize();
-      map.fitBounds(b, { padding: 12, duration: 0 });
+      map.fitBounds(frame, { padding: 12, duration: 0 });
     };
-    fitState();
-    const again = setTimeout(fitState, 400);
-    return () => clearTimeout(again);
-  }, [map, loaded, shapes, colored, live?.crossfilter]);
+    fitFrame();
+    let done = false;
+    const again = setTimeout(() => {
+      fitFrame();
+      map.once("idle", () => {
+        if (done) return;
+        done = true;
+        if (still) setPicture(map.getCanvas().toDataURL("image/png"));
+        else readyRef.current?.();
+      });
+      // An unchanged camera wouldn't render again, and "idle" needs a render.
+      map.triggerRepaint();
+    }, 400);
+    return () => {
+      done = true;
+      clearTimeout(again);
+    };
+  }, [map, loaded, shapes, colored, live?.crossfilter, frame, focusKey, still]);
 
   const meta = LAYERS[layer] ?? LAYERS.opportunity;
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div
-        ref={box}
-        role="img"
-        className="min-h-0 flex-1 overflow-hidden rounded-lg"
-        aria-label={`Map of ${state}: ${meta.title}`}
-      />
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={box}
+          role="img"
+          className="h-full overflow-hidden rounded-lg"
+          aria-label={`Map of ${state}: ${meta.title}`}
+        />
+        {picture ? (
+          // biome-ignore lint/performance/noImgElement: a data URL snapshot of the map canvas
+          <img
+            src={picture}
+            alt={`Map of ${state}: ${meta.title}`}
+            onLoad={() => readyRef.current?.()}
+            className="absolute inset-0 size-full rounded-lg object-cover"
+          />
+        ) : null}
+      </div>
       {colored ? <Legend title={meta.title} classes={colored.classes} unit={meta.unit} /> : null}
     </div>
   );

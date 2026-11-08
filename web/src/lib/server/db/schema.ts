@@ -274,8 +274,8 @@ export const feedback = sqliteTable(
 );
 
 /**
- * Files a user downloads: the prescriber target list (XLSX) now, reports
- * later. The row describes it; the bytes live under data/exports/<user>/.
+ * Files a user downloads: the prescriber target list (XLSX), a report's PDF
+ * and deck. The row describes it; the bytes live under data/exports/<user>/.
  * Every download is audited.
  */
 export const exports = sqliteTable(
@@ -286,7 +286,7 @@ export const exports = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     threadId: text("thread_id"),
-    /** "target_list" (Phase 6); "report_pdf", "report_pptx" later. */
+    /** "target_list", "report_pdf" or "report_pptx". */
     kind: text("kind").notNull(),
     title: text("title").notNull(),
     filename: text("filename").notNull(),
@@ -298,4 +298,53 @@ export const exports = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
   },
   (t) => [index("exports_user_thread_idx").on(t.userId, t.threadId)],
+);
+
+/**
+ * Reports: the outreach focus plan the agent writes (write_report, through
+ * the internal API) and the user edits, rates and exports. A conversation can
+ * hold several. `doc` is the whole report (lib/reports/types.ts); every save
+ * is a version, by the agent or the user. Exports are rows in `exports` with
+ * the report's id in their meta.
+ */
+export const reports = sqliteTable(
+  "reports",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    title: text("title").notNull(),
+    doc: text("doc", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    version: integer("version").notNull().default(1),
+    /** "agent" or "user": who saved the current version. */
+    editedBy: text("edited_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [
+    index("reports_user_idx").on(t.userId, t.updatedAt),
+    index("reports_thread_idx").on(t.userId, t.threadId, t.updatedAt),
+  ],
+);
+
+export const reportVersions = sqliteTable(
+  "report_versions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    reportId: text("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    author: text("author").notNull(),
+    title: text("title").notNull(),
+    /** One line on what changed. */
+    note: text("note"),
+    doc: text("doc", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The agent run that saved it (its LangSmith trace). */
+    runId: text("run_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [uniqueIndex("report_versions_idx").on(t.reportId, t.version)],
 );

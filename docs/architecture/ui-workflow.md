@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Solid = in the code today; **dashed = planned** (phase in the label).
 
-_Last updated: 2026-11-06 — Phase 6 (the Focus board, the channel plan and budget slider, driver cards, Why here, the target-list download)._
+_Last updated: 2026-11-07 — Phase 7 (the report on stage as it streams, the reader with versions, edits and ratings, the gallery, the print page, PDF and PowerPoint)._
 
 ```mermaid
 flowchart TB
@@ -18,7 +18,7 @@ flowchart TB
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
     CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, run meter, demo mask, theme, account"]
-    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage: MapCanvas, MapPanel<br/>(Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard switch,<br/>dashboard canvas · ChatDock · MissionControl · DropTarget"]
+    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage + ReportStage: MapCanvas,<br/>MapPanel (Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard ⇄ Report switch,<br/>dashboard canvas, report · ChatDock · MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
     PG["/settings · /styleboard (incl. the chart gallery)"]
     MEMP["/memories<br/>facts and hard constraints: add, edit, switch off, forget ·<br/>LabelGuard status · what the agent reads"]
@@ -26,7 +26,12 @@ flowchart TB
     AUD["/audit<br/>filters (agent, data, compliance, memories, account),<br/>paging, CSV export"]
     MAT["/materials/[id]<br/>a draft as saved at the MLR gate: watermarked, printable"]
     DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, version preview, restore"]
-    SOON["/reports · /how-it-works (placeholders)"]
+    RPG["/reports · /reports/[id]<br/>gallery (headline numbers, figures, PDF/PPTX badges) ·<br/>reader: contents, versions + restore, edit and rate sections,<br/>Print, PDF, PowerPoint, the target list attached"]
+    SOON["/how-it-works (placeholder)"]
+  end
+
+  subgraph PRINT["(print) — root layout only"]
+    PRP["/reports/[id]/print<br/>light, Letter width · session or a 5-min pass ·<br/>maps become pictures · window.__reportReady"]
   end
 
   LIVE["LiveRunProvider<br/>one subscription to CUSTOM events:<br/>progress (by call and delegation), console, workspace"]
@@ -37,19 +42,19 @@ flowchart TB
   WHY["Why here (Area panel)<br/>expected vs actual, untapped, look-alike,<br/>the area's SHAP pushes, radar vs the hotspots"]
   EXP["/api/exports/[id]<br/>owner only, download audited"]
   REM["useRememberTool (frontend tool 'remember')<br/>Remember this? card · saves on a click, or once<br/>when the user's own live message said 'remember'"]
-  RATE["RateButtons + rating popover<br/>replies (our assistant message), areas, prescribers,<br/>tiles, drafts · reason + comment · Not a fit → remember"]
+  RATE["RateButtons + rating popover<br/>replies (our assistant message), areas, prescribers,<br/>tiles, drafts, reports and sections (to the run that wrote them) ·<br/>reason + comment · Not a fit → remember"]
   FLAG["ChatExtrasProvider<br/>compliance state → LabelGuard flag under a reply"]
   MEMS["memories store (useMemories)<br/>one list for the cards, the map and /memories"]
   CHECK["/api/compliance/check<br/>the user's label → bridge /label-check"]
   FAPI["/api/feedback · /api/memories"]
-  CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles) · driver model ·<br/>focus proposal (mirrors the board) · channel plan · XLSX download"]
+  CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles) · driver model ·<br/>focus proposal (mirrors the board) · channel plan · XLSX download ·<br/>report card (streams the draft, names the part being written) · PDF/PPTX downloads"]
   GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources, DriverBreakdown, ChannelMix ·<br/>functions showOnMap, openDashboard"]
   RT["/api/copilotkit<br/>ownership + stamped headers"]
   TH["/api/threads"]
   DS["/api/datasets<br/>PHI shield via the bridge"]
   WS["/api/workspace/[thread]<br/>index · preview · raw · download"]
   STAGE["MapStageProvider<br/>map + weights state → artifacts by id ·<br/>shown layer, selection, user weights ·<br/>constraints exclude areas (rules.ts), hatched ·<br/>score.ts re-scores the rest on every slider move"]
-  CTX["useAgentContext('resonance.map', 'resonance.dashboard', 'resonance.focus')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them ·<br/>a proposal under review, the approved focus, the user's budget"]
+  CTX["useAgentContext('resonance.map', 'resonance.dashboard', 'resonance.focus', 'resonance.report')<br/>layer, selected area, user weights, chart selection, mask ·<br/>the dashboard's tiles as the user arranged them ·<br/>a proposal under review, the approved focus, the user's budget ·<br/>the report's sections, the ones the user edited, their ratings"]
   BOARD["DashboardStageProvider<br/>dashboard state pointer → fetch the version ·<br/>draft tiles from the streaming call · Map/Dashboard view ·<br/>user edits saved with baseVersion (409 → re-apply)"]
   DAPI["/api/dashboards<br/>list, by thread, PATCH, versions + one version, restore, pin"]
   XF["Cross-filter<br/>a chart's brush or pick → map stage selection →<br/>the map fades the rest; chip: zoom, clear"]
@@ -64,6 +69,7 @@ flowchart TB
   CKP --> PG
   CKP --> DBP
   CKP --> SOON
+  CKP --> RPG
   CKP --> MEMP & FBP & AUD & MAT
   RT -->|"remember tool call"| REM
   REM --> MEMS
@@ -117,8 +123,23 @@ flowchart TB
   GENUI --> FST
   CARDS -->|"download"| EXP
 
-  DASH["Reports (Phase 7)"]:::planned
-  EX -.-> DASH
+  RST["ReportStageProvider<br/>report state pointer → fetch the version ·<br/>the streaming write_report call laid over it (draft.ts) ·<br/>user edits saved with baseVersion (409 → re-apply)"]
+  RDOC["ReportDocument<br/>cover, summary, sections, figures (map, drivers, plan,<br/>areas, chart, stats), references, compliance notes"]
+  RAPI["/api/reports<br/>list, by thread, PATCH, versions + one version, restore, export"]
+  PEX["report-export.ts (server)<br/>headless Chrome → print page → figure pictures + PDF ·<br/>pptxgenjs deck → exports store"]
+  RUNH -->|"report state"| RST
+  CARDS -->|"streaming write_report args"| RST
+  RST --> RDOC
+  RST --> RAPI
+  RST --> CTX
+  RPG --> RDOC
+  RPG --> RAPI
+  PRP --> RDOC
+  RAPI --> PEX
+  PEX -->|"opens with a pass"| PRP
+  PEX --> EXP
+  RDOC --> ART
+  RDOC --> RATE
 ```
 
 ## Explore
@@ -242,3 +263,28 @@ Velarin demo pack loads through the same path as an upload.
   user's budget as `focus_context`.
 - **Downloads**: the target list is a card in the chat with an XLSX button
   (`/api/exports/[id]`, owner only, audited).
+
+## Reports
+
+- **On stage**: the report is Explore's third view. When the agent starts
+  `write_report`, its chat card hands the streaming arguments to the report
+  stage (`lib/reports/stage.tsx`), which lays them over the saved report
+  (`lib/reports/draft.ts`) and brings the Report view forward unless the user
+  picked a view during the run, redrawing at most every 120 ms. The view
+  keeps the caret in view; the section
+  being written has a ring and a caret; figures appear when the call's
+  version is saved and fetched.
+- **The reader** (`/reports/[id]`): "Back to the conversation" first, then
+  the same document with contents that
+  follow the reading position, versions (look, then restore), section edits
+  saved as the user's versions, thumbs on the report and each section (sent
+  to the run that wrote it), Print, PDF, PowerPoint and the conversation's
+  target list. It picks up the agent's newer versions when the tab regains
+  focus.
+- **Exports**: the buttons (or the agent's `export_report`) ask the server to
+  print `/reports/[id]/print` in headless Chrome. The page waits for every
+  figure (maps idle and turned into pictures, charts finished, data loaded),
+  then sets `window.__reportReady`; the server pictures each figure for the
+  deck and prints the PDF. A file already made for this version and mask is
+  downloaded again instead of remade.
+

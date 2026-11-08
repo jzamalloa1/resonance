@@ -83,6 +83,13 @@ export function summarizeTool(tool: string, args: Record<string, unknown>): stri
       const tiles = Array.isArray(update.tiles) ? update.tiles.length : 0;
       return str(update.title) ?? (tiles ? `${tiles} tiles` : "");
     }
+    case "write_report": {
+      const update = (args.update ?? {}) as Record<string, unknown>;
+      const sections = Array.isArray(update.sections) ? update.sections.length : 0;
+      return str(update.title) ?? (sections ? `${sections} sections` : "");
+    }
+    case "export_report":
+      return Array.isArray(args.formats) ? args.formats.join(" + ").toUpperCase() : "PDF + PPTX";
     default:
       return str(args.title) ?? str(args.query) ?? str(args.name) ?? "";
   }
@@ -116,6 +123,9 @@ export const TOOL_LABELS: Record<string, string> = {
   plan_channels: "Channel plan",
   export_target_list: "Target list",
   draft_outreach_material: "Outreach draft",
+  write_report: "Report",
+  read_report: "Read the report",
+  export_report: "Export the report",
 };
 
 /** A fetch or map tool's result (tools/publicdata.py, tools/map.py), in one line. */

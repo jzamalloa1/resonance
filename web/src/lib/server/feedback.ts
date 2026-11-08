@@ -7,7 +7,7 @@ import { recordAudit } from "./audit";
 import { db } from "./db";
 import { feedback, threads } from "./db/schema";
 import { langsmithOn, sendFeedback } from "./langsmith";
-import { runFor } from "./runs";
+import { runById, runFor } from "./runs";
 import { ownerOf } from "./threads";
 
 /**
@@ -54,6 +54,8 @@ export interface RatingInput {
   targetLabel?: unknown;
   /** The message a reply rating is about (its id is also the target id). */
   messageId?: unknown;
+  /** The run that wrote the target (a report section), checked against the conversation's runs. */
+  runId?: unknown;
   score?: unknown;
   reason?: unknown;
   comment?: unknown;
@@ -91,7 +93,8 @@ export function rate(userId: string, input: RatingInput): Rating | null {
     return null;
   }
 
-  const run = threadId ? runFor(userId, threadId, text(input.messageId, 200) ?? targetId) : null;
+  const named = threadId ? runById(userId, threadId, text(input.runId, 80)) : null;
+  const run = named ?? (threadId ? runFor(userId, threadId, text(input.messageId, 200) ?? targetId) : null);
   const values = {
     threadId,
     runId: run?.runId ?? null,

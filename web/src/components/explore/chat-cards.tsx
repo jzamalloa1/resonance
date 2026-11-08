@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ChartArtifact } from "@/components/charts/chart-artifact";
 import { MaterialCall } from "@/components/compliance/material-call";
 import { DriverCall, ExportCall, FocusCall, PlanCall } from "@/components/focus/focus-calls";
+import { ReportCall, ReportExportCall } from "@/components/reports/report-calls";
 import { CopilotChatReasoningMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { useDashboardStage } from "@/lib/dashboards/stage";
 import { agentColor, agentName } from "@/lib/run/agents";
@@ -36,11 +37,13 @@ export function ToolCard(props: {
   if (props.name === "update_dashboard") return <DashboardCall {...props} />;
   if (props.name === "draft_outreach_material") return <MaterialCall {...props} />;
   if (props.name === "propose_focus_areas") return <FocusCall {...props} />;
+  if (props.name === "write_report") return <ReportCall {...props} />;
   if (props.status === "complete") {
     // Results that are cards; while they run, the usual line with live progress.
     if (props.name === "fit_driver_model") return <DriverCall result={props.result} />;
     if (props.name === "plan_channels") return <PlanCall result={props.result} />;
     if (props.name === "export_target_list") return <ExportCall result={props.result} />;
+    if (props.name === "export_report") return <ReportExportCall result={props.result} />;
   }
   return <CallCard {...props} />;
 }

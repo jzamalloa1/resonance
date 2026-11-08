@@ -19,6 +19,10 @@ subagent's update reaches the lead when its task returns.
 - ``focus``: the focus areas and prescribers the user approved on the Focus
   board (propose_focus_areas), and the channel plan for them (``plan``: the
   plan artifact and the budget, set by plan_channels). Updates merge by key.
+- ``report``: a pointer to the conversation's current report (id, version,
+  title), set by write_report; the browser fetches that version. Like the
+  dashboard, the report lives in the web app with the user's edits. Calls in
+  the same step (the model sent several) merge: the newest save wins.
 """
 
 from __future__ import annotations
@@ -54,6 +58,13 @@ def merge_focus(left: dict[str, Any] | None, right: dict[str, Any] | None) -> di
     return {**left, **right}
 
 
+def merge_report(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    """Reducer: the newest pointer (latest save) wins."""
+    if not left or not right:
+        return dict(right or left or {})
+    return dict(right) if right.get("at", 0) >= left.get("at", 0) else dict(left)
+
+
 class CanvasState(AgentState):
     themes: NotRequired[list[dict[str, Any]]]
     map: NotRequired[Annotated[dict[str, Any], merge_map]]
@@ -61,6 +72,7 @@ class CanvasState(AgentState):
     dashboard: NotRequired[dict[str, Any]]
     drivers: NotRequired[dict[str, Any]]
     focus: NotRequired[Annotated[dict[str, Any], merge_focus]]
+    report: NotRequired[Annotated[dict[str, Any], merge_report]]
 
 
 class CanvasStateMiddleware(AgentMiddleware):

@@ -10,13 +10,13 @@ import { exports } from "./db/schema";
 import { ownerOf } from "./threads";
 
 /**
- * Exports: files the agent made for the user to download (the prescriber
- * target list; reports in Phase 7). The agent sends the bytes through the
- * internal API; the row describes the file, data/exports/<user>/ holds it.
- * Downloads are owner-checked and audited.
+ * Exports: files made for the user to download. The prescriber target list
+ * comes from the agent through the internal API; a report's PDF and deck are
+ * made here (report-export.ts). The row describes the file,
+ * data/exports/<user>/ holds it. Downloads are owner-checked and audited.
  */
 
-export const EXPORT_KINDS = ["target_list"] as const;
+export const EXPORT_KINDS = ["target_list", "report_pdf", "report_pptx"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export const MAX_EXPORT_BYTES = 25 * 1024 * 1024;
 
@@ -77,7 +77,7 @@ function cleanName(name: unknown): { filename: string; mime: string } {
   return { filename, mime: MIME[ext] };
 }
 
-/** Stores one file for `userId`: `{kind, title, filename, threadId, meta, content (base64)}`. */
+/** Stores one file for `userId`: `{kind, title, filename, threadId, meta, content (base64 or bytes)}`. */
 export async function saveExport(
   userId: string,
   input: { kind?: unknown; title?: unknown; filename?: unknown; threadId?: unknown; meta?: unknown; content?: unknown },
@@ -87,8 +87,12 @@ export async function saveExport(
   const title = typeof input.title === "string" ? input.title.trim().slice(0, 200) : "";
   if (!title) throw new ExportError(400, "title is required");
   const { filename, mime } = cleanName(input.filename);
-  if (typeof input.content !== "string" || !input.content) throw new ExportError(400, "content (base64) is required");
-  const bytes = Buffer.from(input.content, "base64");
+  const bytes = Buffer.isBuffer(input.content)
+    ? input.content
+    : typeof input.content === "string"
+      ? Buffer.from(input.content, "base64")
+      : null;
+  if (!bytes) throw new ExportError(400, "content (base64) is required");
   if (!bytes.length) throw new ExportError(400, "content is empty");
   if (bytes.length > MAX_EXPORT_BYTES) throw new ExportError(413, "export is too large");
   const meta = input.meta && typeof input.meta === "object" ? (input.meta as Record<string, unknown>) : {};

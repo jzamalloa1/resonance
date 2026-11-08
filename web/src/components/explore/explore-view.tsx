@@ -6,10 +6,12 @@ import { MapCanvas } from "@/components/map/map-canvas";
 import { MapPanel, PANEL_WIDTH } from "@/components/map/map-panel";
 import { QuadrantLens, SelectionChip } from "@/components/map/quadrant-lens";
 import { MissionControl } from "@/components/mission/mission-control";
+import { ExploreReport } from "@/components/reports/explore-report";
 import { DashboardStageProvider, useDashboardStage } from "@/lib/dashboards/stage";
 import { GenUIFunctions } from "@/lib/genui/catalog";
 import { MapStageProvider, useMapStage } from "@/lib/geo/stage";
 import { FocusStageProvider } from "@/lib/plan/stage";
+import { ReportStageProvider } from "@/lib/reports/stage";
 import { useShell } from "@/lib/shell";
 import { ChatDock } from "./chat-dock";
 import { DropTarget } from "./drop-target";
@@ -21,8 +23,9 @@ import { DropTarget } from "./drop-target";
  * room. Keyed by thread, so opening another conversation starts every panel
  * fresh. The focus stage (lib/plan/stage.tsx) holds the Focus board's
  * proposal, plan and budget for the panel, the map and the chat. The map stage wraps the chat too: the agent's charts there
- * cross-filter the map. Once the conversation has a dashboard, a switch puts
- * it on stage over the map.
+ * cross-filter the map. Once the conversation has a dashboard or a report, a
+ * switch puts it on stage over the map; the report stage streams the report
+ * in as the agent writes it.
  */
 export function ExploreView() {
   const { threadId } = useShell();
@@ -31,12 +34,14 @@ export function ExploreView() {
       <MapStageProvider key={`map-${threadId}`}>
         <DashboardStageProvider>
           <FocusStageProvider>
-            <GenUIFunctions />
-            <Stage />
-            <Suspense fallback={null}>
-              <ChatDock />
-            </Suspense>
-            <MissionControl />
+            <ReportStageProvider>
+              <GenUIFunctions />
+              <Stage />
+              <Suspense fallback={null}>
+                <ChatDock />
+              </Suspense>
+              <MissionControl />
+            </ReportStageProvider>
           </FocusStageProvider>
         </DashboardStageProvider>
       </MapStageProvider>
@@ -48,7 +53,9 @@ export function ExploreView() {
 function Stage() {
   const { chatOpen, missionOpen } = useShell();
   const { panelOpen } = useMapStage();
-  const onDashboard = useDashboardStage()?.view === "dashboard";
+  const stageView = useDashboardStage()?.view;
+  const onDashboard = stageView === "dashboard";
+  const onReport = stageView === "report";
   const wide = useWide();
   const sheet = useSheetHeight();
   const padding = useMemo(
@@ -63,9 +70,14 @@ function Stage() {
   return (
     <>
       <MapCanvas padding={padding} />
-      <StageSwitch left={panelOpen && wide && !onDashboard ? PANEL_WIDTH + 12 : 0} right={chatOpen && wide ? 444 : 0} />
+      <StageSwitch
+        left={panelOpen && wide && !onDashboard && !onReport ? PANEL_WIDTH + 12 : 0}
+        right={chatOpen && wide ? 444 : 0}
+      />
       {onDashboard ? (
         <ExploreDashboard right={chatOpen && wide ? 444 : 0} bottom={missionOpen ? sheet + 12 : 0} />
+      ) : onReport ? (
+        <ExploreReport right={chatOpen && wide ? 444 : 0} bottom={missionOpen ? sheet + 12 : 0} />
       ) : (
         <>
           <MapPanel bottom={missionOpen ? sheet + 12 : 0} />

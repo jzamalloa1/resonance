@@ -61,6 +61,7 @@ def test_specialists_are_declared_with_their_tools():
         "outcomes-analyst",
         "data-steward",
         "insights-miner",
+        "writer",
     }
     assert [t.name for t in specs["hcp-scout"]["tools"]] == ["fetch_prescribers"]
     for spec in specs.values():
@@ -90,3 +91,8 @@ def test_specialists_are_declared_with_their_tools():
     # The analyst's own code waits for the user; the trusted model doesn't.
     assert "execute" in specs["outcomes-analyst"]["interrupt_on"]
     assert "fit_driver_model" not in specs["outcomes-analyst"]["interrupt_on"]
+    # The lead writes and exports the report (so the preview streams); the writer only reads it.
+    assert {"write_report", "read_report", "export_report"} <= lead_tools
+    assert [t.name for t in specs["writer"]["tools"]] == ["read_report"]
+    access = next(m for m in specs["writer"]["middleware"] if m.name == "ToolAccessMiddleware")
+    assert {"execute", "write_file", "edit_file"} <= set(access.deny)

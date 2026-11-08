@@ -1,0 +1,200 @@
+{
+ "subtitle": "Velarin \u00b7 Texas \u00b7 Brand team \u00b7 November 2026",
+ "summary": "- Focus on **five** Valley areas[@places; @model:drivers].\n- Spend $2M[@model:plan].",
+ "highlights": [
+  {
+   "value": 5.0,
+   "unit": "areas",
+   "label": "Focus areas"
+  },
+  {
+   "value": "<11",
+   "label": "Small count",
+   "suppressed": true
+  }
+ ],
+ "sections": [
+  {
+   "id": "s_89868f54",
+   "heading": "Where to focus next",
+   "body": "### Why these\nLook-alikes of the hotspots[@brand].\n\n1. Edinburg\n2. Pharr",
+   "figures": [
+    {
+     "id": "f_0b1270bb",
+     "kind": "map",
+     "caption": "Focus",
+     "map": {
+      "features": "art-f",
+      "state": "TX",
+      "layer": "opportunity",
+      "focus": [
+       "78541"
+      ],
+      "weights": {
+       "diabetes_pct": 0.9
+      }
+     },
+     "sources": [
+      "places",
+      "acs",
+      "partd",
+      "hpsa",
+      "svi",
+      "brand"
+     ]
+    },
+    {
+     "id": "f_99295fe0",
+     "kind": "areas",
+     "areas": [
+      {
+       "zcta": "78541",
+       "name": "Edinburg",
+       "why": "High need, low share",
+       "metrics": {
+        "untapped_nbrx": 120.4,
+        "county_name": "Hidalgo"
+       }
+      }
+     ],
+     "sources": [
+      "model:drivers"
+     ]
+    }
+   ],
+   "by": "agent",
+   "run": "run-42"
+  },
+  {
+   "id": "s_78bfaf21",
+   "heading": "Channel plan",
+   "body": "Reps first[@model:plan].",
+   "figures": [
+    {
+     "id": "f_804dccd0",
+     "kind": "plan",
+     "plan": {
+      "artifact": "art-p",
+      "budget": 2000000.0
+     },
+     "sources": [
+      "model:plan",
+      "brand"
+     ]
+    },
+    {
+     "id": "f_d812d686",
+     "kind": "drivers",
+     "drivers": "art-d",
+     "sources": [
+      "model:drivers",
+      "brand"
+     ]
+    }
+   ],
+   "by": "agent",
+   "run": "run-42"
+  },
+  {
+   "id": "s_015cb3ee",
+   "heading": "Projected impact",
+   "body": "About 376 new patients a year[@model:plan].",
+   "figures": [
+    {
+     "id": "f_8dbce1be",
+     "kind": "chart",
+     "chart": "art-c"
+    },
+    {
+     "id": "f_3b71839f",
+     "kind": "stats",
+     "stats": [
+      {
+       "value": 376.0,
+       "label": "New patients a year"
+      }
+     ]
+    }
+   ],
+   "by": "agent",
+   "run": "run-42"
+  }
+ ],
+ "sources": [
+  {
+   "id": "places",
+   "name": "PLACES: Local Data for Better Health",
+   "publisher": "CDC",
+   "vintage": "2025 release",
+   "geography": "ZCTA",
+   "url": "https://data.cdc.gov/resource/kee5-23sr",
+   "note": "Model-based estimates of adult health measures (crude prevalence, %).",
+   "kind": "public"
+  },
+  {
+   "id": "model:drivers",
+   "name": "Driver model: gradient boosting with SHAP attributions",
+   "publisher": "Resonance",
+   "vintage": "fitted 2025-11-06",
+   "kind": "method",
+   "note": "5-fold cross-validated R\u00b2 0.81 across TX ZIP areas. Associations across areas, not causal effects."
+  },
+  {
+   "id": "model:plan",
+   "name": "Channel plan: response curves and a budget optimizer",
+   "publisher": "Resonance",
+   "vintage": "planned 2025-11-06",
+   "kind": "method",
+   "note": "Curves fitted to the brand's rep activity and campaign data where it allowed, published benchmarks elsewhere; the budget is split at equal marginal return."
+  },
+  {
+   "id": "brand",
+   "name": "Brand data from your data room",
+   "publisher": "Your team",
+   "vintage": "uploaded 2025-11-04",
+   "kind": "brand",
+   "note": "Files: nbrx_by_zip_weekly.csv (v2)"
+  },
+  {
+   "id": "acs",
+   "name": "American Community Survey 5-year estimates",
+   "publisher": "U.S. Census Bureau",
+   "vintage": "2020-2024",
+   "geography": "ZCTA",
+   "url": "https://api.census.gov/data/2024/acs/acs5",
+   "note": "Age, income, language spoken at home, insurance coverage.",
+   "kind": "public"
+  },
+  {
+   "id": "partd",
+   "name": "Medicare Part D Prescribers by Provider and Drug",
+   "publisher": "CMS",
+   "vintage": "2024",
+   "geography": "prescriber (NPI)",
+   "url": "https://data.cms.gov/data-api/v1/dataset/9552739e-3d05-4c1b-8eff-ecabf391e2e5/data",
+   "note": "Medicare Part D claims per prescriber and drug; counts under 11 are suppressed by CMS.",
+   "kind": "public"
+  },
+  {
+   "id": "hpsa",
+   "name": "Health Professional Shortage Areas: Primary Care",
+   "publisher": "HRSA",
+   "vintage": "current designations",
+   "geography": "county / census tract",
+   "url": "https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_PC.csv",
+   "note": "Designated shortage areas, summarized per county.",
+   "kind": "public"
+  },
+  {
+   "id": "svi",
+   "name": "Social Vulnerability Index",
+   "publisher": "CDC/ATSDR",
+   "vintage": "2022",
+   "geography": "county",
+   "url": "https://svi.cdc.gov/Documents/Data/2022/csv/states_counties/",
+   "note": "Percentile ranks, 0 (least vulnerable) to 1 (most).",
+   "kind": "public"
+  }
+ ],
+ "state": "TX"
+}

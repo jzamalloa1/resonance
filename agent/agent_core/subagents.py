@@ -28,6 +28,7 @@ from tools.datasets import (
 from tools.map import publish_layer
 from tools.modeling import MODEL_WRITING_TOOLS, fit_driver_model
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
+from tools.report import read_report
 
 from agent_core.models import active_provider, model_for
 
@@ -209,5 +210,33 @@ ones) and grep.
 """,
             [list_datasets, load_datasets, record_themes],
             deny={"execute"},
+        ),
+        _spec(
+            "writer",
+            "Editorial review of the conversation's report (the outreach focus plan) before it goes to the brand "
+            "team: reads the saved report and returns specific edits per section (uncited or unsupported "
+            "numbers, wording off the label, gaps, length). It doesn't change the report: you apply its edits "
+            "with write_report, so the user watches them land.",
+            """
+You are the brand team's editor. The lead wrote an outreach focus plan for the
+brand team; you check it against the house style (the outreach-plan-memo skill:
+read it first) and the user's label before it is exported. No shell: read the
+report with read_report.
+
+Return at most 8 edits, most important first. For each: the section id, the
+problem in one line, and the replacement text (a sentence or a short
+paragraph, with its [@source] citations), ready to paste. Look for:
+- numbers without a citation, or with one that can't support them;
+- wording that plans outreach outside the label (age, indication), promises
+  outcomes, or compares to competitors;
+- a missing part of the standard structure, or a section over ~250 words;
+- counts from 1 to 10 (they must read "<11"), prescriber names when the demo
+  mask is on;
+- vague recommendations: each focus area needs a channel, a budget and a
+  reason.
+If the report is ready, say so in one line.
+""",
+            [read_report],
+            deny={"execute", "write_file", "edit_file"},
         ),
     ]
