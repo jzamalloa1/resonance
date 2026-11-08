@@ -4,6 +4,7 @@ import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "luci
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { FocusBoard } from "@/components/focus/focus-board";
+import { HowMade } from "@/components/mission/how-made";
 import { Switch } from "@/components/ui/switch";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
@@ -91,12 +92,13 @@ function LayersTab() {
                 onChange={() => stage.setShown(layer.id)}
                 className="mt-0.5 accent-[var(--rs-accent)]"
               />
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block text-[12.5px] font-medium text-ink">{layer.title}</span>
                 {layer.description ? (
                   <span className="block text-[11px] leading-snug text-subtle">{layer.description}</span>
                 ) : null}
               </span>
+              {layer.artifact ? <HowMade artifact={layer.artifact} className="-mr-1" /> : null}
             </label>
           );
         })}
@@ -114,6 +116,7 @@ function LayersTab() {
                 : ""}
             </span>
           </span>
+          {pointsLayer.artifact ? <HowMade artifact={pointsLayer.artifact} /> : null}
           <Switch checked={stage.pointsOn} onCheckedChange={stage.setPointsOn} aria-label="Show prescribers" />
         </div>
       ) : null}

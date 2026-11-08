@@ -9,6 +9,7 @@ import { commandsFromMessages, mergeConsole } from "./console";
 import { leadCalls, readReasoning, readTodos } from "./derive";
 import { deriveLanes, isSubagentMessage } from "./lanes";
 import { useLiveRun } from "./live";
+import { todosUpTo } from "./replay";
 import type { ToolCallLike } from "./tools";
 import { mergeWorkspace, readWorkspace } from "./workspace";
 
@@ -23,18 +24,24 @@ export interface Timing {
  * Everything the Run Theater shows, derived from the agent's messages and
  * state, plus what only the live stream knows: when each call started and
  * finished (first seen in this browser) and the latest progress per lane.
+ *
+ * With `upTo` (a replay), as it stood after the first `upTo` messages: the
+ * plan from the last `write_todos` call by then, and still "running" until the
+ * turn's end.
  */
-export function useRun() {
+export function useRun(replay?: { upTo: number; ending: number } | null) {
   const { agent } = useAgent({
     agentId: AGENT_ID,
     updates: [UseAgentUpdate.OnMessagesChanged, UseAgentUpdate.OnStateChanged, UseAgentUpdate.OnRunStatusChanged],
   });
-  const messages = (agent?.messages ?? []) as Message[];
+  const all = (agent?.messages ?? []) as Message[];
+  const upTo = replay?.upTo;
+  const messages = useMemo(() => (upTo === undefined ? all : all.slice(0, upTo)), [all, upTo]);
   const state = agent?.state;
-  const running = agent?.isRunning ?? false;
+  const running = replay ? replay.upTo < replay.ending : (agent?.isRunning ?? false);
 
   const lanes = useMemo(() => deriveLanes(messages), [messages]);
-  const todos = useMemo(() => readTodos(state), [state]);
+  const todos = useMemo(() => (upTo === undefined ? readTodos(state) : todosUpTo(messages)), [state, messages, upTo]);
   const reasoning = useMemo(() => readReasoning(messages), [messages]);
   const usage: UsageSummary = useMemo(() => summarize(readUsage(state)), [state]);
   const calls = useMemo(() => leadCalls(messages, isSubagentMessage), [messages]);
@@ -83,6 +90,8 @@ export function useRun() {
 
   return {
     agent,
+    /** Every message, also during a replay. */
+    all,
     messages,
     running,
     lanes,

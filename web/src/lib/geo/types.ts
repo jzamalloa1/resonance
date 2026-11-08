@@ -91,6 +91,8 @@ export interface Artifact {
     min_adults?: number;
     /** A chart's spec (kind "chart"). */
     spec?: unknown;
+    /** What made it (agent tools): the file, the tool call, the trusted script. */
+    from?: { path?: string; call?: string; script?: string };
   };
   data: { columns: string[]; data: unknown[][] };
   createdAt: number;
