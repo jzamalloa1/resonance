@@ -2,6 +2,7 @@
 
 import { Activity, Eye, EyeOff, Gauge, Rabbit, Search, Telescope } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
+import { JobsTray } from "@/components/jobs/jobs-tray";
 import { Kbd } from "@/components/ui/kbd";
 import { Segmented } from "@/components/ui/segmented";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -12,7 +13,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { ThreadSwitcher } from "./thread-switcher";
 import { UserMenu } from "./user-menu";
 
-/** The command bar: conversation, ⌘K, depth, the live run meter, theme, account. */
+/** The command bar: conversation, ⌘K, depth, background jobs, the live run meter, theme, account. */
 export function TopBar() {
   const shell = useShell();
   return (
@@ -75,6 +76,7 @@ export function TopBar() {
           options={shell.providers.map((p) => ({ value: p, label: p === "anthropic" ? "Claude" : "OpenAI" }))}
         />
       ) : null}
+      <JobsTray />
       <RunMeter />
       <MaskToggle />
       <ThemeToggle />

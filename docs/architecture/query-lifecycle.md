@@ -4,7 +4,7 @@ One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
 approval. The planned steps are listed under the diagram.
 
-_Last updated: 2026-11-07 — Phase 7 (writing the report onto the stage, exporting it)._
+_Last updated: 2026-11-08 — Phase 8 (background scans and the catch-up, the access inspector's browser and hand-off)._
 
 ```mermaid
 sequenceDiagram
@@ -248,9 +248,73 @@ sequenceDiagram
   MDA-->>UI: the download card (PDF, PPTX)
 ```
 
+## Other states, in the background
+
+"Also scan Florida, Georgia and Louisiana": the lead starts a job per state
+and answers at once; the jobs run on their own threads, and each finished one
+wakes the lead with a run the browser didn't start.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat, jobs tray)
+  participant Next as Next (route, jobs API, internal API)
+  participant MDA as mda dev (lead)
+  participant Job as region-scanner (own thread)
+  User->>UI: also scan FL, GA and LA in the background
+  UI->>Next: run
+  Next->>MDA: runs.stream(thread)
+  MDA->>Job: start_async_task × 3 (thread metadata: parent_thread_id, with the run's context)
+  MDA-->>UI: "running in the background" · async_tasks in state · run ends
+  loop while a job works
+    UI->>Next: GET /api/threads/[id]/jobs
+    Next->>MDA: each job's thread (status, calls, report) + the lead's status
+    Job->>Next: POST /api/internal/jobs/[job]/events (scan_region's progress)
+    Next-->>UI: jobs with their latest step
+  end
+  Job->>Job: scan_region → /workspace/out/scan_fl.csv, .json (the shared sandbox)
+  Job->>MDA: done → a run on the lead's thread (it's idle): a task notification
+  MDA->>MDA: the next job's notification arrives while busy: read before the next model call
+  MDA->>MDA: compare_regions → region_comparison.csv · render_chart
+  UI->>Next: GET /api/threads/[id]/jobs (the lead is busy without us: "reading a background result…")
+  UI->>Next: lead idle, its last message unknown → GET /api/threads/[id]/latest
+  Next->>Next: merge into the saved conversation
+  Next-->>UI: messages + state → merged into the chat (notifications as chips)
+```
+
+## Checking access in a browser
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Browser (chat)
+  participant MDA as mda dev (lead → access-inspector)
+  participant Next as Next (internal API, browser.ts)
+  participant Chrome as Headless Chrome (per conversation)
+  participant Site as Public payer site
+  User->>UI: check Texas Medicaid formulary status
+  MDA->>MDA: task(access-inspector)
+  loop each step: open_page, fill_field, click, read_page
+    MDA->>Next: POST /api/internal/browser (thread, action)
+    Next->>Chrome: the action (public addresses only)
+    Chrome->>Site: request
+    Chrome-->>Next: the page: text, links, fields, buttons · screenshot n
+    Next-->>MDA: the page view
+    MDA-->>UI: CUSTOM resonance.browser → the page under the card
+  end
+  opt a sign-in
+    MDA->>Next: hand_off → a visible window with the session's cookies
+    MDA-->>UI: interrupt browser_handoff → "Your turn in the browser"
+    User->>UI: signs in there, presses Continue
+    UI->>MDA: resume → hand_off runs again: the window is already open → take_back (cookies)
+  end
+  MDA->>Next: finish_browsing → the recording saved · browser state
+  MDA-->>UI: the table of statuses · filmstrip + "Watch the recording"
+```
+
 ## Coming in later phases
 
-1. Background jobs (`start_async_task`) run on their own threads; when one
-   finishes, MDA starts a run on the conversation's thread by itself. The web
-   server watches the thread (`GET /threads/{id}/stream`) and refreshes the
-   chat (Phase 8).
+1. The access inspector on MDA's hosted browser instead of the web app's,
+   once LangSmith lets its sandbox reach the web.

@@ -9,8 +9,8 @@ import { mergeWorkspace, type Workspace } from "./workspace";
 /**
  * What only the live stream carries, collected once for the whole app: the
  * agent's custom events (agent_core/events.py) — progress per tool call and
- * per delegation, console output, and sandbox file changes from subagents
- * still at work. Reset when the conversation changes.
+ * per delegation, the access inspector's browser, console output, and sandbox
+ * file changes from subagents still at work. Reset when the conversation changes.
  *
  * One subscription, here, because a second one inside CopilotChat doesn't
  * hear them: there `useAgent` resolves to a different agent instance than the
@@ -31,14 +31,28 @@ export interface Progress {
   at?: number;
 }
 
+/** A `resonance.browser` event: the page the access inspector's browser shows after a step. */
+export interface BrowserShot {
+  call?: string;
+  task?: string;
+  session?: string;
+  step?: number;
+  url?: string;
+  title?: string;
+  action?: string;
+  at?: number;
+}
+
 export interface LiveRun {
   /** Latest progress by tool call id and by delegation (task call) id. */
   progress: Record<string, Progress>;
+  /** The browser's latest page by delegation (task call) id and by tool call id. */
+  browser: Record<string, BrowserShot>;
   files: Partial<Workspace>;
   console: ConsoleCommand[];
 }
 
-const EMPTY: LiveRun = { progress: {}, files: {}, console: [] };
+const EMPTY: LiveRun = { progress: {}, browser: {}, files: {}, console: [] };
 const LiveRunContext = createContext<LiveRun>(EMPTY);
 
 export function LiveRunProvider({ children }: { children: ReactNode }) {
@@ -60,6 +74,13 @@ export function LiveRunProvider({ children }: { children: ReactNode }) {
           setLive((prev) => ({
             ...prev,
             progress: { ...prev.progress, [p.call as string]: p, ...(p.task ? { [p.task]: p } : {}) },
+          }));
+        } else if (event.name === "resonance.browser") {
+          const b = value as BrowserShot;
+          if (!b.session) return;
+          setLive((prev) => ({
+            ...prev,
+            browser: { ...prev.browser, ...(b.call ? { [b.call]: b } : {}), ...(b.task ? { [b.task]: b } : {}) },
           }));
         } else if (event.name === "resonance.workspace") {
           setLive((prev) => ({ ...prev, files: mergeWorkspace(prev.files, value as Partial<Workspace>) }));

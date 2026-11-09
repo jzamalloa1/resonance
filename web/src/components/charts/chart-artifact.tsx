@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useMemo } from "react";
+import { HowMade } from "@/components/mission/how-made";
 import { normalizeData, parseSpec } from "@/lib/charts/spec";
 import { useArtifact } from "@/lib/geo/data";
 import { useOptionalMapStage } from "@/lib/geo/stage";
@@ -68,7 +69,16 @@ export function ChartArtifact({
       className={className}
       sources={(artifact.meta.sources as SourceRef[] | undefined) ?? null}
       suppressed={artifact.meta.suppressed ?? null}
-      actions={actions}
+      actions={
+        still || !artifact.meta.from ? (
+          actions
+        ) : (
+          <>
+            <HowMade from={artifact.meta.from} variant={fill ? "icon" : "chip"} />
+            {actions}
+          </>
+        )
+      }
       selected={linked ? (stage?.crossfilter?.keys ?? null) : null}
       focus={linked ? stage?.selected : null}
       brush={linked && BRUSHABLE.has(spec.kind) ? "rect" : null}

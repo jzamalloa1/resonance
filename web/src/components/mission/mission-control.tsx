@@ -1,11 +1,22 @@
 "use client";
 
-import { Brain, ChevronDown, Coins, FolderOpen, GitBranch, ListTodo, Network, SquareTerminal } from "lucide-react";
+import {
+  Brain,
+  ChevronDown,
+  Coins,
+  FolderOpen,
+  GitBranch,
+  History,
+  ListTodo,
+  Network,
+  SquareTerminal,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { lastQuestion } from "@/lib/run/derive";
+import { turnsOf } from "@/lib/run/replay";
 import { formatCost, formatDuration, useRun } from "@/lib/run/use-run";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
@@ -14,6 +25,7 @@ import { CostView } from "./cost-view";
 import { LanesView } from "./lanes-view";
 import { PlanView } from "./plan-view";
 import { ReasoningView } from "./reasoning-view";
+import { ReplayBar, type ReplayState } from "./replay-bar";
 import { RunGraph } from "./run-graph";
 import { WorkspaceView } from "./workspace-view";
 
@@ -23,12 +35,25 @@ type Tab = "graph" | "lanes" | "plan" | "workspace" | "console" | "reasoning" | 
  * The Run Theater's control room: a bottom sheet over the map with the run as
  * a live graph, one lane per subagent, the plan, the sandbox's files and
  * console, the lead's reasoning and what it all cost. Opens itself the first
- * time a run delegates.
+ * time a run delegates. Any turn of the conversation can be replayed: the tabs
+ * then show the run as it stood after each of its messages.
  */
 export function MissionControl() {
   const shell = useShell();
-  const run = useRun();
+  const [replay, setReplay] = useState<ReplayState | null>(null);
+  const [turns, setTurns] = useState<ReturnType<typeof turnsOf>>([]);
+  const turn = replay ? (turns[replay.turn] ?? turns.at(-1)) : undefined;
+  const run = useRun(turn && replay ? { upTo: turn.start + 1 + replay.step, ending: turn.end } : null);
+  const found = useMemo(() => turnsOf(run.all), [run.all]);
+  useEffect(() => setTurns(found), [found]);
   const [tab, setTab] = useState<Tab>("graph");
+  // A new run or another conversation ends the replay.
+  const live = run.agent?.isRunning ?? false;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on a conversation switch
+  useEffect(() => setReplay(null), [shell.threadId]);
+  useEffect(() => {
+    if (live) setReplay(null);
+  }, [live]);
 
   // First delegation of a run: open, once (closing it again sticks).
   const opened = useRef(false);
@@ -43,7 +68,7 @@ export function MissionControl() {
     }
   }, [run.running, run.lanes, shell.setMissionOpen]);
 
-  const live = run.lanes.filter((l) => l.status !== "done").length;
+  const working = run.lanes.filter((l) => l.status !== "done").length;
   const doneTodos = run.todos.filter((t) => t.status === "completed").length;
   const files = Object.keys(run.workspace.files).length;
   const runningCommands = run.console.filter((c) => c.end === undefined).length;
@@ -78,7 +103,7 @@ export function MissionControl() {
                 <TabsTrigger value="lanes">
                   <GitBranch />
                   Lanes
-                  {run.lanes.length ? <Count n={live || run.lanes.length} live={live > 0} /> : null}
+                  {run.lanes.length ? <Count n={working || run.lanes.length} live={working > 0} /> : null}
                 </TabsTrigger>
                 <TabsTrigger value="plan">
                   <ListTodo />
@@ -107,8 +132,25 @@ export function MissionControl() {
                 </TabsTrigger>
               </TabsList>
               <span className="ml-auto hidden shrink-0 text-[12px] whitespace-nowrap tabular-nums text-subtle md:inline">
-                {run.running ? `running · ${formatDuration(run.elapsed)}` : run.messages.length ? "idle" : ""}
+                {replay
+                  ? "replay"
+                  : run.running
+                    ? `running · ${formatDuration(run.elapsed)}`
+                    : run.messages.length
+                      ? "idle"
+                      : ""}
               </span>
+              <Button
+                variant={replay ? "secondary" : "ghost"}
+                size="icon-sm"
+                aria-label="Replay a turn"
+                aria-pressed={!!replay}
+                title="Replay a turn"
+                disabled={live || !turns.length}
+                onClick={() => setReplay(replay ? null : { turn: turns.length - 1, step: 0, playing: true })}
+              >
+                <History />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -118,6 +160,15 @@ export function MissionControl() {
                 <ChevronDown />
               </Button>
             </header>
+            {replay ? (
+              <ReplayBar
+                turns={turns}
+                all={run.all}
+                replay={replay}
+                onChange={setReplay}
+                onClose={() => setReplay(null)}
+              />
+            ) : null}
             <TabsContent value="graph" className="flex-1">
               <RunGraph
                 question={lastQuestion(run.messages)}

@@ -3,7 +3,7 @@
 # The MDA CLI runs pinned through uvx, so this repo never upgrades the shared
 # `mda` uv tool other projects on this machine use. Keep MDA_VERSION in step
 # with agent/pyproject.toml.
-MDA_VERSION := 0.10.0
+MDA_VERSION := 0.10.2
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
@@ -24,6 +24,9 @@ help:
 install:
 	uv sync --all-packages
 	cd web && npm ci
+	# The access inspector records its browser sessions: Playwright's ffmpeg
+	# (a small download into Playwright's cache; Chrome itself is the installed one).
+	cd web && npx playwright-core install ffmpeg
 
 dev:
 	uv run honcho start

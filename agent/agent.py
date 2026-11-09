@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from agent_core.context import depth_of, factory_context
 from agent_core.models import active_provider, describe, model_for
-from agent_core.subagents import subagents
+from agent_core.subagents import region_scanner, subagents
 from copilotkit import CopilotKitMiddleware
 from deepagents import SubAgent
 from langchain.agents.middleware import TodoListMiddleware
@@ -40,6 +40,7 @@ from tools.map import MAP_TOOLS, MAP_WRITING_TOOLS
 from tools.materials import MATERIAL_INTERRUPTS, MATERIAL_TOOLS
 from tools.modeling import MODEL_INTERRUPTS, MODEL_TOOLS, MODEL_WRITING_TOOLS
 from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
+from tools.regions import REGION_TOOLS
 from tools.report import REPORT_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
@@ -76,8 +77,12 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             *MATERIAL_TOOLS,
             *MODEL_TOOLS,
             *REPORT_TOOLS,
+            *REGION_TOOLS,
         ],
-        subagents=[*specialists],
+        # The region scanner runs in the background (its own graph and thread,
+        # the same sandbox): the lead starts one per state with
+        # start_async_task and is woken when each is done.
+        subagents=[*specialists, {**region_scanner(), "name": "region-scanner", "async": True}],
         # Approvals are per tool call: the schema mapper, the Focus board and
         # the MLR gate wait for the user.
         interrupt_on={**INTERRUPT_ON, **MODEL_INTERRUPTS, **MATERIAL_INTERRUPTS},

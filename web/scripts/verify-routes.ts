@@ -24,6 +24,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resonance-verify-"));
 process.env.RESONANCE_DB = path.join(dir, "verify.sqlite");
 process.env.RESONANCE_ARTIFACTS = path.join(dir, "artifacts");
 process.env.RESONANCE_EXPORTS = path.join(dir, "exports");
+process.env.RESONANCE_BROWSER = path.join(dir, "browser");
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -235,6 +236,97 @@ async function main() {
   check(
     declared.length >= 7 && !missing.length,
     `history: snapshots keep every canvas key (${missing.join(", ") || "all"})`,
+  );
+
+  // Background jobs: what a job's thread says, and what the lead added without the browser.
+  const jobs = await import("../src/lib/server/jobs");
+  const read = jobs.readJobMessages([
+    { id: "h", type: "human", content: "Scan FL like TX." },
+    {
+      id: "a1",
+      type: "ai",
+      content: "",
+      tool_calls: [{ id: "c1", name: "scan_region", args: { state: "FL", like: "TX" } }],
+    },
+    { id: "t1", type: "tool", tool_call_id: "c1", content: "{}" },
+    { id: "a2", type: "ai", content: [{ type: "text", text: "Scored 841 areas." }] },
+  ]);
+  check(
+    read.task === "Scan FL like TX." &&
+      read.steps[0]?.args === "FL · like TX" &&
+      read.steps[0]?.status === "done" &&
+      read.result === "Scored 841 areas.",
+    "jobs: a job's task, calls and report come from its thread",
+  );
+  check(
+    jobs.jobStatus("running", "busy", false) === "running" &&
+      jobs.jobStatus("running", "idle", true) === "success" &&
+      jobs.jobStatus("cancelled", "idle", true) === "cancelled" &&
+      jobs.jobStatus("running", "interrupted", false) === "waiting",
+    "jobs: status follows the job's thread, cancellations the lead's record",
+  );
+  jobs.recordJobProgress("job-1", "t-1", "u-a", { call: "c1", label: "Scan · FL", step: "PLACES", pct: 0.1 });
+  jobs.recordJobProgress("job-1", "t-2", "u-b", { call: "c1", label: "Scan · FL", step: "taken over", pct: 0.9 });
+  check(
+    jobs.progressOf("job-1", "t-1")[0]?.step === "PLACES" && !jobs.progressOf("job-1", "t-2").length,
+    "jobs: progress stays with the conversation that first reported it",
+  );
+  const { withLater } = await import("../src/lib/server/history-runner");
+  threads.claimThread("t-jobs", "u-a", init);
+  const known = { messages: [{ id: "u1", role: "user", content: "hi" }], state: { todos: [] } };
+  const later = withLater("t-jobs", known, {
+    values: {
+      messages: [
+        { id: "u1", type: "human", content: "hi" },
+        { id: "n1", type: "human", content: [{ type: "text", text: "<task-notification>…" }] },
+        { id: "a9", type: "ai", content: "All three scans are in." },
+      ],
+      async_tasks: { "job-1": { task_id: "job-1" } },
+    },
+  });
+  check(
+    later.messages.map((m) => (m as { id: string }).id).join() === "u1,n1,a9" &&
+      "async_tasks" in later.state &&
+      threads.getSnapshot("t-jobs")?.messages.length === 3,
+    "history: a reply to a background job joins the saved conversation",
+  );
+  check(
+    withLater("t-jobs", later, { values: { messages: [{ id: "u1", type: "human", content: "hi" }] } }) === later,
+    "history: nothing new, nothing saved",
+  );
+
+  // The access inspector's browser goes to public sites only, and its sessions are their user's.
+  const web = await import("../src/lib/server/browser");
+  check(
+    [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.20.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "::1",
+      "::ffff:10.0.0.1",
+      "fd00::1",
+    ].every(web.privateAddress) && !web.privateAddress("8.8.8.8"),
+    "browser: loopback, private and link-local addresses are private",
+  );
+  const blocked = await Promise.all(
+    [
+      "http://localhost:3000/",
+      "http://127.0.0.1:2024/ok",
+      "http://[::1]/",
+      "file:///etc/passwd",
+      "http://printer.local/",
+    ].map(web.publicUrl),
+  );
+  check(
+    !blocked.some(Boolean) && (await web.publicUrl("https://8.8.8.8/")),
+    "browser: only public http(s) addresses open",
+  );
+  check(
+    (await web.sessionInfo("../../etc", "u-a")) === null &&
+      (await web.sessionInfo("brw_0123456789abcdef", "u-a")) === null,
+    "browser: a session id that isn't one, or isn't yours, reads nothing",
   );
 
   // Reports: versions, the user's stale edit, ownership of what figures show, exports, the print pass.

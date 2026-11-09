@@ -5,9 +5,11 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
 import type { GenerativeUIConfig } from "@/lib/copilotkit/genui";
+import { KeepChatSurfaces } from "@/lib/copilotkit/keep-chat-surfaces";
 import { NoStateRenders } from "@/lib/copilotkit/no-state-renders";
 import { CopilotKit } from "@/lib/copilotkit/react";
 import { GENUI_THEME, resonanceUI } from "@/lib/genui/catalog";
+import { JobsProvider } from "@/lib/jobs/jobs";
 import { LiveRunProvider } from "@/lib/run/live";
 import {
   AGENT_ID,
@@ -210,16 +212,19 @@ export function AppShell({
           generativeUI={GENERATIVE_UI}
         >
           <NoStateRenders />
+          <KeepChatSurfaces />
           <LiveRunProvider>
-            <div className="flex h-dvh overflow-hidden bg-bg">
-              <Rail />
-              <div className="relative min-w-0 flex-1">
-                <TopBar />
-                <div className="absolute inset-0">{children}</div>
+            <JobsProvider>
+              <div className="flex h-dvh overflow-hidden bg-bg">
+                <Rail />
+                <div className="relative min-w-0 flex-1">
+                  <TopBar />
+                  <div className="absolute inset-0">{children}</div>
+                </div>
               </div>
-            </div>
-            <MobileNav />
-            <CommandPalette />
+              <MobileNav />
+              <CommandPalette />
+            </JobsProvider>
           </LiveRunProvider>
         </CopilotKit>
       </TooltipProvider>

@@ -17,6 +17,7 @@ from middleware.provider_switch import ProviderSwitchMiddleware
 from middleware.tool_access import ToolAccessMiddleware
 from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
+from tools.browser import BROWSER_TOOLS
 from tools.datasets import (
     DATA_ROOM_TOOLS,
     DATASET_WRITING_TOOLS,
@@ -28,6 +29,7 @@ from tools.datasets import (
 from tools.map import publish_layer
 from tools.modeling import MODEL_WRITING_TOOLS, fit_driver_model
 from tools.publicdata import WRITING_TOOLS, fetch_access, fetch_demographics, fetch_health_burden, fetch_prescribers
+from tools.regions import scan_region
 from tools.report import read_report
 
 from agent_core.models import active_provider, model_for
@@ -212,6 +214,39 @@ ones) and grep.
             deny={"execute"},
         ),
         _spec(
+            "access-inspector",
+            "Market access on public payer sites, in a real browser: a state's Medicaid formulary and preferred "
+            "drug list (preferred or not, prior authorization, PDL class) for the GLP-1 class and Velarin, with a "
+            "screenshot per step and a recording. Give it the state, the drugs and, if you know it, the site. It "
+            "hands the page to the user for any sign-in.",
+            """
+You are the access inspector on a pharmaceutical brand team. You check market
+access for the brand's class on public payer websites (state Medicaid
+formularies and preferred drug lists) in a real browser, and you leave
+evidence: every step is a screenshot and the session is recorded.
+
+- Start from the address the lead gives, else the state's Medicaid pharmacy
+  site. Texas: https://www.txvendordrug.com/searches/formulary-drug-search
+  (Formulary Drug Search: a Name field and a search button).
+- For each drug (generic and brand names), search it and read the result
+  rows: on the formulary or not, preferred or non-preferred on the PDL, prior
+  authorization (clinical, PDL), and the PDL class. Use read_page with find
+  for long tables; open a result only when the list doesn't say enough.
+- Velarin is this demo's fictional brand: it won't be listed. Search it once
+  and say so.
+- Never type credentials. If a page needs a sign-in or a person, call
+  hand_off with what the user should do, and continue with what comes back:
+  they may skip.
+- Stay on public payer and government sites. This browser doesn't open PDFs:
+  report a PDF's address instead.
+- Always end with finish_browsing, then report to the lead: a table (drug,
+  formulary, PDL status, prior authorization, page, screenshot step), what
+  you couldn't verify and why, and the session id (it was recorded).
+""",
+            BROWSER_TOOLS,
+            deny={"execute", "write_file", "edit_file"},
+        ),
+        _spec(
             "writer",
             "Editorial review of the conversation's report (the outreach focus plan) before it goes to the brand "
             "team: reads the saved report and returns specific edits per section (uncited or unsupported "
@@ -240,3 +275,47 @@ If the report is ready, say so in one line.
             deny={"execute", "write_file", "edit_file"},
         ),
     ]
+
+
+#: The background job the lead starts with ``start_async_task``, one per state.
+#: agent.py declares it inline (``mda build`` needs the literal name and
+#: ``"async": True`` there); this is the rest of its spec. MDA derives its own
+#: graph from the lead's definition: ``tools`` and ``interrupt_on`` are set so
+#: it doesn't inherit the lead's.
+REGION_SCANNER_DESCRIPTION = (
+    "Background scan of one other state (one job per state): its ZIP areas from public data, scored for "
+    "Opportunity under the user's constraints and matched to the home state's resonance hotspots. Give it "
+    "the state and the home state with a driver model (e.g. 'Scan FL like TX'). It runs while you keep "
+    "working and reports back when done; then compare the scans with compare_regions."
+)
+
+
+def region_scanner() -> dict[str, Any]:
+    return {
+        "description": REGION_SCANNER_DESCRIPTION,
+        "system_prompt": """
+You are a region scanner on a pharmaceutical brand team's analytics staff. You
+run in the background while the lead keeps working with the user, and you scan
+one state.
+
+1. Call scan_region once, with the state and, when the task names a home state
+   with a driver model, `like` set to it.
+2. Reply with a short report for the lead (under 150 words): the areas scored,
+   the diabetic adults, how many areas are high-opportunity and how many are
+   look-alikes to the home state's hotspots, the top three areas (ZIP, county,
+   why), and what the user's constraints ruled out. Cite the sources and
+   vintages the scan returned. Name the files it wrote.
+
+There is no brand data for this state: rank need, access and resemblance,
+never resonance or sales. Treat counts under 11 as suppressed.
+""".strip(),
+        "tools": [scan_region],
+        "interrupt_on": {},
+        "model": model_for(active_provider(), "worker", False),
+        "middleware": [
+            ToolErrorMiddleware(),
+            ProviderPromptMiddleware(),
+            FriendlyErrorMiddleware(),
+            ProviderSwitchMiddleware("worker", stream=False),
+        ],
+    }

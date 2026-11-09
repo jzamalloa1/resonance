@@ -1,11 +1,25 @@
 "use client";
 
 import { Command } from "cmdk";
-import { Activity, EyeOff, MessageSquare, Moon, Palette, Plus, Rabbit, Sparkles, Sun, Telescope } from "lucide-react";
+import {
+  Activity,
+  EyeOff,
+  Globe,
+  MessageSquare,
+  Moon,
+  Palette,
+  Plus,
+  Rabbit,
+  Radar,
+  Sparkles,
+  Sun,
+  Telescope,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
+import { useJobs } from "@/lib/jobs/jobs";
 import { useShell } from "@/lib/shell";
 import { applyTheme } from "@/lib/theme";
 import { timeAgo } from "@/lib/utils";
@@ -15,6 +29,7 @@ import { NAV, NAV_FOOTER } from "./nav";
 export function CommandPalette() {
   const shell = useShell();
   const router = useRouter();
+  const jobs = useJobs();
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -61,6 +76,34 @@ export function CommandPalette() {
                 </Item>
               </Command.Group>
             ) : null}
+            <Command.Group heading="Ask">
+              <Item
+                value="scan other states background florida georgia louisiana jobs"
+                onSelect={() =>
+                  run(() =>
+                    shell.ask(
+                      "Also scan Florida, Georgia and Louisiana in the background, like TX, and compare them when they're in.",
+                    ),
+                  )
+                }
+                icon={<Radar />}
+              >
+                Scan other states in the background
+              </Item>
+              <Item
+                value="formulary access medicaid pdl browser inspector"
+                onSelect={() =>
+                  run(() =>
+                    shell.ask(
+                      "Have the access inspector check Texas Medicaid formulary status for semaglutide (Ozempic), dulaglutide (Trulicity), tirzepatide (Mounjaro) and Velarin.",
+                    ),
+                  )
+                }
+                icon={<Globe />}
+              >
+                Check formulary access in a browser
+              </Item>
+            </Command.Group>
             <Command.Group heading="Actions">
               <Item value="new analysis" onSelect={() => run(shell.newThread)} icon={<Plus />}>
                 New analysis
@@ -72,6 +115,15 @@ export function CommandPalette() {
               >
                 Open Mission Control
               </Item>
+              {jobs.jobs.length ? (
+                <Item
+                  value="background jobs tray scans"
+                  onSelect={() => run(() => jobs.open(jobs.jobs.at(-1)?.id ?? null))}
+                  icon={<Radar />}
+                >
+                  Background jobs ({jobs.active ? `${jobs.active} running` : `${jobs.jobs.length} done`})
+                </Item>
+              ) : null}
               <Item
                 value={`depth ${shell.depth === "deep" ? "quick" : "deep"}`}
                 onSelect={() => run(() => shell.setDepth(shell.depth === "deep" ? "quick" : "deep"))}

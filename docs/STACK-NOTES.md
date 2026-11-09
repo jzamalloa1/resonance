@@ -10,18 +10,18 @@ within each section.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.0 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.32 / 0.1.96 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.7 / 1.7.3 / 1.2.19 / 0.14.16 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.7 / 1.7.3 |
-| | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
-| | `pandas` / `pyarrow` / `openpyxl` (agent process, bridge) | 3.1.0 / 26.0.0 / 3.1.5 |
-| Bridge | `fastapi` / `uvicorn` | 0.162.0 / 0.54.0 |
-| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.6 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.2 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.34 / 0.1.96 / 0.0.47 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.9 / 1.7.6 / 1.2.20 / 0.14.17 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.10 / 1.7.4 |
+| | `mda dev` server | langgraph-api 0.19.0.dev5 (MDA's pin, not in our lock) |
+| | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
+| Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
+| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.83.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.85.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
@@ -33,6 +33,21 @@ within each section.
 
 ## CopilotKit
 
+- **2026-11-08 — 1.85.0 (from 1.83.0).** The AG-UI pins are unchanged
+  (`client`/`core` 1.0.2, `@ag-ui/langgraph` 0.0.44), so the adapter patches
+  and `verify-adapter` carry over. **1.84.0 is breaking for generative UI:**
+  every A2UI operation must say `"version":"1.0"`; the pre-release `"v1.0"`
+  our catalog taught is rejected per operation ("unsupported version"), and
+  the surface never renders. `make generated` rewrote `agent/genui/catalog.md`
+  from 1.85's guideline (also longer: calculators by default, "answer first",
+  closing-brace rules). Replies saved before the upgrade still hold `"v1.0"`:
+  `historyEvents` rewrites them when a conversation is reopened, and
+  `GenerativeUIPromptMiddleware` rewrites them in the lead's own history so it
+  never copies the old form. 1.85 moved the engine to
+  `@copilotkit/core/generative-ui` (our `/v2/generative-ui` import still
+  works) and **still copies state per message** in the v1 `<CopilotKit>`
+  bridge, so `NoStateRenders` stays. Checked live: an old conversation
+  renders its surfaces, and a new Quick reply on it wrote "1.0" (16 s).
 - **2026-11-04 — Native generative UI works in 1.83, under `/v2/generative-ui`**
   (`createGenerativeUI`, `standardUI`, `exportA2UICatalog`,
   `useGenerativeUIFunction`; the provider takes `generativeUI`). We use the
@@ -159,6 +174,18 @@ within each section.
 
 ## MDA
 
+- **2026-11-08 — 0.10.2 (from 0.10.0).** Fixes the hosted browser's blocking
+  `os.getcwd` under `mda dev` (the project directory is read at import),
+  exports `ManagedSandboxBackend`, adds `cached_agent` and steering channels.
+  Its `mda dev` runs langgraph-api 0.19.0.dev5. A **static** agent (not ours:
+  we use a factory) now needs `name=`, its prompt in `instructions.md`, and no
+  `instructions`/`sandbox` arguments. The browser still can't reach the web
+  for this org: it runs in a LangSmith sandbox under the org's egress policy
+  (registries only for non-Enterprise orgs; only a LangSmith support ticket
+  lifts it). Tested 2026-11-07 both with a raw browser sandbox over
+  `api_cdp_url` and with a `define_browser` agent under `mda dev`:
+  pypi.org loads, example.com and the Texas formulary get
+  `ERR_CONNECTION_CLOSED`.
 - **2026-11-02 — `mda dev` runs one run at a time** ("Starting 1 background
   workers"): a second conversation's run sits `pending` until the first ends.
   `mda dev` has no flag for it, but it honors `N_JOBS_PER_WORKER` from the
@@ -455,6 +482,95 @@ within each section.
   `(app)/reports/[id]` (the reader, inside the app shell) and
   `(print)/reports/[id]/print` (bare, root layout only) coexist; the
   generated `PageProps<"/reports/[id]/print">` types both.
+
+## Background jobs, the browser, lineage and replay (Phase 8)
+
+- **2026-11-08 — Declaring an async subagent (MDA 0.10.2).** `mda build`
+  reads `define_deep_agent(subagents=[...])` statically: an async one must be
+  an inline dict whose `name` and `"async": True` are literals written
+  **after** any `**spread` (`{**region_scanner(), "name": "region-scanner",
+  "async": True}`), or the build fails. MDA then builds it as its own graph
+  (`resonance--region-scanner`) from the lead's definition: `model`, `tools`,
+  `permissions`, `interrupt_on` and `mcp` are inherited unless the spec sets
+  them (set `tools` and `interrupt_on: {}`, or the job gets the lead's whole
+  toolset), `middleware` is the spec's own, `memory` none, the prompt is the
+  spec's `system_prompt`. MDA also adds an async `general-purpose` by itself.
+- **2026-11-08 — What a job gets.** `start_async_task` (deepagents 0.7.34)
+  creates the job's thread with metadata `parent_thread_id`/`subagent_name`
+  (the agent server copies it into the run's `config["metadata"]`) and runs it
+  **with the lead's run context**, so `run_context()` sees the user and their
+  constraints with no carrying. `runtime.thread.id` is the job's own thread;
+  the conversation is `parent_thread_id`. The job shares the conversation's
+  sandbox.
+- **2026-11-08 — How a finished job reaches the lead.** If the lead's thread
+  is idle, deepagents starts a run on it (`multitask_strategy="reject"`)
+  whose input is a user-role message of text blocks: a note, then
+  `<task-notification><task-id>…<agent-name>…<status>…<result>…`. If the lead
+  is busy, nothing is started: the lead reads the update before its next
+  model call. The browser never streams that wake-up run. The jobs API polls
+  the lead's thread status; when it is idle with a last message the browser
+  lacks, `/api/threads/[id]/latest` sends the lead's messages and state and
+  the browser appends what it lacks. `HistoryRunner.connect` does the same
+  after an in-memory replay, and `restore` merges them into the saved
+  snapshot (`withLater`). If the browser does run again before catching up,
+  `@ag-ui/langgraph` doesn't fork: it rewinds only when the browser's
+  non-tool message ids aren't all on the thread and its last user message is,
+  and the new message isn't; the run's final MESSAGES_SNAPSHOT brings the
+  wake-up messages in.
+- **2026-11-08 — A job's thread stream doesn't carry progress.** `GET
+  /threads/{id}/stream` (langgraph-api 0.19) replays a run's own stream modes
+  (`run_modes`), and the jobs' runs aren't created with `custom`. So the
+  tools' progress also goes to the web app (`agent_core/events.py`: when the
+  run's metadata has `parent_thread_id`, POST `/api/internal/jobs/[id]/events`)
+  and the tray polls. **`mda dev` lost the job threads on a restart** while
+  keeping the lead's (they hadn't been saved yet); the tray marks a job whose
+  thread answers 404 as lost.
+- **2026-11-08 — The access inspector's browser is the web app's.** Headless
+  Chrome (`playwright-core`, the installed Chrome) per conversation, behind
+  `/api/internal/browser`. Recording needs **Playwright's own ffmpeg**
+  (`npx playwright-core install ffmpeg`, a 1.4 MB download into Playwright's
+  cache; `make install` does it): Homebrew's ffmpeg isn't used. A function
+  passed to `page.evaluate` breaks under tsx (esbuild adds `__name(...)` calls
+  that don't exist in the page): the page reader is a script string. The
+  hand-off window is a second, visible Chrome seeded with the session's
+  `storageState()`; on continue its cookies go back with `addCookies`. A tool
+  that calls `interrupt()` runs again from the top on resume, so opening the
+  window is idempotent. Every request goes through a route that refuses
+  non-public addresses (DNS-resolved, cached per host). Texas's Formulary Drug
+  Search works headless: Name field, Enter, a results table with PA columns.
+- **2026-11-08 — CopilotKit slots.** `messageView.userMessage` takes our
+  component (typed with `Object.assign(View, CopilotChatUserMessage)`, like
+  the assistant slot) to show task notifications as chips. A slot given as a
+  component receives every prop the default would; given as an object, its
+  props are spread **after** the defaults. The `input` slot as a component
+  wraps `CopilotChatInput` and can supply `onStartTranscribe` /
+  `onFinishTranscribe` itself: CopilotKit shows its voice button only when the
+  runtime has a transcription service (`audioFileTranscriptionEnabled`, an
+  OpenAI one here, switched off), so dictation uses the browser's speech
+  recognition and writes through the input's `onChange`.
+- **2026-11-08 — Lineage and replay are derivations.** Artifacts carry `from`
+  (file, call, trusted script); the rest (the call's lane, the file's maker
+  in the workspace index, the console command, the question) comes from the
+  messages already in the browser. Replay slices the messages of a turn and
+  derives the plan from the last `write_todos` call by then; there is no clock
+  in a saved run, so it steps by message.
+- **2026-11-08 — mermaid:** a `;` inside a sequence-diagram message ends the
+  statement (parse error); use a comma.
+- **2026-11-09 — Reopened threads lose their gen UI (CopilotKit 1.85.0).**
+  Reopening a thread (back from another page, or A → B → A) empties the
+  agent's messages before restoring them. The markdown transport syncs the
+  empty list, sends a removal (empty `createSurface` + `deleteSurface`) for
+  every chat surface of the thread, and the restore's fences are then
+  rejected: `surface id "x" was used before; use a new surfaceId`, shown as
+  "Part of this UI couldn't be shown." `KeepChatSurfaces`
+  (`lib/copilotkit/keep-chat-surfaces.tsx`) drops those removals on the
+  provider's manager; a chat surface renders only in its own reply's fence,
+  so keeping it costs nothing. The dev console prints each rejection as
+  `[generativeUI] operation error in <surface>`.
+- **2026-11-09 — The map's layers belong to one state.** `merge_map` merged
+  layers by id across states, so Texas's `resonance` layer stayed listed on
+  Louisiana's map (no brand data there). A map update for another state now
+  starts the layers over.
 
 ## Charts and dashboards
 

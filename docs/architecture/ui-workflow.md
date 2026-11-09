@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Solid = in the code today; **dashed = planned** (phase in the label).
 
-_Last updated: 2026-11-07 — Phase 7 (the report on stage as it streams, the reader with versions, edits and ratings, the gallery, the print page, PDF and PowerPoint)._
+_Last updated: 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 
 ```mermaid
 flowchart TB
@@ -17,7 +17,7 @@ flowchart TB
   subgraph APP["(app) layout — session read behind Suspense"]
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
     CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent"]
-    RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, run meter, demo mask, theme, account"]
+    RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, jobs tray, run meter, demo mask, theme, account ·<br/>⌘K: ask (background scans, a formulary check), jobs, pages"]
     EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage + ReportStage: MapCanvas,<br/>MapPanel (Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard ⇄ Report switch,<br/>dashboard canvas, report · ChatDock · MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
     PG["/settings · /styleboard (incl. the chart gallery)"]
@@ -27,7 +27,8 @@ flowchart TB
     MAT["/materials/[id]<br/>a draft as saved at the MLR gate: watermarked, printable"]
     DBP["/dashboards · /dashboards/[id]<br/>list, full-page canvas, version preview, restore"]
     RPG["/reports · /reports/[id]<br/>gallery (headline numbers, figures, PDF/PPTX badges) ·<br/>reader: contents, versions + restore, edit and rate sections,<br/>Print, PDF, PowerPoint, the target list attached"]
-    SOON["/how-it-works (placeholder)"]
+    HOW["/how-it-works<br/>docs/architecture/ rendered live: text, tables,<br/>mermaid drawn in the app's colors, full size on click"]
+    SKP["/skills<br/>agent/skills/ with how often each was read<br/>in the user's conversations"]
   end
 
   subgraph PRINT["(print) — root layout only"]
@@ -68,7 +69,7 @@ flowchart TB
   CKP --> DR
   CKP --> PG
   CKP --> DBP
-  CKP --> SOON
+  CKP --> HOW & SKP
   CKP --> RPG
   CKP --> MEMP & FBP & AUD & MAT
   RT -->|"remember tool call"| REM
@@ -140,6 +141,31 @@ flowchart TB
   PEX --> EXP
   RDOC --> ART
   RDOC --> RATE
+
+  JOBS["JobsProvider (useJobs)<br/>async_tasks state → polls /api/threads/[id]/jobs while a job works<br/>or the lead answers one without us · toast when one finishes ·<br/>lead idle with messages we lack → /latest → merged into the chat"]
+  TRAY["Jobs tray (TopBar)<br/>per job: title (state), status, elapsed, progress bar + step,<br/>its calls, its report · Put the state on the map"]
+  CHIP["Job chips in the chat<br/>start_async_task card · a task notification (user role) as<br/>'Florida scan finished' · both open the job in the tray"]
+  JAPI["/api/threads/[id]/jobs · /latest<br/>owner only: each job's thread + pushed progress, the lead's status ·<br/>the lead's messages and state now"]
+  RUNH -->|"async_tasks state"| JOBS
+  JOBS --> JAPI
+  JOBS --> TRAY
+  JOBS --> CHIP
+  JOBS -->|"setMessages / setState"| RUNH
+
+  BRC["Browser cards (access inspector)<br/>live: the page after each step (resonance.browser) ·<br/>done: filmstrip of screenshots + the recording (browser state) ·<br/>hand-off interrupt: 'Your turn in the browser' → continue / skip"]
+  BAPI["/api/browser/[session]<br/>steps · shots/[n] · recording (byte ranges); owner only"]
+  LIVE --> BRC
+  RUNH -->|"browser state"| BRC
+  RT -->|"browser_handoff interrupt"| BRC
+  BRC -->|"resolve({done} or {skipped})"| RT
+  BRC --> BAPI
+
+  HOWM["How this was made (charts, map layers)<br/>artifact.from → the call, its lane, the file's maker<br/>(workspace index), the console command → the question"]
+  RPL["Replay (Mission Control)<br/>pick a turn, scrub or play: useRun(upTo) derives<br/>lanes, graph, plan, console, reasoning from a prefix"]
+  RUNH --> HOWM
+  RUNH --> RPL
+  DICT["DictationInput (CopilotChat input slot)<br/>CopilotKit's voice button, the browser's speech recognition"]
+  EX --> DICT
 ```
 
 ## Explore
@@ -288,3 +314,31 @@ Velarin demo pack loads through the same path as an upload.
   deck and prints the PDF. A file already made for this version and mask is
   downloaded again instead of remade.
 
+## Background jobs, the browser, lineage and replay (Phase 8)
+
+- **Jobs tray** (command bar, hidden until a conversation has a job): one row
+  per background job with its state, status, elapsed time, current step and
+  progress (pushed by the job's tools), its tool calls and, when done, its
+  report and "Put Florida on the map". The browser polls only while a job is
+  at work or the lead is answering one. A finished job wakes the lead with a
+  run nobody in the browser started: the chat says "Resonance is reading a
+  background result…", and once the lead is idle its new messages and state
+  are merged in. A reopened conversation gets them from the server (the saved
+  snapshot plus what the agent server added since). A job whose thread the
+  agent server lost (a restart) shows as lost.
+- **The inspector's browser**: under the access inspector's card, the page it
+  is on after each step while it works; when it's done, a filmstrip of every
+  step's screenshot (click for full size and the page's address) and "Watch
+  the recording". A sign-in becomes "Your turn in the browser": a Chrome
+  window opens on this computer, and Continue or Skip resumes the run.
+- **How this was made**: a button on charts and map layers. It reads the
+  artifact's `from` and walks back through the conversation: the tool call
+  that drew it and the specialist that made it, the command or call that
+  wrote the file (the workspace index), the file, and the question.
+- **Replay**: Mission Control's history button picks a turn and plays it, a
+  message at a time, or scrubs to any point: graph, lanes, plan, console and
+  reasoning show the run as it stood then. A live run ends the replay.
+- **Skills** and **How it works** read the repo (agent/skills/, docs/architecture/)
+  on the server; diagrams are drawn in the browser.
+- **Dictation**: CopilotKit's voice button in the chat input, driven by the
+  browser's speech recognition; the words land in the input to edit and send.
