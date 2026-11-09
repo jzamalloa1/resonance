@@ -1,7 +1,7 @@
 # UI workflow
 
 Pages, providers, hooks and how data flows from the agent stream into the
-screen. Solid = in the code today; **dashed = planned** (phase in the label).
+screen. Everything here is in the code today.
 
 _Last updated: 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 

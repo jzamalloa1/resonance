@@ -1,8 +1,8 @@
 # Agent workflow
 
 The orchestrator (lead), its middleware, the tools it can call, its subagents
-and skills. Solid = in the code today; **dashed = planned** (phase in the
-label). Tool names are the real ones the model sees.
+and skills. Solid = in the code today; **dashed = not built** (after v1.0).
+Tool names are the real ones the model sees.
 
 _Last updated: 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
 
@@ -101,7 +101,7 @@ flowchart TB
   C2 --> DSH[("Dashboards via the internal API<br/>one per conversation, every version kept")]
   T3 --> EV
 
-  subgraph PLANNED["Planned"]
+  subgraph PLANNED["After v1.0"]
     direction TB
     Q1["MDA hosted browser for the inspector (needs a LangSmith egress exemption)"]:::planned
     Q4["Middleware: StateStreaming, WriteBeforeExecute"]:::planned
