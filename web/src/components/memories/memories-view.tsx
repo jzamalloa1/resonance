@@ -47,7 +47,7 @@ export function MemoriesView() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat icon={Scale} title="Hard constraints" value={constraints.length} note={`${enforcing} shaping the map`} />
         <Stat icon={BrainCircuit} title="Facts" value={facts.length} note="read at the start of every run" />
         <div
@@ -393,7 +393,7 @@ function AddMemory({ onDone }: { onDone: () => void }) {
               />
             </div>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px]">
               <input
                 aria-label="ZIP areas"
                 placeholder="ZIP areas, e.g. 78501 78504"

@@ -200,3 +200,10 @@ def test_old_generative_ui_versions_in_the_leads_history_become_current():
     assert history[1].content == old
     fresh = [AIMessage(old.replace('"v1.0"', '"1.0"'))]
     assert genui.current_versions(fresh) is fresh
+
+
+def test_a_stat_in_percent_must_be_a_percent():
+    with pytest.raises(ValidationError, match="not a percent"):
+        dash.StatIn(value=34436, unit="%", delta=6)
+    assert dash.StatIn(value=18.6, unit="%").unit == "%"
+    assert dash.StatIn(value=34436, delta=6, delta_unit="%").unit is None

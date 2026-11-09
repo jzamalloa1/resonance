@@ -76,6 +76,9 @@ export function MiniMap({
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [loaded, setLoaded] = useState(0);
+  // The map not yet removed. A theme switch removes the old map in the same
+  // commit that may run the effects below with it, still in state.
+  const alive = useRef<MapLibreMap | null>(null);
   const [picture, setPicture] = useState<string | null>(null);
 
   const colored = useMemo<{ bins: Map<string, number>; classes: Classes } | null>(() => {
@@ -150,12 +153,14 @@ export function MiniMap({
         );
         setLoaded((n) => n + 1);
       });
+      alive.current = m;
       setMap(m);
     })();
     // State outlives the map (a theme switch, or a page Next keeps hidden):
     // the next map starts unloaded.
     return () => {
       cancelled = true;
+      if (alive.current === m) alive.current = null;
       m?.remove();
       setMap(null);
       setLoaded(0);
@@ -177,7 +182,7 @@ export function MiniMap({
 
   // Keep the camera on the frame as the tile resizes.
   useEffect(() => {
-    if (!map || !box.current) return;
+    if (!map || map !== alive.current || !box.current) return;
     const observer = new ResizeObserver(() => {
       map.resize();
       if (frame) map.fitBounds(frame, { padding: 12, duration: 0 });
@@ -187,7 +192,7 @@ export function MiniMap({
   }, [map, frame]);
 
   useEffect(() => {
-    if (!map || !loaded || !shapes || !colored) return;
+    if (!map || map !== alive.current || !loaded || !shapes || !colored) return;
     (map.getSource("zcta") as GeoJSONSource | undefined)?.setData(shapes);
     map.setPaintProperty("fill", "fill-color", binColor(colored.classes.colors));
     const keys = live?.crossfilter?.keys;
@@ -201,13 +206,14 @@ export function MiniMap({
     map.setFilter("focus", ["in", ["get", "zcta"], ["literal", focusKey ? focusKey.split(" ") : []]]);
     // Measure first: right after load the container may not have settled (see map-canvas).
     const fitFrame = () => {
-      if (!frame) return;
+      if (!frame || map !== alive.current) return;
       map.resize();
       map.fitBounds(frame, { padding: 12, duration: 0 });
     };
     fitFrame();
     let done = false;
     const again = setTimeout(() => {
+      if (map !== alive.current) return;
       fitFrame();
       map.once("idle", () => {
         if (done) return;

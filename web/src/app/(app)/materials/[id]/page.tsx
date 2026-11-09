@@ -51,7 +51,7 @@ async function Material({ params }: { params: Promise<{ id: string }> }) {
       }
       actions={<PrintButton />}
     >
-      <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_280px]">
         <MaterialPaper m={m} className="shadow-sm" />
         <aside className="space-y-3 text-[12.5px] print:hidden">
           <div className="glass space-y-2 rounded-panel p-4">
