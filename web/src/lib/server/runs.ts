@@ -126,6 +126,18 @@ export interface RunRef {
   depth: string;
 }
 
+/** A run by its LangGraph id, if it is one of this user's in this conversation. */
+export function runById(userId: string, threadId: string, runId: string | null): RunRef | null {
+  if (!runId) return null;
+  return (
+    db()
+      .select({ runId: agentRuns.runId, depth: agentRuns.depth })
+      .from(agentRuns)
+      .where(and(eq(agentRuns.userId, userId), eq(agentRuns.threadId, threadId), eq(agentRuns.runId, runId)))
+      .get() ?? null
+  );
+}
+
 /** The run that produced a message, else the conversation's latest run with a run id. */
 export function runFor(userId: string, threadId: string, messageId?: string | null): RunRef | null {
   const mine = and(eq(agentRuns.userId, userId), eq(agentRuns.threadId, threadId));

@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   BrainCircuit,
   Compass,
   Database,
@@ -25,14 +26,15 @@ export const NAV: NavItem[] = [
   { href: "/explore", label: "Explore", icon: Compass, mobile: true },
   { href: "/data", label: "Data room", icon: Database, mobile: true },
   { href: "/dashboards", label: "Dashboards", icon: LayoutDashboard },
-  { href: "/reports", label: "Reports", icon: FileText, mobile: true, soon: true },
+  { href: "/reports", label: "Reports", icon: FileText, mobile: true },
   { href: "/memories", label: "Memories", icon: BrainCircuit },
   { href: "/feedback", label: "Feedback", icon: ThumbsUp },
   { href: "/audit", label: "Audit log", icon: ShieldCheck },
 ];
 
 export const NAV_FOOTER: NavItem[] = [
-  { href: "/how-it-works", label: "How it works", icon: Workflow, soon: true },
+  { href: "/skills", label: "Skills", icon: BookOpen },
+  { href: "/how-it-works", label: "How it works", icon: Workflow },
   { href: "/settings", label: "Settings", icon: Settings, mobile: true },
 ];
 

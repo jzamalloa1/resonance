@@ -4,9 +4,13 @@ export const AUDIT_VIEWS: { id: string; label: string; prefixes?: string[] }[] =
   {
     id: "agent",
     label: "Agent runs and tools",
-    prefixes: ["thread.", "agent.", "artifact.", "dashboard.", "focus."],
+    prefixes: ["thread.", "agent.", "artifact.", "dashboard.", "focus.", "report.save", "report.restore", "browser."],
   },
-  { id: "data", label: "Data and exports", prefixes: ["dataset.", "workspace.", "export."] },
+  {
+    id: "data",
+    label: "Data and exports",
+    prefixes: ["dataset.", "workspace.", "export.", "report.export", "report.delete"],
+  },
   { id: "compliance", label: "Compliance", prefixes: ["compliance.", "material.", "dataset.blocked", "thread.denied"] },
   { id: "memory", label: "Memories and ratings", prefixes: ["memory.", "feedback."] },
   { id: "account", label: "Sign-ins and passkeys", prefixes: ["auth.", "passkey."] },

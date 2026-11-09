@@ -79,8 +79,26 @@ export function langchainToAgui(messages: unknown[]): Message[] {
 /**
  * What the UI's panels read from agent state; everything else stays
  * server-side. `async_tasks` is MDA's record of background subagent jobs.
+ * Every canvas key (agent/middleware/canvas.py) and LabelGuard's flags must be
+ * here, or a conversation reopened after the agent server restarts comes back
+ * without them (and the agent loses them too: the browser sends this state
+ * with its next run). verify-routes checks the list against canvas.py.
  */
-const UI_STATE_KEYS = ["todos", USAGE_STATE_KEY, "async_tasks", "workspace", "themes", "map", "weights"];
+export const UI_STATE_KEYS = [
+  "todos",
+  USAGE_STATE_KEY,
+  "async_tasks",
+  "workspace",
+  "themes",
+  "map",
+  "weights",
+  "dashboard",
+  "drivers",
+  "focus",
+  "report",
+  "browser",
+  "compliance",
+];
 
 export function uiState(values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -92,6 +110,19 @@ export function snapshotFromLangGraph(state: LangGraphThreadState): ThreadSnapsh
   return { messages: langchainToAgui(state.values.messages ?? []), state: uiState(state.values) };
 }
 
+/**
+ * Replies written before CopilotKit 1.84 gave their generative UI operations
+ * "version":"v1.0", which 1.84 and later reject: rewrite them to "1.0" so old
+ * conversations keep their surfaces.
+ */
+const OLD_GENUI_VERSION = /"version"(\s*):(\s*)"v1\.0"/g;
+
+function withCurrentGenUI(message: unknown): unknown {
+  const m = message as { role?: string; content?: unknown };
+  if (m?.role !== "assistant" || typeof m.content !== "string" || !m.content.includes('"v1.0"')) return message;
+  return { ...m, content: m.content.replace(OLD_GENUI_VERSION, '"version"$1:$2"1.0"') };
+}
+
 export function historyEvents(
   threadId: string,
   snapshot: ThreadSnapshot,
@@ -100,7 +131,7 @@ export function historyEvents(
   const runId = `history-${threadId}`;
   const events: BaseEvent[] = [
     { type: EventType.RUN_STARTED, threadId, runId } as BaseEvent,
-    { type: EventType.MESSAGES_SNAPSHOT, messages: snapshot.messages } as BaseEvent,
+    { type: EventType.MESSAGES_SNAPSHOT, messages: snapshot.messages.map(withCurrentGenUI) } as BaseEvent,
     { type: EventType.STATE_SNAPSHOT, snapshot: snapshot.state } as BaseEvent,
   ];
   // A thread paused on approvals: re-raise them the way @ag-ui/langgraph does

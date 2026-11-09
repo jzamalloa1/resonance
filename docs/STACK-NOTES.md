@@ -10,18 +10,18 @@ within each section.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.0 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.32 / 0.1.96 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.7 / 1.7.3 / 1.2.19 / 0.14.16 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.7 / 1.7.3 |
-| | `mda dev` server | langgraph-api 0.18.0.dev12 (MDA's pin, not in our lock) |
-| | `pandas` / `pyarrow` / `openpyxl` (agent process, bridge) | 3.1.0 / 26.0.0 / 3.1.5 |
-| Bridge | `fastapi` / `uvicorn` | 0.162.0 / 0.54.0 |
-| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.6 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.2 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.34 / 0.1.96 / 0.0.47 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.9 / 1.7.6 / 1.2.20 / 0.14.17 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.10 / 1.7.4 |
+| | `mda dev` server | langgraph-api 0.19.0.dev5 (MDA's pin, not in our lock) |
+| | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
+| Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
+| | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.83.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.85.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
@@ -33,6 +33,21 @@ within each section.
 
 ## CopilotKit
 
+- **2026-11-08 — 1.85.0 (from 1.83.0).** The AG-UI pins are unchanged
+  (`client`/`core` 1.0.2, `@ag-ui/langgraph` 0.0.44), so the adapter patches
+  and `verify-adapter` carry over. **1.84.0 is breaking for generative UI:**
+  every A2UI operation must say `"version":"1.0"`; the pre-release `"v1.0"`
+  our catalog taught is rejected per operation ("unsupported version"), and
+  the surface never renders. `make generated` rewrote `agent/genui/catalog.md`
+  from 1.85's guideline (also longer: calculators by default, "answer first",
+  closing-brace rules). Replies saved before the upgrade still hold `"v1.0"`:
+  `historyEvents` rewrites them when a conversation is reopened, and
+  `GenerativeUIPromptMiddleware` rewrites them in the lead's own history so it
+  never copies the old form. 1.85 moved the engine to
+  `@copilotkit/core/generative-ui` (our `/v2/generative-ui` import still
+  works) and **still copies state per message** in the v1 `<CopilotKit>`
+  bridge, so `NoStateRenders` stays. Checked live: an old conversation
+  renders its surfaces, and a new Quick reply on it wrote "1.0" (16 s).
 - **2026-11-04 — Native generative UI works in 1.83, under `/v2/generative-ui`**
   (`createGenerativeUI`, `standardUI`, `exportA2UICatalog`,
   `useGenerativeUIFunction`; the provider takes `generativeUI`). We use the
@@ -159,6 +174,18 @@ within each section.
 
 ## MDA
 
+- **2026-11-08 — 0.10.2 (from 0.10.0).** Fixes the hosted browser's blocking
+  `os.getcwd` under `mda dev` (the project directory is read at import),
+  exports `ManagedSandboxBackend`, adds `cached_agent` and steering channels.
+  Its `mda dev` runs langgraph-api 0.19.0.dev5. A **static** agent (not ours:
+  we use a factory) now needs `name=`, its prompt in `instructions.md`, and no
+  `instructions`/`sandbox` arguments. The browser still can't reach the web
+  for this org: it runs in a LangSmith sandbox under the org's egress policy
+  (registries only for non-Enterprise orgs; only a LangSmith support ticket
+  lifts it). Tested 2026-11-07 both with a raw browser sandbox over
+  `api_cdp_url` and with a `define_browser` agent under `mda dev`:
+  pypi.org loads, example.com and the Texas formulary get
+  `ERR_CONNECTION_CLOSED`.
 - **2026-11-02 — `mda dev` runs one run at a time** ("Starting 1 background
   workers"): a second conversation's run sits `pending` until the first ends.
   `mda dev` has no flag for it, but it honors `N_JOBS_PER_WORKER` from the
@@ -362,6 +389,211 @@ within each section.
   marginal return and a 100-step bisection in log space, the same operations in
   Python and TypeScript; `optimizer-parity.json` is held at 1e-9.
 
+## Reports (Phase 7)
+
+- **2026-11-07 — The lead writes the report, not a subagent.** Subagents run
+  on non-streaming models (parallel subagents' tokens would interleave), and a
+  subagent's tool calls reach the browser only as lanes. The live preview
+  needs `write_report`'s arguments as they stream, so the lead calls it (in
+  three calls, section by section); the `writer` specialist only reviews a
+  saved report (`read_report`) and returns edits for the lead to apply.
+- **2026-11-07 — Streaming tool arguments drive the preview**, the same way
+  the dashboard's tiles do: the chat's tool card gets CopilotKit's partial
+  `args` for `write_report` and hands them to the report stage, which lays them
+  over the saved report (rewritten sections in place, new ones appended,
+  removed ones gone; figures as placeholders until the tool resolves them).
+  When the call ends, its draft stays up to 4 s while the saved version is
+  fetched, so the stage doesn't flash back to the old one.
+- **2026-11-07 — Exports are printed by the web server, not the sandbox.** The
+  plan said PPTX in the sandbox, but the sandbox can't reach the web app (its
+  egress is package registries only) and the figures are drawn in a browser.
+  `report-export.ts` opens `/reports/[id]/print` in headless Chrome
+  (`playwright-core`, `channel: "chrome"`), waits for `window.__reportReady`,
+  screenshots each `[data-figure-picture]` for the deck (pptxgenjs 4.0.1,
+  native text, stat boxes and tables), then `page.pdf()` with a page-number
+  footer. One export at a time. `serverExternalPackages` keeps both libraries
+  out of the bundle.
+- **2026-11-07 — The export browser has no session.** It carries a print pass
+  (HMAC with the app secret: report, user, five minutes). The proxy lets
+  `/reports/<id>/print?token=` through; the page verifies it; the two reads its
+  figures make (`/api/artifacts/[id]`, `/api/geo/zcta/[state]`) accept it as
+  `?print=` (the data loader appends it once the page sets it) and stay scoped
+  to that user's own artifacts. A signed-in user can open the same page
+  (`?print=1` prints at once).
+- **2026-11-07 — Maps print as pictures.** A WebGL canvas can come out blank in
+  a PDF. On the print page each map is created with
+  `canvasContextAttributes: { preserveDrawingBuffer: true }`, and once idle it
+  is replaced by `canvas.toDataURL()`; only then does the figure report ready.
+  ECharts reports ready on its `finished` event. The print layout is fixed at
+  the Letter page's printable width (7.4 in), so nothing reflows between the
+  screenshot and the PDF.
+- **2026-11-07 — Next 16's dev server refuses dev assets to other origins.**
+  The export browser opens the app at `APP_INTERNAL_URL` (127.0.0.1); the dev
+  server knows itself as `localhost`, so the print page rendered but never
+  hydrated (no figures; the HMR socket failed), and every export waited out
+  its 45 s. `allowedDevOrigins: ["127.0.0.1"]` in next.config. Production
+  (`next start`) has no such check.
+- **2026-11-07 — React's development double effect run released print
+  figures.** A figure's effect registers it with the print page and its
+  cleanup withdraws it; the development re-run made the page "ready" in the
+  gap, before any map drew (a blank map in the PDF, blank pictures in the
+  deck). Withdrawals now re-check on the next tick, after the re-run has
+  registered the figure again.
+- **2026-11-07 — The model may send several `write_report` calls at once.**
+  Live, Quick mode sent three in one step: LangGraph refused two values for
+  `report` in one step (`INVALID_CONCURRENT_GRAPH_UPDATE`, the run died and
+  the thread's state couldn't even be read until the key had a reducer), and
+  each call merged onto the same saved version, so the last save dropped the
+  others' sections. Now: `report` has a reducer (newest save wins),
+  `write_report` holds a per-conversation lock (each call merges onto the
+  previous one's save), and the tool and skill say "one call at a time".
+- **2026-11-07 — A reopened conversation lost state it hadn't been told to
+  keep.** The history runner's snapshot kept only some state keys (todos,
+  usage, jobs, workspace, themes, map, weights). After the agent server
+  restarted, the browser sent that trimmed state with the next run, so the
+  agent lost `dashboard`, `drivers`, `focus` and `compliance` (the Focus board
+  and the plan went blank; the report couldn't draw the driver model). The
+  list now holds every canvas key plus `compliance`, and `verify-routes`
+  checks it against `canvas.py`.
+- **2026-11-07 — The live preview stuttered (4 fps) in a long conversation;
+  most of the cost wasn't ours.** Measured with a stub server streaming a
+  `write_report` call (12 characters per 25 ms) into Explore, 4× CPU
+  throttle, dev build:
+  - **CopilotKit's v1 `<CopilotKit>` provider always registers a custom
+    message renderer** (for `useCoAgentStateRender`, which we don't use).
+    With one registered, `CopilotChatMessageView` deep-copies the agent's
+    state for every message on every render (`getStateByRun` is
+    `JSON.parse(JSON.stringify(state))`), and the memo comparator serializes
+    both copies again. With the canvas in state and a long history: about a
+    second per few hundred events. Still so in 1.85.0. `NoStateRenders`
+    shadows `renderCustomMessages` on the instance with an empty list.
+  - **`defaultThrottleMs`** on the provider throttles every `useAgent`
+    subscriber (the chat included) with leading and trailing calls; 50 ms.
+  - Ours: a smooth scroll per update (each restarting the last), the whole
+    report redrawn per update (unstable `refs`/`figs` maps, inline
+    handlers, no memo), an update per token. Now: the draft draws at most
+    every 120 ms, sections are memoized by content, references and
+    highlights are memoized, and the stage jumps to keep the caret in view
+    (new sections land above the references, so "follow the end" was
+    following the wrong thing).
+  - Result: 4 → 16-18 fps at 4× throttle; at normal speed 19 → 58 fps
+    (median frame 50 → 17 ms; long tasks 1.3 s → 0.1 s).
+- **2026-11-07 — Route groups can share a dynamic segment.**
+  `(app)/reports/[id]` (the reader, inside the app shell) and
+  `(print)/reports/[id]/print` (bare, root layout only) coexist; the
+  generated `PageProps<"/reports/[id]/print">` types both.
+
+## Background jobs, the browser, lineage and replay (Phase 8)
+
+- **2026-11-08 — Declaring an async subagent (MDA 0.10.2).** `mda build`
+  reads `define_deep_agent(subagents=[...])` statically: an async one must be
+  an inline dict whose `name` and `"async": True` are literals written
+  **after** any `**spread` (`{**region_scanner(), "name": "region-scanner",
+  "async": True}`), or the build fails. MDA then builds it as its own graph
+  (`resonance--region-scanner`) from the lead's definition: `model`, `tools`,
+  `permissions`, `interrupt_on` and `mcp` are inherited unless the spec sets
+  them (set `tools` and `interrupt_on: {}`, or the job gets the lead's whole
+  toolset), `middleware` is the spec's own, `memory` none, the prompt is the
+  spec's `system_prompt`. MDA also adds an async `general-purpose` by itself.
+- **2026-11-08 — What a job gets.** `start_async_task` (deepagents 0.7.34)
+  creates the job's thread with metadata `parent_thread_id`/`subagent_name`
+  (the agent server copies it into the run's `config["metadata"]`) and runs it
+  **with the lead's run context**, so `run_context()` sees the user and their
+  constraints with no carrying. `runtime.thread.id` is the job's own thread;
+  the conversation is `parent_thread_id`. The job shares the conversation's
+  sandbox.
+- **2026-11-08 — How a finished job reaches the lead.** If the lead's thread
+  is idle, deepagents starts a run on it (`multitask_strategy="reject"`)
+  whose input is a user-role message of text blocks: a note, then
+  `<task-notification><task-id>…<agent-name>…<status>…<result>…`. If the lead
+  is busy, nothing is started: the lead reads the update before its next
+  model call. The browser never streams that wake-up run. The jobs API polls
+  the lead's thread status; when it is idle with a last message the browser
+  lacks, `/api/threads/[id]/latest` sends the lead's messages and state and
+  the browser appends what it lacks. `HistoryRunner.connect` does the same
+  after an in-memory replay, and `restore` merges them into the saved
+  snapshot (`withLater`). If the browser does run again before catching up,
+  `@ag-ui/langgraph` doesn't fork: it rewinds only when the browser's
+  non-tool message ids aren't all on the thread and its last user message is,
+  and the new message isn't; the run's final MESSAGES_SNAPSHOT brings the
+  wake-up messages in.
+- **2026-11-08 — A job's thread stream doesn't carry progress.** `GET
+  /threads/{id}/stream` (langgraph-api 0.19) replays a run's own stream modes
+  (`run_modes`), and the jobs' runs aren't created with `custom`. So the
+  tools' progress also goes to the web app (`agent_core/events.py`: when the
+  run's metadata has `parent_thread_id`, POST `/api/internal/jobs/[id]/events`)
+  and the tray polls. **`mda dev` lost the job threads on a restart** while
+  keeping the lead's (they hadn't been saved yet); the tray marks a job whose
+  thread answers 404 as lost.
+- **2026-11-08 — The access inspector's browser is the web app's.** Headless
+  Chrome (`playwright-core`, the installed Chrome) per conversation, behind
+  `/api/internal/browser`. Recording needs **Playwright's own ffmpeg**
+  (`npx playwright-core install ffmpeg`, a 1.4 MB download into Playwright's
+  cache; `make install` does it): Homebrew's ffmpeg isn't used. A function
+  passed to `page.evaluate` breaks under tsx (esbuild adds `__name(...)` calls
+  that don't exist in the page): the page reader is a script string. The
+  hand-off window is a second, visible Chrome seeded with the session's
+  `storageState()`; on continue its cookies go back with `addCookies`. A tool
+  that calls `interrupt()` runs again from the top on resume, so opening the
+  window is idempotent. Every request goes through a route that refuses
+  non-public addresses (DNS-resolved, cached per host). Texas's Formulary Drug
+  Search works headless: Name field, Enter, a results table with PA columns.
+- **2026-11-08 — CopilotKit slots.** `messageView.userMessage` takes our
+  component (typed with `Object.assign(View, CopilotChatUserMessage)`, like
+  the assistant slot) to show task notifications as chips. A slot given as a
+  component receives every prop the default would; given as an object, its
+  props are spread **after** the defaults. The `input` slot as a component
+  wraps `CopilotChatInput` and can supply `onStartTranscribe` /
+  `onFinishTranscribe` itself: CopilotKit shows its voice button only when the
+  runtime has a transcription service (`audioFileTranscriptionEnabled`, an
+  OpenAI one here, switched off), so dictation uses the browser's speech
+  recognition and writes through the input's `onChange`.
+- **2026-11-08 — Lineage and replay are derivations.** Artifacts carry `from`
+  (file, call, trusted script); the rest (the call's lane, the file's maker
+  in the workspace index, the console command, the question) comes from the
+  messages already in the browser. Replay slices the messages of a turn and
+  derives the plan from the last `write_todos` call by then; there is no clock
+  in a saved run, so it steps by message.
+- **2026-11-08 — mermaid:** a `;` inside a sequence-diagram message ends the
+  statement (parse error); use a comma.
+- **2026-11-09 — Reopened threads lose their gen UI (CopilotKit 1.85.0).**
+  Reopening a thread (back from another page, or A → B → A) empties the
+  agent's messages before restoring them. The markdown transport syncs the
+  empty list, sends a removal (empty `createSurface` + `deleteSurface`) for
+  every chat surface of the thread, and the restore's fences are then
+  rejected: `surface id "x" was used before; use a new surfaceId`, shown as
+  "Part of this UI couldn't be shown." `KeepChatSurfaces`
+  (`lib/copilotkit/keep-chat-surfaces.tsx`) drops those removals on the
+  provider's manager; a chat surface renders only in its own reply's fence,
+  so keeping it costs nothing. The dev console prints each rejection as
+  `[generativeUI] operation error in <surface>`.
+- **2026-11-09 — CopilotKit 1.85 virtualizes the chat past 50 rows, and rows
+  overlap.** The virtualizer keeps row heights by position (no item key): when
+  a restore or a wake-up run inserts rows, a reply keeps the height of the row
+  that used to sit there and is not measured again, so the next one is drawn
+  over it (seen at 774 px of content in a 40 px slot). Empty rows also take a
+  100 px placeholder. The chat passes `messageView.children` (`AllMessages` in
+  `chat-dock.tsx`), which mounts every row and turns the virtualizer off (dev
+  logs a warning once); it draws CopilotKit's cursor itself, since that path
+  leaves it out.
+- **2026-11-09 — A MapLibre map removed in the same commit is still in
+  state.** A theme switch removes the old mini-map in its effect's cleanup,
+  and in the same commit another effect can run with the removed map
+  (`map.getSource` → "reading 'getSource'" of undefined; the report reader
+  crashed on a light-theme load). Effects check the map against a ref of the
+  live one.
+- **2026-11-09 — Performance (production build, cold load, local).** Sign-in
+  188 KB of JavaScript (compressed); app pages 1.2–1.75 MB, most of it
+  CopilotKit (its core, markdown renderer and KaTeX), which every page needs
+  for the chat and jobs. MapLibre, ECharts, Mermaid and xyflow load only where
+  they draw. LCP 0.1–1.3 s, main-thread blocking under 150 ms. Better Auth
+  rate-limits rapid sign-ins: a script that signs in a context per page lands
+  some pages on /login.
+- **2026-11-09 — The map's layers belong to one state.** `merge_map` merged
+  layers by id across states, so Texas's `resonance` layer stayed listed on
+  Louisiana's map (no brand data there). A map update for another state now
+  starts the layers over.
+
 ## Charts and dashboards
 
 - **2026-11-05 — Value axes fit their values**: a `share` unit (0-1) keeps the
@@ -410,6 +642,13 @@ within each section.
   feature state.
 - **2026-11-03 — Headless Chrome needs no flags for WebGL here**; forcing
   SwiftShader (`--use-angle=swiftshader`) left the map canvas black.
+- **2026-11-07 — A map made in an effect must reset the state tied to it in
+  the cleanup.** Next keeps the last pages in a hidden `<Activity>` (below):
+  leaving Explore removes the map but keeps `ready`, `revision` and the fit
+  memory, so the next map was painted before its style loaded ("Style is not
+  done loading"), its pointer handlers never attached, and the stage stayed
+  black. `MapCanvas` and `MiniMap` reset them when their map goes.
+  `Map.remove()` does release the WebGL context (`loseContext`).
 
 ## Styling
 
@@ -438,6 +677,10 @@ within each section.
 
 ## Next.js
 
+- **2026-11-07 — With Cache Components, navigating away keeps the page in a
+  hidden React `<Activity>`.** Its effects are cleaned up and run again when
+  the user comes back; its state (and refs) stay. Anything an effect creates
+  must forget, in its cleanup, the state that described it (see Map).
 - **2026-11-01 — Middleware is `proxy.ts` in Next 16** (Node runtime by
   default). Ours only checks the session cookie's presence (Better Auth's
   `getSessionCookie`); pages and routes verify the session themselves.

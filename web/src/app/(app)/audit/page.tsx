@@ -45,6 +45,8 @@ const ACTIONS: Record<string, { label: string; tone: Tone }> = {
   "compliance.block": { label: "LabelGuard blocked a draft", tone: "danger" },
   "material.draft": { label: "Draft saved for MLR", tone: "warning" },
   "material.decision": { label: "MLR gate decision", tone: "accent" },
+  "browser.session": { label: "Browser session", tone: "cyan" },
+  "browser.handoff": { label: "Browser handed to you", tone: "warning" },
 };
 
 const PAGE = 100;

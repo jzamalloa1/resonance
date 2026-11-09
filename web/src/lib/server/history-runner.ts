@@ -7,9 +7,9 @@ import {
   type AgentRunnerRunRequest,
   InMemoryAgentRunner,
 } from "@/lib/copilotkit/runtime";
-import { historyEvents, pendingInterruptsOf, snapshotFromLangGraph, uiState } from "./history-events";
-import { getThreadState } from "./langgraph";
-import { getSnapshot, ownerOf, saveSnapshot } from "./threads";
+import { historyEvents, langchainToAgui, pendingInterruptsOf, snapshotFromLangGraph, uiState } from "./history-events";
+import { getThreadState, type LangGraphThreadState } from "./langgraph";
+import { getSnapshot, ownerOf, saveSnapshot, type ThreadSnapshot } from "./threads";
 
 /**
  * The Local runner, plus durable history.
@@ -22,7 +22,9 @@ import { getSnapshot, ownerOf, saveSnapshot } from "./threads";
  *    (subagent work and reasoning included) into the thread's row;
  *  - on `connect`: serves the in-memory replay when there is one, and
  *    otherwise rebuilds the conversation from the saved snapshot (the agent
- *    server's thread only when there is none yet).
+ *    server's thread only when there is none yet);
+ *  - either way, adds what the agent server did without the browser: a
+ *    background job that finishes wakes the lead with a run of its own.
  *
  * The route claims the thread for its user and checks ownership before
  * either is reached; a thread without an owner row is never restored.
@@ -61,14 +63,29 @@ export class HistoryRunner extends InMemoryAgentRunner {
     const source = super.connect(request);
     return new Observable<BaseEvent>((subscriber) => {
       let replayed = 0;
+      let known: ThreadSnapshot | undefined;
       const sub = source.subscribe({
         next: (event) => {
           replayed += 1;
+          const e = event as BaseEvent & { messages?: unknown[]; snapshot?: Record<string, unknown> };
+          if (e.type === EventType.MESSAGES_SNAPSHOT && e.messages)
+            known = { messages: e.messages, state: known?.state ?? {} };
+          if (e.type === EventType.STATE_SNAPSHOT && e.snapshot && known) known.state = uiState(e.snapshot);
           subscriber.next(event);
         },
         error: (err) => subscriber.error(err),
         complete: () => {
-          if (replayed > 0) return subscriber.complete();
+          if (replayed > 0) {
+            if (!known) return subscriber.complete();
+            const base = known;
+            caughtUp(request.threadId, base)
+              .then((snap) => {
+                if (snap !== base) for (const event of catchUpEvents(request.threadId, snap)) subscriber.next(event);
+                subscriber.complete();
+              })
+              .catch(() => subscriber.complete());
+            return;
+          }
           restore(request.threadId)
             .then((events) => {
               for (const event of events) subscriber.next(event);
@@ -104,6 +121,44 @@ async function restore(threadId: string): Promise<BaseEvent[]> {
   if (!ownerOf(threadId)) return [];
   const live = await getThreadState(threadId);
   const stored = getSnapshot(threadId);
-  const snap = stored ?? (live?.values.messages?.length ? snapshotFromLangGraph(live) : undefined);
+  const snap = stored
+    ? withLater(threadId, stored, live)
+    : live?.values.messages?.length
+      ? snapshotFromLangGraph(live)
+      : undefined;
   return snap ? historyEvents(threadId, snap, pendingInterruptsOf(live)) : [];
+}
+
+/**
+ * `known` plus what the agent server added to the lead's thread since (the
+ * replies to background jobs): its messages that `known` doesn't hold, after
+ * the others, and its state. Saved when anything was added, so the next
+ * reopen has them. Returns `known` itself when nothing was.
+ */
+export function withLater(threadId: string, known: ThreadSnapshot, live: LangGraphThreadState | undefined) {
+  if (!live?.values.messages?.length) return known;
+  const ids = new Set(known.messages.map((m) => (m as { id?: string }).id));
+  const added = langchainToAgui(live.values.messages).filter((m) => !ids.has(m.id));
+  if (!added.length) return known;
+  const snap: ThreadSnapshot = {
+    messages: [...known.messages, ...added],
+    state: { ...known.state, ...uiState(live.values) },
+  };
+  saveSnapshot(threadId, snap);
+  return snap;
+}
+
+export async function caughtUp(threadId: string, known: ThreadSnapshot): Promise<ThreadSnapshot> {
+  return withLater(threadId, known, await getThreadState(threadId));
+}
+
+/** A run that only brings the conversation up to date, after the in-memory replay. */
+function catchUpEvents(threadId: string, snap: ThreadSnapshot): BaseEvent[] {
+  const runId = `catch-up-${threadId}-${Date.now()}`;
+  return [
+    { type: EventType.RUN_STARTED, threadId, runId } as BaseEvent,
+    { type: EventType.MESSAGES_SNAPSHOT, messages: snap.messages } as BaseEvent,
+    { type: EventType.STATE_SNAPSHOT, snapshot: snap.state } as BaseEvent,
+    { type: EventType.RUN_FINISHED, threadId, runId } as BaseEvent,
+  ];
 }

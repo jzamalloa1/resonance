@@ -53,7 +53,7 @@ def test_browser_values_outside_our_key_are_ignored():
 
 def test_specialists_are_declared_with_their_tools():
     config = _definition({CONTEXT_KEY: {"depth": "deep"}}).config
-    specs = {s["name"]: s for s in config["subagents"]}
+    specs = {s["name"]: s for s in config["subagents"] if not s.get("async")}
     assert set(specs) == {
         "epidemiologist",
         "hcp-scout",
@@ -61,6 +61,8 @@ def test_specialists_are_declared_with_their_tools():
         "outcomes-analyst",
         "data-steward",
         "insights-miner",
+        "access-inspector",
+        "writer",
     }
     assert [t.name for t in specs["hcp-scout"]["tools"]] == ["fetch_prescribers"]
     for spec in specs.values():
@@ -75,6 +77,15 @@ def test_specialists_are_declared_with_their_tools():
     assert "execute" in access.deny
     lead_tools = {t.name for t in config["tools"]}
     assert {"fetch_prescribers", "load_datasets", "confirm_schema_mapping", "record_themes"} <= lead_tools
+    # The access inspector browses; it has no shell and no file writes.
+    assert {t.name for t in specs["access-inspector"]["tools"]} >= {"open_page", "hand_off", "finish_browsing"}
+    access = next(m for m in specs["access-inspector"]["middleware"] if m.name == "ToolAccessMiddleware")
+    assert {"execute", "write_file"} <= access.deny
+    # One background job: the region scanner, with its own tools, model and no approvals.
+    (scanner,) = [s for s in config["subagents"] if s.get("async")]
+    assert scanner["name"] == "region-scanner" and [t.name for t in scanner["tools"]] == ["scan_region"]
+    assert scanner["interrupt_on"] == {} and scanner["model"].model == "claude-sonnet-5-5"
+    assert "compare_regions" in lead_tools
     # The lead owns the map; two specialists can publish their own layers.
     assert {"build_area_features", "publish_layer", "set_map_view", "set_weights"} <= lead_tools
     assert "publish_layer" in [t.name for t in specs["epidemiologist"]["tools"]]
@@ -90,3 +101,8 @@ def test_specialists_are_declared_with_their_tools():
     # The analyst's own code waits for the user; the trusted model doesn't.
     assert "execute" in specs["outcomes-analyst"]["interrupt_on"]
     assert "fit_driver_model" not in specs["outcomes-analyst"]["interrupt_on"]
+    # The lead writes and exports the report (so the preview streams); the writer only reads it.
+    assert {"write_report", "read_report", "export_report"} <= lead_tools
+    assert [t.name for t in specs["writer"]["tools"]] == ["read_report"]
+    access = next(m for m in specs["writer"]["middleware"] if m.name == "ToolAccessMiddleware")
+    assert {"execute", "write_file", "edit_file"} <= set(access.deny)

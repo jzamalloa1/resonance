@@ -278,6 +278,15 @@ def test_merge_map_merges_layers_by_id_and_keeps_the_newest_view():
     assert merge_map(None, {"view": {"at": 1}}) == {"view": {"at": 1}}
 
 
+def test_merge_map_starts_the_layers_over_for_another_state():
+    texas = {"state": "TX", "layers": [{"id": "resonance"}, {"id": "prevalence"}, {"id": "layer-x"}]}
+    louisiana = merge_map(texas, {"state": "LA", "layers": [{"id": "prevalence"}, {"id": "prescribers"}]})
+    assert [layer["id"] for layer in louisiana["layers"]] == ["prevalence", "prescribers"]
+    assert louisiana["state"] == "LA"
+    published = merge_map(louisiana, {"layers": [{"id": "layer-y"}]})
+    assert [layer["id"] for layer in published["layers"]] == ["prevalence", "prescribers", "layer-y"]
+
+
 def test_app_context_goes_on_the_latest_user_message():
     value = {"layer": "opportunity", "selected": "78501", "mask": True}
     state = {

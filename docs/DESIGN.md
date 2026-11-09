@@ -220,6 +220,96 @@ the run graph is React Flow.
 - **Downloads** are a card with a file-type tile and the file's facts (rows,
   what was suppressed or masked) beside a primary XLSX button.
 
+## Patterns (Phase 7)
+
+- **The report** is a document column (860 px) for every place it's read: on
+  Explore's stage (a third view beside Map and Dashboard), on its own page,
+  and on paper. A cover card with the aurora hairline, a cyan kicker
+  ("Outreach focus plan · TX · version 3"), the title, the subtitle and up to
+  four highlight stats; the executive summary in a violet-ruled callout;
+  numbered sections ("01" in mono violet beside the heading); figures in
+  framed cards with "Figure 3 · Opportunity, percentile" above and the caption
+  and its source numbers below; numbered references; compliance notes last.
+- **Citations** are superscript violet numbers linking to the reference; a
+  citation the tool couldn't resolve yet (still streaming) is a muted dot.
+  References name publisher, title (italic), vintage, the note and the URL,
+  with "model" and "your data" badges.
+- **Writing live**: the stage keeps the caret in view (it jumps, a few times
+  a second; smooth scrolling per update judders) unless the reader scrolls
+  away from it; the section being written has a faint violet ring and a
+  blinking caret at the end of its text; figures not yet resolved are a soft
+  placeholder ("Drawn when the section is saved"). The chat card says which
+  part is streaming ("Writing “Channel plan and budget”…").
+- **Editing and rating**: each section has a pencil (heading and markdown in
+  place, saved as a new version, then badged "Edited by you") and thumbs that
+  go to the run that wrote it. The page leads with "Back to the
+  conversation" (a button; "All reports" beside it is the quieter way up)
+  and adds a sticky contents list that
+  follows the reading position, versions, Print, PDF and PowerPoint, and the
+  conversation's target list as an attachment.
+- **Paper** is light only: a full cover page, the summary on page two,
+  figures never split across pages, headings kept with their text, a footer
+  with the title, the disclaimer and "page / pages". The deck: a dark cover
+  in the app's colors with an aurora strip, light content slides with a thin
+  aurora rule, text left and the figure right, a references slide.
+- **The gallery** (`/reports`): a card per report with the kicker, title,
+  subtitle, three headline numbers, two lines of the summary, figure counts
+  and PDF/PPTX badges.
+
+## Patterns (Phase 8)
+
+- **Background jobs** live in the command bar, before the run meter: a pill
+  with a radar icon that spins in cyan while jobs work ("3 running", then
+  "3 done"); hidden until a conversation has one. Its popover lists jobs
+  newest first: the title ("Florida scan"), elapsed time, a status badge
+  (Queued, Running with a spinner, Needs you, Done, Failed, Cancelled, Lost),
+  the task in one muted line, a 4 px cyan progress bar with the current step
+  ("CDC PLACES · 948 ZIP areas"; "Writing its report…" once its calls are
+  done), the calls with check marks, then three lines of the report with
+  "The full report" and "Put Florida on the map". In the chat, starting a job
+  is one quiet row and its notification a centered chip ("Florida scan
+  finished"); both open the job in the tray. While the lead answers a job by
+  itself, a glass pill above the input says so.
+- **The inspector's browser** sits under its delegation card: while it works,
+  a small frame with the site's host and "step 3" over the latest screenshot
+  (cross-fading between steps); when it's done, "Browser session · 8 steps"
+  with a horizontal filmstrip of 104 px thumbnails ("2. fill") and "Watch the
+  recording", which opens the WebM in a large dialog. A hand-off is an amber
+  card, "Your turn in the browser", with what to do, where the window opened,
+  that it isn't recorded, and "I'm done, continue" / "Skip this step".
+- **How this was made** says so in words, with its own waypoints icon (the
+  rail's workflow icon is How it works): a violet link under each map layer's
+  description, a bordered chip in a chart's header, and the bare icon only in
+  a dashboard tile's crowded footer. Its popover is a vertical chain with connecting rules: the
+  question (violet), the delegation, the command or trusted script (mono),
+  the file (mono, with its size), the call that drew it; each with who did it.
+- **Replay**: a history button in Mission Control's header (pressed while
+  replaying); a bar under the tabs with the turn picker, back / play / forward,
+  a scrubber and "2/21 Access Inspector: Open page". The run state reads
+  "replay" instead of "idle".
+- **Skills** is a two-column page: the skill list (mono names, read counts,
+  two lines of description) and the selected skill's text with its tables.
+  **How it works** has a tab per architecture doc; both pages carry a
+  "How it works | Skills" switcher in the header, so each is a tab from the
+  other; diagrams sit in framed
+  panels in the app's colors (violet borders, muted lines) and open full size.
+  Both are in the rail's footer.
+
+## Patterns (Phase 9)
+
+- **Forms check themselves.** Sign-in and sign-up are `noValidate`: each
+  field has its own line under it (the hint, or the error in danger red with
+  a red border and `aria-invalid`), the first field with a problem takes the
+  focus, and a field's error clears as you type. The browser's bubbles never
+  show.
+- **Every responsive grid names its phone column** (`grid-cols-1`, which is
+  `minmax(0, 1fr)`). Left implicit, the column grows to its longest
+  unbreakable line (a truncated title) and pushes cards off the screen.
+- **Charts under 480 px wide** show every category label only up to six
+  categories; past that ECharts drops the ones that would collide.
+- **A report figure that fails says so in place** ("This figure couldn't be
+  drawn"); the rest of the report stays.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

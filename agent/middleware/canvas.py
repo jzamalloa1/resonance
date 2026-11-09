@@ -19,6 +19,13 @@ subagent's update reaches the lead when its task returns.
 - ``focus``: the focus areas and prescribers the user approved on the Focus
   board (propose_focus_areas), and the channel plan for them (``plan``: the
   plan artifact and the budget, set by plan_channels). Updates merge by key.
+- ``report``: a pointer to the conversation's current report (id, version,
+  title), set by write_report; the browser fetches that version. Like the
+  dashboard, the report lives in the web app with the user's edits. Calls in
+  the same step (the model sent several) merge: the newest save wins.
+- ``browser``: the access inspector's browser sessions (id, delegation,
+  steps, last page, whether recorded), merged by id; the screenshots and the
+  recording live in the web app.
 """
 
 from __future__ import annotations
@@ -29,8 +36,14 @@ from langchain.agents.middleware import AgentMiddleware, AgentState
 
 
 def merge_map(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
-    """Reducer: keys from the newer update win; layers merge by id, keeping their order."""
+    """Reducer: keys from the newer update win; layers merge by id, keeping their order.
+
+    A map of another state starts its layers over: the last state's layers
+    color areas this map doesn't have.
+    """
     left, right = left or {}, right or {}
+    if right.get("state") and left.get("state") and right["state"] != left["state"]:
+        left = {k: v for k, v in left.items() if k != "layers"}
     out = {**left, **{k: v for k, v in right.items() if k != "layers"}}
     if "layers" in right or "layers" in left:
         layers = {layer["id"]: layer for layer in left.get("layers") or []}
@@ -54,6 +67,22 @@ def merge_focus(left: dict[str, Any] | None, right: dict[str, Any] | None) -> di
     return {**left, **right}
 
 
+def merge_report(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    """Reducer: the newest pointer (latest save) wins."""
+    if not left or not right:
+        return dict(right or left or {})
+    return dict(right) if right.get("at", 0) >= left.get("at", 0) else dict(left)
+
+
+def merge_browser(left: list[dict[str, Any]] | None, right: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Reducer: sessions by id, a later summary of the same session replacing the earlier; the last 20."""
+    merged: dict[str, dict[str, Any]] = {}
+    for session in [*(left or []), *(right or [])]:
+        if isinstance(session, dict) and session.get("id"):
+            merged[session["id"]] = {**merged.get(session["id"], {}), **session}
+    return list(merged.values())[-20:]
+
+
 class CanvasState(AgentState):
     themes: NotRequired[list[dict[str, Any]]]
     map: NotRequired[Annotated[dict[str, Any], merge_map]]
@@ -61,6 +90,8 @@ class CanvasState(AgentState):
     dashboard: NotRequired[dict[str, Any]]
     drivers: NotRequired[dict[str, Any]]
     focus: NotRequired[Annotated[dict[str, Any], merge_focus]]
+    report: NotRequired[Annotated[dict[str, Any], merge_report]]
+    browser: NotRequired[Annotated[list[dict[str, Any]], merge_browser]]
 
 
 class CanvasStateMiddleware(AgentMiddleware):

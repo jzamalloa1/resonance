@@ -12,8 +12,9 @@ export type { Edit } from "./client";
 /**
  * Explore's dashboard: the conversation's dashboard as saved (the agent's
  * versions and the user's), the tiles the agent is writing right now (its
- * update_dashboard call, while the arguments stream), which view is on stage,
- * and the user's edits. The agent sees the layout as app context.
+ * update_dashboard call, while the arguments stream), which view is on stage
+ * (map, dashboard or report), and the user's edits. The agent sees the layout
+ * as app context.
  */
 
 /** Tile widths and heights the agent's tool uses (agent/tools/dashboard.py). */
@@ -31,11 +32,17 @@ export interface DraftTile {
   text?: string;
 }
 
+/** What's on Explore's stage: the map, the dashboard or the report. */
+export type StageView = "map" | "dashboard" | "report";
+
 export interface DashboardStage {
   dashboard: Dashboard | null;
   draft: DraftTile[];
-  view: "map" | "dashboard";
-  setView: (view: "map" | "dashboard") => void;
+  view: StageView;
+  /** The user picks a view (the agent no longer switches it this run). */
+  setView: (view: StageView) => void;
+  /** The agent's work brings a view forward, unless the user picked one this run. */
+  bring: (view: StageView) => void;
   /** Applies an edit and saves it as the user's version (re-applied on a newer version if the agent saved meanwhile). */
   edit: (fn: Edit, note: string) => Promise<void>;
   rename: (title: string) => Promise<void>;
@@ -87,7 +94,7 @@ export function DashboardStageProvider({ children }: { children: ReactNode }) {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const current = useRef<Dashboard | null>(null);
   current.current = dashboard;
-  const [view, setViewState] = useState<"map" | "dashboard">("map");
+  const [view, setViewState] = useState<StageView>("map");
   const [drafts, setDrafts] = useState<Record<string, unknown>>({});
   /** The user picked a view during this run: the agent no longer switches it. */
   const chosen = useRef(false);
@@ -122,9 +129,12 @@ export function DashboardStageProvider({ children }: { children: ReactNode }) {
     if (running) chosen.current = false;
   }, [running]);
 
-  const setView = useCallback((v: "map" | "dashboard") => {
+  const setView = useCallback((v: StageView) => {
     chosen.current = true;
     setViewState(v);
+  }, []);
+  const bring = useCallback((v: StageView) => {
+    if (!chosen.current) setViewState(v);
   }, []);
 
   const setDraft = useCallback((callId: string, args: unknown) => {
@@ -214,6 +224,7 @@ export function DashboardStageProvider({ children }: { children: ReactNode }) {
     draft,
     view,
     setView,
+    bring,
     edit: (fn, note) => save(fn, note),
     rename: (title) => save((t) => t, `Renamed to “${title}”`, title),
     pin,

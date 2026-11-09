@@ -33,7 +33,7 @@ export function QualityCharts({ weekly, weeklyShare }: { weekly: ChartData; week
     [],
   );
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <figure className="glass rounded-panel p-4">
         <figcaption className="mb-1 text-[13px] font-medium text-ink">Ratings per week</figcaption>
         <Chart spec={volume} data={weekly} height={220} dense />

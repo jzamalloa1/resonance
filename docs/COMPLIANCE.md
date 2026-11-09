@@ -4,7 +4,7 @@ How Resonance keeps patient privacy, small cells, the label and promotional
 review in hand. Each control names the code that enforces it and the check
 that holds it there.
 
-_Last updated: 2026-11-06 — Phase 6._
+_Last updated: 2026-11-07 — Phase 7._
 
 ## The controls
 
@@ -13,9 +13,10 @@ _Last updated: 2026-11-06 — Phase 6._
 | **PHI shield** | Scans every upload; blocks patient-level identifiers, redacts free text, flags small cells | `agent/compliance/phi.py`, run by the bridge's `/scan` | `agent/tests/test_phi.py` |
 | **Small-cell suppression** | Counts 1-10 are blanked (or shown as "<11") in everything published | `agent/compliance/suppression.py` and the paths below | `test_map.py`, `test_charts.py`, `test_compliance.py` |
 | **Hard constraints** | The user's rules (memories) exclude areas from scores and rankings, and set the label | `agent/compliance/constraints.py` ⇄ `web/src/lib/memories/rules.ts` | parity fixture `constraints-parity.json` (pytest + `verify-map.ts`) |
-| **LabelGuard** | Off-label populations and indications: blocks drafts, flags replies | `agent/compliance/label.py`, `agent/middleware/label_guard.py`, bridge `/label-check` | `test_compliance.py`, `bridge/tests/test_geo.py` |
+| **LabelGuard** | Off-label populations and indications: blocks drafts and reports, flags replies | `agent/compliance/label.py`, `agent/middleware/label_guard.py`, bridge `/label-check` | `test_compliance.py`, `test_report.py`, `bridge/tests/test_geo.py` |
 | **MLR gate** | Every outreach draft waits for the user, and is saved only as a watermarked DRAFT | `agent/tools/materials.py` (`interrupt_on`), the approval card | `test_compliance.py`; live check |
-| **Audit log** | Uploads, blocks, runs, every tool call, memories, ratings, LabelGuard events, MLR and focus decisions, exports and their downloads | `web/src/lib/server/audit.ts`, the run log (`runs.ts`), `/api/internal/audit` | `verify-routes.ts` |
+| **Audit log** | Uploads, blocks, runs, every tool call, memories, ratings, LabelGuard events, MLR and focus decisions, report versions and restores, exports and their downloads | `web/src/lib/server/audit.ts`, the run log (`runs.ts`), `/api/internal/audit` | `verify-routes.ts` |
+| **Citations** | Every number in a report cites its dataset (and vintage) or the model that made it; unknown sources are dropped and named back to the agent | `agent/tools/report.py` | `test_report.py`, `verify-reports.ts` |
 | **Demo mask** | Prescriber names become NPI labels on screen and in the agent's words | `web/src/lib/mask.ts`, app context | `verify-map.ts` |
 
 ## Small cells: every path out (the Phase 5 audit)
@@ -36,7 +37,8 @@ user's own data, inside their conversation, and are not published.
 | `fit_driver_model` → the driver model (`drivers` artifact) | expected and untapped NBRx (model estimates) | fitted on the suppressed area table only: an area with 1-10 NBRx was never seen, its actual counted as 10, so no estimate can back out a small count |
 | `plan_channels` → the plan (`plan` artifact) | curve ceilings (estimates) | built from suppressed tables and aggregates; no observed counts published |
 | `export_target_list` → the XLSX target list | brand Rx per prescriber | **added in Phase 6**: 1-10 shows as "<11" and its share is left blank; names left out under the demo mask; creation and every download audited |
-| Exports (PDF, PPTX) | — | Phase 7: they will read the suppressed artifacts only |
+| `write_report` → the report (and its versions) | headline numbers, stats figures, the focus-area table, prose | **Phase 7**: highlights and stats go through `suppress_stat`; the area table keeps only population, index, untapped estimate and look-alike columns (no brand counts); figures are the suppressed artifacts by id; prose: instructions + the `outreach-plan-memo` skill |
+| Report exports (PDF, PPTX) | what the report shows | **Phase 7**: printed from the report page itself, so they carry exactly the suppressed figures and text; the demo mask carries into the files; creation and downloads audited |
 
 Zero is shown: an absence identifies no one. Rates computed from blanked
 counts are blank too.
@@ -75,7 +77,10 @@ A mention negated earlier in its sentence ("not for children", "excluding
 pediatric practices") is fair balance and passes. In replies, only sentences
 about outreach are checked, so describing an area ("18% of residents are
 under 18") is not a finding. Off-label drafts are blocked before the tool runs;
-off-label replies get a flag under them. Both are audited. With no label
+off-label replies get a flag under them. Reports (`write_report`) are checked
+like replies, sentence by sentence where they plan outreach, but an off-label
+sentence blocks the save: the agent revises before anything is written. All
+are audited. With no label
 saved, LabelGuard is idle and the Memories page says so.
 
 ## The MLR gate
@@ -98,3 +103,30 @@ approved by the user on the Focus board before any plan or target list is
 built; the approval is audited (`focus.decision`). Code the outcomes analyst
 writes itself waits for the user, who reads it first; the trusted model and
 plan scripts run without asking and stream to the Console.
+
+## Reports
+
+A report is an internal planning document, never promotional copy: it says so
+on its cover and in its compliance notes, and patient- or HCP-facing pieces
+are only named there, for the MLR gate. Every number cites a dataset with its
+vintage, the brand's own data room, or a model fitted in the conversation
+(`model:drivers`, `model:plan`), and the references list them. Figures are
+frozen when written (the weights, the focus, the budget), so a report doesn't
+change after the fact; edits and restores are new versions, kept and audited.
+The PDF and the deck are printed from the report page by a headless browser
+holding a five-minute pass for that one report and its user's own data.
+
+## Background scans and the browser (Phase 8)
+
+Region scans use public data only and the same small-cell rule as the map:
+counts of people per area are blanked from 1 to 10 before ranking, and the
+user's hard constraints rule areas out of the ranking as they do on the map.
+There is no brand data outside the home state, so a scan never speaks of
+resonance or sales.
+
+The access inspector's browser reads public payer sites only: it refuses
+localhost and private networks on every request, never types a password (its
+fill tool refuses password fields), and hands any sign-in to the user in a
+window on their own machine that is not recorded. Every session (start, end,
+each recording watched) and every hand-off is in the audit log; screenshots
+and recordings belong to the conversation's owner.

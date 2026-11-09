@@ -218,7 +218,7 @@ export function Styleboard() {
         title="Charts"
         note="One example of every ChartSpec kind, drawn by ECharts from the tokens above: the agent's charts in the chat, dashboard tiles and the Explore quadrant all come from here. Each has a table view; the quadrant brushes (drag a box) and so do the parallel axes (drag along one)."
       >
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {SAMPLES.map((s) => (
             <Panel key={s.spec.title} className="p-4">
               <SampleChart sample={s} />
@@ -307,7 +307,7 @@ export function Styleboard() {
           <div className="aurora-backdrop">
             <span />
           </div>
-          <div className="relative grid gap-4 lg:grid-cols-2">
+          <div className="relative grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel strong>
               <PanelHeader title="Lanes" actions={<Badge tone="cyan">3 working</Badge>} />
               <div className="space-y-2 p-3">

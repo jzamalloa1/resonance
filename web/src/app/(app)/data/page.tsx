@@ -42,7 +42,7 @@ async function Sources() {
         title="Public data"
         description="Fetched by the agents' tools in the agent process (the sandbox has no internet), cached, and cited with their vintage in every answer."
       >
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {sources.map((s) => (
             <li key={s.id} className="rounded-xl border border-line bg-hover/50 p-3">
               <p className="flex items-start gap-2 text-[13px] font-medium text-ink">

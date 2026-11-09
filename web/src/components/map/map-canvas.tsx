@@ -331,6 +331,9 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
   /** Bumped on every style load: sources come back empty and must be refilled. */
   const [revision, setRevision] = useState(0);
   const [tip, setTip] = useState<Tip | null>(null);
+  /** The camera fit last made (its key), and the last fit itself (re-fit when the panels move). */
+  const fitted = useRef<string | null>(null);
+  const lastFit = useRef<{ box: Box; options: FitOptions; at: number } | null>(null);
   const paddingRef = useRef(padding);
   paddingRef.current = padding;
   const theme = stage.theme;
@@ -377,10 +380,18 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
       // Dev builds expose the map for scripted checks (web/scripts, screenshots).
       if (process.env.NODE_ENV !== "production") (window as unknown as { __rsMap?: MapLibreMap }).__rsMap = m;
     })();
+    // Leaving Explore keeps the page (Next keeps the last routes in a hidden
+    // <Activity>): the map goes but state stays, so forget everything tied to
+    // this map, or the next one would be painted before its style loads.
     return () => {
       cancelled = true;
       mapRef.current?.remove();
       mapRef.current = null;
+      fitted.current = null;
+      lastFit.current = null;
+      setReady(false);
+      setRevision(0);
+      setTip(null);
     };
   }, []);
 
@@ -394,7 +405,6 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
 
   // The panels' room changed: re-fit a recent fit (its zoom depends on the
   // padding), otherwise just slide the view over.
-  const lastFit = useRef<{ box: Box; options: FitOptions; at: number } | null>(null);
   useEffect(() => {
     const m = mapRef.current;
     if (!m) return;
@@ -550,7 +560,6 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
   }, [stage.drive, revision]);
 
   // ------------------------------------------------------------ camera
-  const fitted = useRef<string | null>(null);
   const view = stage.view;
   useEffect(() => {
     const m = mapRef.current;

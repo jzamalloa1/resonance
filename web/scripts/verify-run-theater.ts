@@ -9,10 +9,13 @@
  */
 import type { Message } from "@ag-ui/core";
 import { readUsage, summarize } from "../src/lib/agent/pricing";
+import { type Job, jobState, jobTitle, readJobNotice } from "../src/lib/jobs/read";
 import { applyConsoleEvent, type ConsoleCommand, commandsFromMessages, mergeConsole } from "../src/lib/run/console";
 import { lastQuestion, leadCalls, readReasoning, readTodos } from "../src/lib/run/derive";
 import { buildGraph } from "../src/lib/run/graph";
 import { deriveLanes, isSubagentMessage, withoutSubagentRows } from "../src/lib/run/lanes";
+import { lineage } from "../src/lib/run/lineage";
+import { describeStep, todosUpTo, turnsOf } from "../src/lib/run/replay";
 import { summarizeResult } from "../src/lib/run/tools";
 import { groupFiles, mergeWorkspace } from "../src/lib/run/workspace";
 
@@ -241,6 +244,96 @@ check(
   summarizeResult("fetch_prescribers", JSON.stringify({ prescribers: 14695, files: ["/a/x.csv", "/a/y.csv"] })) ===
     `${(14695).toLocaleString()} prescribers → y.csv`,
   "tool cards: a fetch result reads as rows and file",
+);
+
+// "How this was made": a chart the lead drew from a file the epidemiologist's command wrote.
+const drawn = [
+  ...messages,
+  {
+    id: "a2",
+    role: "assistant",
+    content: "",
+    toolCalls: [call("chart-1", "render_chart", { path: "/workspace/out/burden.parquet", spec: { kind: "bar" } })],
+  },
+] as unknown as Message[];
+const chain = lineage(
+  { path: "/workspace/out/burden.parquet", call: "chart-1" },
+  drawn,
+  deriveLanes(drawn),
+  { sandbox: "box", files: { "/workspace/out/burden.parquet": { size: 2048, mtime: 1, by: { call: "e-ex" } } } },
+  [{ id: "x", call: "e-ex", command: "python burden.py", start: 0, end: 1, exitCode: 0, out: [] }],
+);
+check(
+  chain.map((s) => s.kind).join(">") === "question>delegation>command>file>call" &&
+    chain[0].label.startsWith("Where else") &&
+    chain[2].label === "python burden.py" &&
+    chain[2].by === "Epidemiologist" &&
+    chain[3].detail === "2.0 KB",
+  "lineage: question, delegation, the command that wrote the file, the file, the chart",
+);
+check(
+  lineage({ path: "/x.csv", call: "missing" }, [], [], { sandbox: null, files: {} }, [])
+    .map((s) => s.kind)
+    .join() === "file",
+  "lineage: a call this conversation doesn't hold leaves just the file",
+);
+
+// Replay: turns split at the user's questions (not job notifications); the plan as it stood.
+const replayed = [
+  ...drawn,
+  { id: "n1", role: "user", content: [{ type: "text", text: "<task-notification>…" }] },
+  { id: "u2", role: "user", content: "And Florida?" },
+  {
+    id: "a3",
+    role: "assistant",
+    content: "",
+    toolCalls: [call("todo-2", "write_todos", { todos: [{ content: "Scan FL", status: "in_progress" }] })],
+  },
+] as unknown as Message[];
+const turns = turnsOf(replayed);
+check(
+  turns.length === 2 && turns[0].end === drawn.length + 1 && turns[1].question === "And Florida?",
+  "replay: a turn per question, a job's notification inside the turn",
+);
+check(
+  todosUpTo(replayed)[0]?.content === "Scan FL" && todosUpTo(replayed.slice(0, 3)).length === 0,
+  "replay: the plan is the last write_todos up to the point",
+);
+check(
+  describeStep(replayed, 2) === "Resonance: Plan, asked the Epidemiologist, asked the HCP Scout" &&
+    describeStep(replayed, 4).startsWith("Epidemiologist:"),
+  `replay: steps say who did what (${describeStep(replayed, 2)} / ${describeStep(replayed, 4)})`,
+);
+
+// Background jobs: notifications show as chips, scans are named by their state.
+const notice = readJobNotice([
+  { type: "text", text: "An async subagent task you started has an update.\n" },
+  {
+    type: "text",
+    text: "<task-notification>\n<task-id>job-1</task-id>\n<agent-name>region-scanner</agent-name>\n<status>success</status>\n",
+  },
+]);
+check(
+  notice?.taskId === "job-1" && notice.status === "success" && readJobNotice("Scan Florida, please") === null,
+  "jobs: a task notification is read, the user's words are not",
+);
+const scan: Job = {
+  id: "job-1",
+  agent: "region-scanner",
+  status: "running",
+  task: "Scan GA like TX.",
+  createdAt: null,
+  updatedAt: null,
+  steps: [],
+  progress: [],
+  result: null,
+};
+check(
+  jobState(scan) === "GA" &&
+    jobTitle({ ...scan, steps: [{ id: "c", name: "scan_region", args: "LA · like TX", status: "done" }] }) ===
+      "Louisiana scan" &&
+    jobTitle({ ...scan, agent: "general-purpose", task: "Summarize" }) === "general purpose",
+  "jobs: a scan is named for its state, from its call before its task",
 );
 
 console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASS");

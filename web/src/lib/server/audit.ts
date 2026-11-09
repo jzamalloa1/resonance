@@ -31,6 +31,10 @@ export type AuditAction =
   | "artifact.publish"
   | "dashboard.save"
   | "dashboard.delete"
+  | "report.save"
+  | "report.restore"
+  | "report.delete"
+  | "report.export"
   | "agent.tool"
   | "memory.save"
   | "memory.update"
@@ -43,7 +47,9 @@ export type AuditAction =
   | "material.decision"
   | "focus.decision"
   | "export.create"
-  | "export.download";
+  | "export.download"
+  | "browser.session"
+  | "browser.handoff";
 
 export interface AuditEntry {
   userId?: string | null;

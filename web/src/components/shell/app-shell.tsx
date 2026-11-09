@@ -5,8 +5,11 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
 import type { GenerativeUIConfig } from "@/lib/copilotkit/genui";
+import { KeepChatSurfaces } from "@/lib/copilotkit/keep-chat-surfaces";
+import { NoStateRenders } from "@/lib/copilotkit/no-state-renders";
 import { CopilotKit } from "@/lib/copilotkit/react";
 import { GENUI_THEME, resonanceUI } from "@/lib/genui/catalog";
+import { JobsProvider } from "@/lib/jobs/jobs";
 import { LiveRunProvider } from "@/lib/run/live";
 import {
   AGENT_ID,
@@ -199,21 +202,29 @@ export function AppShell({
           useSingleEndpoint={false}
           enableInspector={process.env.NEXT_PUBLIC_ENABLE_INSPECTOR === "true"}
           headers={headers}
+          // The chat and every panel reading the agent redraw at most every
+          // 50 ms (the first and last update always land): a streamed token
+          // per redraw costs more than the eye gains.
+          defaultThrottleMs={50}
           // Native generative UI over the markdown transport: the agent writes
           // ```a2ui fences against our catalog, which it knows from its own
           // prompt (agent/genui/catalog.md), so the browser sends none.
           generativeUI={GENERATIVE_UI}
         >
+          <NoStateRenders />
+          <KeepChatSurfaces />
           <LiveRunProvider>
-            <div className="flex h-dvh overflow-hidden bg-bg">
-              <Rail />
-              <div className="relative min-w-0 flex-1">
-                <TopBar />
-                <div className="absolute inset-0">{children}</div>
+            <JobsProvider>
+              <div className="flex h-dvh overflow-hidden bg-bg">
+                <Rail />
+                <div className="relative min-w-0 flex-1">
+                  <TopBar />
+                  <div className="absolute inset-0">{children}</div>
+                </div>
               </div>
-            </div>
-            <MobileNav />
-            <CommandPalette />
+              <MobileNav />
+              <CommandPalette />
+            </JobsProvider>
           </LiveRunProvider>
         </CopilotKit>
       </TooltipProvider>

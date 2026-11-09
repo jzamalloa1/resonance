@@ -62,7 +62,8 @@ export function StatBody({ stat }: { stat: Stat }) {
           <span className="text-[30px] leading-none font-semibold tracking-[-0.02em] text-ink">
             {value === null
               ? String(stat.value)
-              : formatValue(value, stat.unit === "index" ? undefined : stat.unit, "compact")}
+              : // Its own units ("NBRx/yr") go small beside the number, not into it.
+                formatValue(value, ["%", "$", "share"].includes(stat.unit ?? "") ? stat.unit : undefined, "compact")}
           </span>
           {stat.unit && !["%", "$", "share"].includes(stat.unit) ? (
             <span className="text-[12px] text-muted">{stat.unit}</span>

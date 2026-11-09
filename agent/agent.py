@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from agent_core.context import depth_of, factory_context
 from agent_core.models import active_provider, describe, model_for
-from agent_core.subagents import subagents
+from agent_core.subagents import region_scanner, subagents
 from copilotkit import CopilotKitMiddleware
 from deepagents import SubAgent
 from langchain.agents.middleware import TodoListMiddleware
@@ -40,6 +40,8 @@ from tools.map import MAP_TOOLS, MAP_WRITING_TOOLS
 from tools.materials import MATERIAL_INTERRUPTS, MATERIAL_TOOLS
 from tools.modeling import MODEL_INTERRUPTS, MODEL_TOOLS, MODEL_WRITING_TOOLS
 from tools.publicdata import PUBLIC_DATA_TOOLS, WRITING_TOOLS
+from tools.regions import REGION_TOOLS
+from tools.report import REPORT_TOOLS
 
 #: LangGraph assistant id == CopilotKit agentId. The `name=` below must repeat it
 #: as a literal: `mda build` rejects anything but a static string there.
@@ -61,9 +63,10 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         model=model_for(active_provider(), role, True),
         # The lead can fetch on its own (Quick mode rarely delegates); in Deep
         # mode it hands pulls to the specialists, in parallel. It owns the map,
-        # the charts in the chat, the dashboard, the focus plan and outreach
-        # drafts; it can fit the driver model itself or hand modeling to the
-        # outcomes analyst.
+        # the charts in the chat, the dashboard, the focus plan, outreach
+        # drafts and the report (it writes the report itself, so the preview
+        # streams: subagents don't stream); it can fit the driver model itself
+        # or hand modeling to the outcomes analyst, and review to the writer.
         tools=[
             *PUBLIC_DATA_TOOLS,
             *DATA_ROOM_TOOLS,
@@ -73,8 +76,13 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             *DASHBOARD_TOOLS,
             *MATERIAL_TOOLS,
             *MODEL_TOOLS,
+            *REPORT_TOOLS,
+            *REGION_TOOLS,
         ],
-        subagents=[*specialists],
+        # The region scanner runs in the background (its own graph and thread,
+        # the same sandbox): the lead starts one per state with
+        # start_async_task and is woken when each is done.
+        subagents=[*specialists, {**region_scanner(), "name": "region-scanner", "async": True}],
         # Approvals are per tool call: the schema mapper, the Focus board and
         # the MLR gate wait for the user.
         interrupt_on={**INTERRUPT_ON, **MODEL_INTERRUPTS, **MATERIAL_INTERRUPTS},
@@ -85,12 +93,13 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         #   2. Todo list       — `write_todos` + `todos` state (the Plan board).
         #                        Neither MDA nor deepagents' default adds it.
         #   3. Canvas state    — declares what agents publish for the UI (themes,
-        #                        map, weights, dashboard, drivers, focus).
+        #                        map, weights, dashboard, drivers, focus, report).
         #      App context     — what the user sees on the map and dashboard, on
         #                        the latest user message (not the system prompt:
         #                        caching).
-        #      LabelGuard      — checks outreach drafts against the user's label
-        #                        before they run, and flags off-label replies.
+        #      LabelGuard      — checks outreach drafts and reports against the
+        #                        user's label before they run, and flags
+        #                        off-label replies.
         #      Tool errors     — a failing tool becomes its result, not a dead run.
         #   4. Workspace       — the sandbox file index and Console events, around
         #                        every tool call that can touch files.

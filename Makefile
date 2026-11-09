@@ -3,7 +3,7 @@
 # The MDA CLI runs pinned through uvx, so this repo never upgrades the shared
 # `mda` uv tool other projects on this machine use. Keep MDA_VERSION in step
 # with agent/pyproject.toml.
-MDA_VERSION := 0.10.0
+MDA_VERSION := 0.10.2
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
@@ -24,6 +24,9 @@ help:
 install:
 	uv sync --all-packages
 	cd web && npm ci
+	# The access inspector records its browser sessions: Playwright's ffmpeg
+	# (a small download into Playwright's cache; Chrome itself is the installed one).
+	cd web && npx playwright-core install ffmpeg
 
 dev:
 	uv run honcho start
@@ -55,6 +58,7 @@ check-web:
 	cd web && npm run verify:run-theater
 	cd web && npm run verify:map
 	cd web && npm run verify:plan
+	cd web && npm run verify:reports
 	cd web && npm run verify:charts
 	cd web && npm run genui:check
 	@cd agent && uv run --quiet python -m publicdata.catalog | diff -q - ../web/src/lib/generated/sources.json > /dev/null && echo "sources.json: up to date" || { echo "web/src/lib/generated/sources.json is stale: make generated"; exit 1; }

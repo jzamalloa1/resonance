@@ -25,6 +25,8 @@ export interface BuildInput {
   focus?: string | null;
   /** A small tile: fewer labels, no corner text. */
   dense?: boolean;
+  /** Drawn under 480 px wide (a phone): only a few category labels fit. */
+  narrow?: boolean;
 }
 
 export interface Built {
@@ -343,7 +345,7 @@ function bar(input: BuildInput, frame: Frame, rows: number[]): Built {
     categories,
     horizontal
       ? { inverse: true, axisLabel: barLabels(theme, true) }
-      : categories.length <= 12
+      : categories.length <= (input.narrow ? 6 : 12)
         ? { axisLabel: { ...barLabels(theme, false), interval: 0, width: 84, overflow: "break", hideOverlap: false } }
         : {},
   );

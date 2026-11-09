@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from agent_core import app_api
 from analytics.charts import ChartSpec, check_spec
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from middleware import genui
 from middleware.app_context import DASHBOARD, AppContextMiddleware
 from pydantic import ValidationError
@@ -173,13 +173,37 @@ def test_generative_ui_catalog_goes_into_the_system_prompt_once():
     assert block.startswith("# Showing UI in your replies") and "AreaTable" in block and "<!--" not in block
 
     class Request:
-        def __init__(self, system_prompt):
-            self.system_prompt = system_prompt
+        def __init__(self, system_prompt, messages=()):
+            self.system_prompt, self.messages = system_prompt, list(messages)
 
-        def override(self, system_prompt):
-            return Request(system_prompt)
+        def override(self, system_prompt=None, messages=None):
+            return Request(system_prompt or self.system_prompt, self.messages if messages is None else messages)
 
     once = genui.GenerativeUIPromptMiddleware._merge(Request("You are Resonance."))
     twice = genui.GenerativeUIPromptMiddleware._merge(once)
     assert once.system_prompt.startswith("You are Resonance.\n\n# Showing UI")
     assert twice.system_prompt == once.system_prompt
+    assert '"version":"1.0"' in block and '"v1.0"' not in block
+
+
+def test_old_generative_ui_versions_in_the_leads_history_become_current():
+    old = '```a2ui\n{"version":"v1.0","createSurface":{"surfaceId":"s"}}\n```'
+    history = [
+        HumanMessage('say "v1.0"'),
+        AIMessage(old, id="a"),
+        AIMessage([{"type": "text", "text": old}, {"type": "tool_use", "id": "t", "name": "x", "input": {}}], id="b"),
+    ]
+    out = genui.current_versions(history)
+    assert out[0] is history[0]
+    assert out[1].content == old.replace('"v1.0"', '"1.0"') and out[1].id == "a"
+    assert out[2].content[0]["text"] == out[1].content and out[2].content[1] == history[2].content[1]
+    assert history[1].content == old
+    fresh = [AIMessage(old.replace('"v1.0"', '"1.0"'))]
+    assert genui.current_versions(fresh) is fresh
+
+
+def test_a_stat_in_percent_must_be_a_percent():
+    with pytest.raises(ValidationError, match="not a percent"):
+        dash.StatIn(value=34436, unit="%", delta=6)
+    assert dash.StatIn(value=18.6, unit="%").unit == "%"
+    assert dash.StatIn(value=34436, delta=6, delta_unit="%").unit is None

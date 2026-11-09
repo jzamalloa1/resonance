@@ -7,24 +7,39 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
-first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
-brand data built from real public data (CMS, CDC, Census). Not medical advice.
+Built on **Managed Deep Agents 0.10.2** (LangChain) and **CopilotKit 1.85**
+(its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
+("Velarin") with synthetic brand data built from real public data (CMS, CDC,
+Census). Not medical advice.
 
-> Status: **Phase 4 — generative UI, charts and dashboards** (on `dev`; last
-> release v0.2.0). The agent draws interactive charts in the chat (ECharts:
-> trends with a forecast band, need-vs-resonance quadrants, funnels…), builds
-> dashboards tile by tile on a canvas the user rearranges (every version
-> kept), and answers with generated UI (CopilotKit's native a2ui: area and
-> prescriber cards, ranked area tables). Charts over ZIP areas cross-filter
-> the map. Before that: the map stage with client-side scoring, uploads
-> through a PHI shield, five specialists, the sandbox explorer and console.
-> See [the roadmap](#roadmap).
+What it does, in the order a demo shows it ([docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)):
+
+- **Data room:** the brand team's files pass a PHI shield (patient identifiers
+  blocked, small cells flagged); a data steward maps their columns, with your
+  approval.
+- **Map stage:** where the brand resonates by ZIP area, prescribers, drive
+  times to endocrinologists, weights you move to re-score the map in the
+  browser.
+- **Why, and where next:** a driver model (gradient boosting + SHAP) in the
+  sandbox, look-alike whitespace, focus areas you approve on a Focus board, a
+  channel plan with response curves and a budget optimizer, a target list.
+- **Rules that hold:** memories and hard constraints (the label, a 45-minute
+  drive) enforced in scoring; LabelGuard on replies; an MLR gate on drafts.
+- **Dashboards and reports** built live: every number cited to its dataset and
+  vintage, every version kept, PDF and PowerPoint exports.
+- **Background work:** other states scanned by async subagents in a jobs tray;
+  an access inspector that checks formularies in a recorded browser and hands
+  you the window when a page needs you.
+- **Run Theater:** Mission Control shows every run as it happens (graph,
+  lanes, plan, sandbox files, console, reasoning), replays any past turn, and
+  traces any layer or chart back to the question that made it. How it works
+  and Skills show the architecture and the method the agent follows.
 
 ## Quickstart
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) ≥ 0.13, Node ≥ 22, Google Chrome
-(for headless checks and PDF export).
+(for headless checks, PDF export and the access inspector's browser;
+`make install` adds the video encoder its recordings need).
 
 ```bash
 make install            # uv workspace (Python 3.14) + web dependencies
@@ -44,7 +59,9 @@ state's Part D prescribers) into `data/cache/` (gitignored); later runs are
 instant. The demo pack is committed; `make demo-pack` regenerates it,
 byte-identical, from the same public data. The design system, with a gallery
 of every chart kind, is at `/styleboard`. Try "Build a brand performance
-dashboard for Velarin in Texas" once the demo pack is mapped.
+dashboard for Velarin in Texas" once the demo pack is mapped, and "Write the
+outreach focus plan for the brand team" once you've approved focus areas and a
+channel plan. Reports are at `/reports`.
 
 ## How it fits together
 
@@ -63,13 +80,15 @@ validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 agent/   Managed Deep Agent: agent.py (factory), instructions.md, agent_core/, middleware/,
-         tools/ (data room, public data, map, charts, dashboard), skills/, publicdata/ (fetch + cache),
+         tools/ (data room, public data, map, charts, dashboard, modeling, report), skills/,
+         publicdata/ (fetch + cache),
          analytics/ (area features, opportunity score, ChartSpec), compliance/ (PHI shield, small-cell
          suppression), genui/ (the UI catalog prompt, generated), trusted/, sandbox/
 bridge/  workspace bridge (FastAPI, 127.0.0.1): PHI shield for uploads, sandbox previews,
          map shapes and drive times
 web/     Next.js 16 app + CopilotKit runtime route, accounts, data room, map stage, charts,
-         dashboards, generated UI catalog, SQLite (data/resonance.sqlite)
+         dashboards, Focus board, reports (reader, print page, PDF/PPTX export), generated UI
+         catalog, SQLite (data/resonance.sqlite)
 data/    demo/ (Velarin pack generator + pack), cache/, uploads/ and artifacts/ (gitignored)
 docs/    architecture diagrams, stack notes, spikes, data sources
 ```
@@ -80,7 +99,8 @@ docs/    architecture diagrams, stack notes, spikes, data sources
 make check     # zero model calls: ruff, pytest (agent, PHI shield, map, charts, dashboards, bridge),
                # mda build, tsc, Biome, adapter replay, route/ownership/artifact/dashboard checks,
                # Run Theater derivations, map checks (scorer parity, ramps), chart checks (spec
-               # parity, mark rules), generated files up to date, one @ag-ui/client
+               # parity, mark rules), plan (optimizer parity), reports (the agent's doc, markdown,
+               # live preview, deck), generated files up to date, one @ag-ui/client
 make generated # rewrite generated files (the agent's UI catalog prompt, the web's source list)
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build
@@ -96,13 +116,17 @@ make mermaid   # render and validate every diagram
 
 ## Roadmap
 
-0. Scaffold + spikes — done
+0. Scaffold + spikes
 1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
-2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console — done
+2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console
 3. Map stage: artifacts, layers, weights with client-side scoring, inspector, drive times, demo mask → **v0.2.0**
-4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards — on `dev`
+4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards
 5. Memories, feedback, compliance
-6. Modeling: drivers, look-alikes, focus board, outreach plan → v0.3.0
-7. Reports (PDF, PPTX, XLSX)
-8. Newest-feature showcase: background region scans, browser formulary checks, lineage, replay
-9. Polish → v1.0.0
+6. Modeling: drivers, look-alikes, focus board, outreach plan → **v0.3.0**
+7. Reports: written live, cited, versioned; PDF and PowerPoint
+8. Showcase: background region scans, browser formulary checks, lineage, replay, Skills, How it works
+9. Polish, demo script → **v1.0.0**
+
+After v1.0: NPPES specialties, Open Payments and Overture venues in the
+prescriber and area views; the MDA hosted browser in place of the local one
+once the LangSmith sandbox can reach the web (an egress exemption).

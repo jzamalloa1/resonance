@@ -24,7 +24,7 @@ export function PageFrame({
       </div>
       <div className={cn("relative mx-auto px-4 pt-8 md:px-8", wide ? "max-w-6xl" : "max-w-4xl")}>
         <header className="mb-7 flex flex-wrap items-end gap-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,24rem)] flex-1">
             <h1 className="text-[26px] font-semibold tracking-[-0.025em] text-ink">{title}</h1>
             {description ? (
               <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-muted">{description}</p>

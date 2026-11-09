@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useMemo } from "react";
+import { HowMade } from "@/components/mission/how-made";
 import { normalizeData, parseSpec } from "@/lib/charts/spec";
 import { useArtifact } from "@/lib/geo/data";
 import { useOptionalMapStage } from "@/lib/geo/stage";
@@ -22,6 +23,8 @@ export function ChartArtifact({
   dense,
   fill,
   actions,
+  still,
+  onReady,
   className,
 }: {
   id: string;
@@ -30,10 +33,14 @@ export function ChartArtifact({
   /** Fill a dashboard tile. */
   fill?: boolean;
   actions?: ReactNode;
+  /** A report's figure: not linked to the map. */
+  still?: boolean;
+  onReady?: () => void;
   className?: string;
 }) {
   const { data: artifact, error } = useArtifact(id);
-  const stage = useOptionalMapStage();
+  const live = useOptionalMapStage();
+  const stage = still ? null : live;
   // Parsed once per artifact: a new spec or data object redraws the chart (and drops its brush).
   const parsed = useMemo(() => (artifact ? parseSpec(artifact.meta.spec) : null), [artifact]);
   const data = useMemo(() => (artifact ? normalizeData(artifact.data) : null), [artifact]);
@@ -62,12 +69,22 @@ export function ChartArtifact({
       className={className}
       sources={(artifact.meta.sources as SourceRef[] | undefined) ?? null}
       suppressed={artifact.meta.suppressed ?? null}
-      actions={actions}
+      actions={
+        still || !artifact.meta.from ? (
+          actions
+        ) : (
+          <>
+            <HowMade from={artifact.meta.from} variant={fill ? "icon" : "chip"} />
+            {actions}
+          </>
+        )
+      }
       selected={linked ? (stage?.crossfilter?.keys ?? null) : null}
       focus={linked ? stage?.selected : null}
       brush={linked && BRUSHABLE.has(spec.kind) ? "rect" : null}
       onBrush={linked ? (keys) => stage?.setCrossfilter(keys, spec.title) : undefined}
       onPick={linked ? (key) => stage?.select(key) : undefined}
+      onReady={onReady}
     />
   );
 }
