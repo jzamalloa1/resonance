@@ -556,6 +556,21 @@ within each section.
   in a saved run, so it steps by message.
 - **2026-11-08 — mermaid:** a `;` inside a sequence-diagram message ends the
   statement (parse error); use a comma.
+- **2026-11-09 — Reopened threads lose their gen UI (CopilotKit 1.85.0).**
+  Reopening a thread (back from another page, or A → B → A) empties the
+  agent's messages before restoring them. The markdown transport syncs the
+  empty list, sends a removal (empty `createSurface` + `deleteSurface`) for
+  every chat surface of the thread, and the restore's fences are then
+  rejected: `surface id "x" was used before; use a new surfaceId`, shown as
+  "Part of this UI couldn't be shown." `KeepChatSurfaces`
+  (`lib/copilotkit/keep-chat-surfaces.tsx`) drops those removals on the
+  provider's manager; a chat surface renders only in its own reply's fence,
+  so keeping it costs nothing. The dev console prints each rejection as
+  `[generativeUI] operation error in <surface>`.
+- **2026-11-09 — The map's layers belong to one state.** `merge_map` merged
+  layers by id across states, so Texas's `resonance` layer stayed listed on
+  Louisiana's map (no brand data there). A map update for another state now
+  starts the layers over.
 
 ## Charts and dashboards
 

@@ -97,8 +97,8 @@ function LayersTab() {
                 {layer.description ? (
                   <span className="block text-[11px] leading-snug text-subtle">{layer.description}</span>
                 ) : null}
+                {layer.artifact ? <HowMade artifact={layer.artifact} variant="link" className="mt-1" /> : null}
               </span>
-              {layer.artifact ? <HowMade artifact={layer.artifact} className="-mr-1" /> : null}
             </label>
           );
         })}
@@ -115,8 +115,8 @@ function LayersTab() {
                 ? "; brighter violet = higher brand share, gray = under 11 or no data"
                 : ""}
             </span>
+            {pointsLayer.artifact ? <HowMade artifact={pointsLayer.artifact} variant="link" className="mt-1" /> : null}
           </span>
-          {pointsLayer.artifact ? <HowMade artifact={pointsLayer.artifact} /> : null}
           <Switch checked={stage.pointsOn} onCheckedChange={stage.setPointsOn} aria-label="Show prescribers" />
         </div>
       ) : null}

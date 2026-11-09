@@ -10,4 +10,5 @@ export {
   type GenerativeUITheme,
   standardUI,
   useGenerativeUIFunction,
+  useGenerativeUIRuntime,
 } from "@copilotkit/react-core/v2/generative-ui";

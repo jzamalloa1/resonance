@@ -74,7 +74,7 @@ export function ChartArtifact({
           actions
         ) : (
           <>
-            <HowMade from={artifact.meta.from} />
+            <HowMade from={artifact.meta.from} variant={fill ? "icon" : "chip"} />
             {actions}
           </>
         )

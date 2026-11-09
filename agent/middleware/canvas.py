@@ -36,8 +36,14 @@ from langchain.agents.middleware import AgentMiddleware, AgentState
 
 
 def merge_map(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
-    """Reducer: keys from the newer update win; layers merge by id, keeping their order."""
+    """Reducer: keys from the newer update win; layers merge by id, keeping their order.
+
+    A map of another state starts its layers over: the last state's layers
+    color areas this map doesn't have.
+    """
     left, right = left or {}, right or {}
+    if right.get("state") and left.get("state") and right["state"] != left["state"]:
+        left = {k: v for k, v in left.items() if k != "layers"}
     out = {**left, **{k: v for k, v in right.items() if k != "layers"}}
     if "layers" in right or "layers" in left:
         layers = {layer["id"]: layer for layer in left.get("layers") or []}

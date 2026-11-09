@@ -1,6 +1,6 @@
 "use client";
 
-import { FileCode, FileText, GitBranch, MessageSquare, SquareTerminal, Workflow, Wrench } from "lucide-react";
+import { FileCode, FileText, GitBranch, MessageSquare, SquareTerminal, Waypoints, Wrench } from "lucide-react";
 import type { ComponentType } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useArtifact } from "@/lib/geo/data";
@@ -17,26 +17,47 @@ const ICONS: Record<LineageKind, ComponentType<{ className?: string }>> = {
   call: Wrench,
 };
 
+const TRIGGER = {
+  /** Under a map layer's description. */
+  link: "inline-flex items-center gap-1 rounded text-[11px] font-medium text-accent hover:underline",
+  /** In a chart's header, beside its icon buttons. */
+  chip: "inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line px-1.5 text-[11px] text-muted hover:border-line-strong hover:text-ink",
+  /** Where there's no room for words: a dashboard tile's footer. */
+  icon: "grid size-6 shrink-0 place-items-center rounded-md text-subtle hover:bg-hover hover:text-ink",
+};
+
 /**
- * "How this was made" on a map layer, chart or figure: a small button that
- * opens the chain from the question to the thing on screen (lib/run/lineage).
- * Give it the artifact's `from`, or the artifact id to read it from.
+ * "How this was made" on a map layer, chart or figure: opens the chain from
+ * the question to the thing on screen (lib/run/lineage). Give it the
+ * artifact's `from`, or the artifact id to read it from.
  */
-export function HowMade({ from, artifact, className }: { from?: unknown; artifact?: string; className?: string }) {
+export function HowMade({
+  from,
+  artifact,
+  variant = "icon",
+  className,
+}: {
+  from?: unknown;
+  artifact?: string;
+  variant?: keyof typeof TRIGGER;
+  className?: string;
+}) {
   return (
     <Popover>
       <PopoverTrigger
         aria-label="How this was made"
-        title="How this was made"
+        title="How this was made: the question, specialist, command and file behind it"
         onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "grid size-6 shrink-0 place-items-center rounded-md text-subtle outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent",
-          className,
-        )}
+        className={cn("outline-none focus-visible:ring-2 focus-visible:ring-accent", TRIGGER[variant], className)}
       >
-        <Workflow className="size-3.5" />
+        <Waypoints className={variant === "link" ? "size-3" : "size-3.5"} />
+        {variant === "icon" ? null : "How this was made"}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] p-0" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent
+        align={variant === "link" ? "start" : "end"}
+        className="w-[340px] max-w-[calc(100vw-32px)] p-0"
+        onClick={(e) => e.stopPropagation()}
+      >
         <p className="border-b border-line px-3 py-2 text-[12.5px] font-semibold">How this was made</p>
         {artifact && !from ? <FromArtifact id={artifact} /> : <Chain from={readProvenance(from)} />}
       </PopoverContent>

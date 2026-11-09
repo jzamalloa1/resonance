@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AboutTabs } from "@/components/docs/about-tabs";
 import { ArchitectureView } from "@/components/docs/architecture-view";
 import { PageFrame } from "@/components/page/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +25,7 @@ export default function HowItWorksPage() {
           .
         </>
       }
+      actions={<AboutTabs current="/how-it-works" />}
     >
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-panel" />}>
         <Docs />

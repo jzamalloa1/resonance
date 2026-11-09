@@ -277,8 +277,10 @@ the run graph is React Flow.
   recording", which opens the WebM in a large dialog. A hand-off is an amber
   card, "Your turn in the browser", with what to do, where the window opened,
   that it isn't recorded, and "I'm done, continue" / "Skip this step".
-- **How this was made** is a small workflow icon on chart headers and map
-  layer rows. Its popover is a vertical chain with connecting rules: the
+- **How this was made** says so in words, with its own waypoints icon (the
+  rail's workflow icon is How it works): a violet link under each map layer's
+  description, a bordered chip in a chart's header, and the bare icon only in
+  a dashboard tile's crowded footer. Its popover is a vertical chain with connecting rules: the
   question (violet), the delegation, the command or trusted script (mono),
   the file (mono, with its size), the call that drew it; each with who did it.
 - **Replay**: a history button in Mission Control's header (pressed while
@@ -287,7 +289,9 @@ the run graph is React Flow.
   "replay" instead of "idle".
 - **Skills** is a two-column page: the skill list (mono names, read counts,
   two lines of description) and the selected skill's text with its tables.
-  **How it works** has a tab per architecture doc; diagrams sit in framed
+  **How it works** has a tab per architecture doc; both pages carry a
+  "How it works | Skills" switcher in the header, so each is a tab from the
+  other; diagrams sit in framed
   panels in the app's colors (violet borders, muted lines) and open full size.
   Both are in the rail's footer.
 

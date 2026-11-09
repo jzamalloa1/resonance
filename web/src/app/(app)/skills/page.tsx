@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AboutTabs } from "@/components/docs/about-tabs";
 import { PageFrame } from "@/components/page/page-frame";
 import { SkillsView } from "@/components/skills/skills-view";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,7 @@ export default function SkillsPage() {
       wide
       title="Skills"
       description="The method the agent works by. Resonance and every specialist see this list in their prompt and read a skill when a task needs it: the data dictionary before a pull, the rules before a draft. Edited in the repo (agent/skills/)."
+      actions={<AboutTabs current="/skills" />}
     >
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-panel" />}>
         <Skills />
