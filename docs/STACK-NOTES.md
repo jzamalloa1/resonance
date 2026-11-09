@@ -1,10 +1,12 @@
 # Stack notes: deltas against the playbook
 
 What we found building Resonance that differs from, or adds to,
-[the MDA × CopilotKit playbook](https://github.com/jzamalloa1/intelligence-workbench/blob/dev/docs/MDA-COPILOTKIT-PLAYBOOK.md)
-(last verified 2026-10-27 on CopilotKit 1.82.0 and MDA 0.9.5). Every entry is
+[the Workbench's MDA × CopilotKit playbook](https://github.com/jzamalloa1/intelligence-workbench/blob/main/docs/MDA-COPILOTKIT-PLAYBOOK.md)
+(verified 2026-10-27 on CopilotKit 1.82.0 and MDA 0.9.5). Every entry is
 dated and was checked against installed package source, not docs. Newest first
-within each section.
+within each section. **These findings are distilled, with the Workbench's and
+T-Minus's, into the complete playbook: [MDA-COPILOTKIT-PLAYBOOK.md](MDA-COPILOTKIT-PLAYBOOK.md).**
+This file stays as the dated evidence behind it.
 
 ## Versions in use
 
