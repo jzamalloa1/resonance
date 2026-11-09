@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = not built** (after v1.0).
 Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
+_Last updated: 2026-11-09 — Phase 9 (a map of another state starts its layers over; update_dashboard refuses a "%" count). Before that, 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
 
 ```mermaid
 flowchart TB

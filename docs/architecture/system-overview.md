@@ -4,7 +4,7 @@ How the pieces of Resonance run and talk to each other locally. Solid boxes
 exist in the code today; **dashed boxes are not built**: what would come after
 v1.0, and why. Updated on every merge to `dev`.
 
-_Last updated: 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
+_Last updated: 2026-11-09 — Phase 9 (what isn't built is marked "after v1.0"). Before that, 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
 
 ```mermaid
 flowchart LR
