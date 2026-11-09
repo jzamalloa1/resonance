@@ -72,8 +72,11 @@ Start with the diagrams — each is kept current on every merge to `dev`:
 - [UI workflow](docs/architecture/ui-workflow.md) — pages, providers, hooks, data flow
 - [Query lifecycle](docs/architecture/query-lifecycle.md) — one question, end to end
 
-What changed in the stack versus the playbook this builds on:
-[docs/STACK-NOTES.md](docs/STACK-NOTES.md). The public datasets, their
+**Building something like this on MDA and CopilotKit?** Start with
+[docs/MDA-COPILOTKIT-PLAYBOOK.md](docs/MDA-COPILOTKIT-PLAYBOOK.md): the
+complete playbook, everything learned across the Intelligence Workbench,
+T-Minus and Resonance (rules, bootstrap, every feature pattern, debugging).
+The dated evidence behind it: [docs/STACK-NOTES.md](docs/STACK-NOTES.md). The public datasets, their
 vintages and caveats, and how the demo pack is made:
 [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). The design system (tokens,
 validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
