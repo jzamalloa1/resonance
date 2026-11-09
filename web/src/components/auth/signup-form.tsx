@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { AuthCard, FormError, safeNext } from "./auth-card";
+import { AuthCard, emailProblem, Field, FormError, focusFirst, safeNext } from "./auth-card";
 
 /**
  * Two steps: create the account (email + password), then offer a passkey on
  * this device so every later sign-in is one touch.
  */
+const MIN_PASSWORD = 10;
+
 export function SignupForm() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
@@ -22,6 +23,7 @@ export function SignupForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<{ name?: string; email?: string; password?: string }>({});
 
   const finish = () => {
     router.replace(next);
@@ -30,9 +32,20 @@ export function SignupForm() {
 
   async function createAccount(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError(null);
-    const res = await authClient.signUp.email({ name, email, password });
+    const found = {
+      name: name.trim() ? undefined : "Enter your name.",
+      email: emailProblem(email),
+      password: !password
+        ? "Choose a password."
+        : password.length < MIN_PASSWORD
+          ? `Use at least ${MIN_PASSWORD} characters (${password.length} so far).`
+          : undefined,
+    };
+    setProblems(found);
+    if (found.name || found.email || found.password) return focusFirst(found);
+    setBusy(true);
+    const res = await authClient.signUp.email({ name: name.trim(), email: email.trim(), password });
     setBusy(false);
     if (res.error) setError(res.error.message || "Couldn't create the account.");
     else setStep("passkey");
@@ -78,36 +91,44 @@ export function SignupForm() {
 
   return (
     <AuthCard title="Create your account" subtitle="Your analyses, memories and reports stay private to you.">
-      <form onSubmit={createAccount} className="space-y-3.5">
-        <div className="space-y-1.5">
-          <Label htmlFor="name">Name</Label>
-          <Input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Work email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={10}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <p className="text-[11.5px] text-subtle">At least 10 characters.</p>
-        </div>
+      <form onSubmit={createAccount} noValidate className="space-y-3.5">
+        <Field
+          id="name"
+          label="Name"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setProblems((p) => ({ ...p, name: undefined }));
+          }}
+          error={problems.name}
+        />
+        <Field
+          id="email"
+          label="Work email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setProblems((p) => ({ ...p, email: undefined }));
+          }}
+          placeholder="you@company.com"
+          error={problems.email}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setProblems((p) => ({ ...p, password: undefined }));
+          }}
+          hint={`At least ${MIN_PASSWORD} characters.`}
+          error={problems.password}
+        />
         <FormError message={error} />
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : null}

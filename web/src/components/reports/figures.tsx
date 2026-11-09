@@ -1,7 +1,7 @@
 "use client";
 
 import { BarChart3, Grid3x3, Map as MapIcon, Sigma, Table2, Wallet } from "lucide-react";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { Component, createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { ChartArtifact } from "@/components/charts/chart-artifact";
 import { MiniMap } from "@/components/dashboards/mini-map";
 import { StatBody } from "@/components/dashboards/tile-bodies";
@@ -139,7 +139,9 @@ export function ReportFigure({
           {title(figure)}
         </p>
         {!isDraftFigure(figure) ? (
-          <FigureBody figure={figure} print={print} />
+          <FigureBoundary>
+            <FigureBody figure={figure} print={print} />
+          </FigureBoundary>
         ) : figure.kind === "stats" && figure.stats?.length ? (
           <StatsFigure id={figure.id} stats={figure.stats} />
         ) : (
@@ -167,6 +169,24 @@ export function ReportFigure({
       ) : null}
     </figure>
   );
+}
+
+/** One figure that fails to draw says so; the rest of the report stays. */
+class FigureBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="grid h-24 place-items-center rounded-lg bg-hover text-[12px] text-subtle">
+        This figure couldn’t be drawn. Reload to try again.
+      </div>
+    );
+  }
 }
 
 function DraftBody({ kind }: { kind: Figure["kind"] }) {

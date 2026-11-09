@@ -71,7 +71,7 @@ async function Gallery() {
     );
   }
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {reports.map((r) => (
         <li key={r.id} className="min-w-0">
           <Card r={r} />

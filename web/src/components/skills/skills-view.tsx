@@ -20,7 +20,7 @@ export function SkillsView({ skills }: { skills: SkillCard[] }) {
   const current = skills.find((s) => s.name === open) ?? null;
   if (!skills.length) return <p className="text-[13px] text-subtle">No skills found in agent/skills/.</p>;
   return (
-    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
       <ul className="space-y-1.5">
         {skills.map((s) => (
           <li key={s.name}>

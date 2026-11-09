@@ -7,25 +7,39 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.10** (LangChain) and **CopilotKit v2**, local
-first. Demo data: type 2 diabetes, a fictional brand ("Velarin") with synthetic
-brand data built from real public data (CMS, CDC, Census). Not medical advice.
+Built on **Managed Deep Agents 0.10.2** (LangChain) and **CopilotKit 1.85**
+(its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
+("Velarin") with synthetic brand data built from real public data (CMS, CDC,
+Census). Not medical advice.
 
-> Status: **Phase 7 — reports** (on `feat/reports`; last release v0.3.0).
-> "Write the outreach focus plan" streams a report onto the stage, section by
-> section: the map, the driver model, the channel plan and the approved focus
-> areas as figures, every number cited to its dataset and vintage or to the
-> model that made it. The user edits and rates sections (every version kept),
-> and exports a PDF and a PowerPoint deck printed from the report itself.
-> Before that: the driver model and the Focus board with a budget optimizer
-> (v0.3.0), memories and compliance, charts and dashboards, the map stage,
-> uploads through a PHI shield, the sandbox explorer and console. See
-> [the roadmap](#roadmap).
+What it does, in the order a demo shows it ([docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)):
+
+- **Data room:** the brand team's files pass a PHI shield (patient identifiers
+  blocked, small cells flagged); a data steward maps their columns, with your
+  approval.
+- **Map stage:** where the brand resonates by ZIP area, prescribers, drive
+  times to endocrinologists, weights you move to re-score the map in the
+  browser.
+- **Why, and where next:** a driver model (gradient boosting + SHAP) in the
+  sandbox, look-alike whitespace, focus areas you approve on a Focus board, a
+  channel plan with response curves and a budget optimizer, a target list.
+- **Rules that hold:** memories and hard constraints (the label, a 45-minute
+  drive) enforced in scoring; LabelGuard on replies; an MLR gate on drafts.
+- **Dashboards and reports** built live: every number cited to its dataset and
+  vintage, every version kept, PDF and PowerPoint exports.
+- **Background work:** other states scanned by async subagents in a jobs tray;
+  an access inspector that checks formularies in a recorded browser and hands
+  you the window when a page needs you.
+- **Run Theater:** Mission Control shows every run as it happens (graph,
+  lanes, plan, sandbox files, console, reasoning), replays any past turn, and
+  traces any layer or chart back to the question that made it. How it works
+  and Skills show the architecture and the method the agent follows.
 
 ## Quickstart
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) ≥ 0.13, Node ≥ 22, Google Chrome
-(for headless checks and PDF export).
+(for headless checks, PDF export and the access inspector's browser;
+`make install` adds the video encoder its recordings need).
 
 ```bash
 make install            # uv workspace (Python 3.14) + web dependencies
@@ -102,13 +116,17 @@ make mermaid   # render and validate every diagram
 
 ## Roadmap
 
-0. Scaffold + spikes — done
+0. Scaffold + spikes
 1. Platform shell: accounts (passkeys), Midnight Aurora design system, Mission Control v1 → **v0.1.0**
-2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console — done
+2. Data room, PHI shield, public data, specialists, sandbox workspace explorer and live console
 3. Map stage: artifacts, layers, weights with client-side scoring, inspector, drive times, demo mask → **v0.2.0**
-4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards — done
-5. Memories, feedback, compliance — done
+4. Generative UI (native a2ui catalog), charts (ECharts), quadrant cross-filter, dashboards
+5. Memories, feedback, compliance
 6. Modeling: drivers, look-alikes, focus board, outreach plan → **v0.3.0**
-7. Reports: written live, cited, versioned; PDF and PowerPoint — on `feat/reports`
-8. Newest-feature showcase: background region scans, browser formulary checks, lineage, replay
-9. Polish → v1.0.0
+7. Reports: written live, cited, versioned; PDF and PowerPoint
+8. Showcase: background region scans, browser formulary checks, lineage, replay, Skills, How it works
+9. Polish, demo script → **v1.0.0**
+
+After v1.0: NPPES specialties, Open Payments and Overture venues in the
+prescriber and area views; the MDA hosted browser in place of the local one
+once the LangSmith sandbox can reach the web (an egress exemption).

@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { AuthCard, Divider, FormError, safeNext } from "./auth-card";
+import { AuthCard, Divider, emailProblem, Field, FormError, focusFirst, safeNext } from "./auth-card";
 
 export function LoginForm() {
   const router = useRouter();
@@ -16,6 +15,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"passkey" | "password" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<{ email?: string; password?: string }>({});
 
   const done = () => {
     router.replace(next);
@@ -48,9 +48,12 @@ export function LoginForm() {
 
   async function withPassword(event: React.FormEvent) {
     event.preventDefault();
-    setBusy("password");
     setError(null);
-    const res = await authClient.signIn.email({ email, password });
+    const found = { email: emailProblem(email), password: password ? undefined : "Enter your password." };
+    setProblems(found);
+    if (found.email || found.password) return focusFirst(found);
+    setBusy("password");
+    const res = await authClient.signIn.email({ email: email.trim(), password });
     setBusy(null);
     if (res.error) setError(res.error.message || "Email or password is incorrect.");
     else done();
@@ -63,30 +66,32 @@ export function LoginForm() {
         Sign in with a passkey
       </Button>
       <Divider label="or with email" />
-      <form onSubmit={withPassword} className="space-y-3.5">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="username webauthn"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+      <form onSubmit={withPassword} noValidate className="space-y-3.5">
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="username webauthn"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setProblems((p) => ({ ...p, email: undefined }));
+          }}
+          placeholder="you@company.com"
+          error={problems.email}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setProblems((p) => ({ ...p, password: undefined }));
+          }}
+          error={problems.password}
+        />
         <FormError message={error} />
         <Button type="submit" variant="outline" size="lg" className="w-full" disabled={busy !== null}>
           {busy === "password" ? <Loader2 className="animate-spin" /> : <Mail />}

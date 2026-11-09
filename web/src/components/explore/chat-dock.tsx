@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   CopilotChat,
+  CopilotChatMessageView,
   UseAgentUpdate,
   useAgent,
   useCopilotKit,
@@ -56,7 +57,31 @@ const MESSAGE_VIEW = {
   reasoningMessage: ReasoningCard,
   assistantMessage: AssistantMessage,
   userMessage: UserMessage,
+  children: AllMessages,
 };
+
+type MessageList = Parameters<NonNullable<ComponentProps<typeof CopilotChatMessageView>["children"]>>[0];
+
+/**
+ * Every message mounted, no virtualizer. CopilotKit 1.85 virtualizes past 50
+ * rows and keeps row heights by position: when a restore or a wake-up run
+ * inserts rows, a reply keeps the height of the row that sat there before and
+ * the next one is drawn over it. Our conversations stay in the low hundreds
+ * of rows. Still needed in 1.85.0.
+ */
+function AllMessages({ messageElements, interruptElement, isRunning, messages }: MessageList) {
+  return (
+    <div data-testid="copilot-message-list" className="copilotKitMessages flex flex-col">
+      {messageElements}
+      {interruptElement}
+      {isRunning && messages.at(-1)?.role !== "reasoning" ? (
+        <div className="mt-2">
+          <CopilotChatMessageView.Cursor />
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 const LABELS = {
   chatInputPlaceholder: "Ask where to focus outreach…",

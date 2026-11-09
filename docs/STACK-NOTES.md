@@ -567,6 +567,28 @@ within each section.
   provider's manager; a chat surface renders only in its own reply's fence,
   so keeping it costs nothing. The dev console prints each rejection as
   `[generativeUI] operation error in <surface>`.
+- **2026-11-09 — CopilotKit 1.85 virtualizes the chat past 50 rows, and rows
+  overlap.** The virtualizer keeps row heights by position (no item key): when
+  a restore or a wake-up run inserts rows, a reply keeps the height of the row
+  that used to sit there and is not measured again, so the next one is drawn
+  over it (seen at 774 px of content in a 40 px slot). Empty rows also take a
+  100 px placeholder. The chat passes `messageView.children` (`AllMessages` in
+  `chat-dock.tsx`), which mounts every row and turns the virtualizer off (dev
+  logs a warning once); it draws CopilotKit's cursor itself, since that path
+  leaves it out.
+- **2026-11-09 — A MapLibre map removed in the same commit is still in
+  state.** A theme switch removes the old mini-map in its effect's cleanup,
+  and in the same commit another effect can run with the removed map
+  (`map.getSource` → "reading 'getSource'" of undefined; the report reader
+  crashed on a light-theme load). Effects check the map against a ref of the
+  live one.
+- **2026-11-09 — Performance (production build, cold load, local).** Sign-in
+  188 KB of JavaScript (compressed); app pages 1.2–1.75 MB, most of it
+  CopilotKit (its core, markdown renderer and KaTeX), which every page needs
+  for the chat and jobs. MapLibre, ECharts, Mermaid and xyflow load only where
+  they draw. LCP 0.1–1.3 s, main-thread blocking under 150 ms. Better Auth
+  rate-limits rapid sign-ins: a script that signs in a context per page lands
+  some pages on /login.
 - **2026-11-09 — The map's layers belong to one state.** `merge_map` merged
   layers by id across states, so Texas's `resonance` layer stayed listed on
   Louisiana's map (no brand data there). A map update for another state now

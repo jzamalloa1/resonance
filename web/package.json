@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "typecheck": "rm -f tsconfig.tsbuildinfo && next typegen > /dev/null && tsc --noEmit",

@@ -295,6 +295,21 @@ the run graph is React Flow.
   panels in the app's colors (violet borders, muted lines) and open full size.
   Both are in the rail's footer.
 
+## Patterns (Phase 9)
+
+- **Forms check themselves.** Sign-in and sign-up are `noValidate`: each
+  field has its own line under it (the hint, or the error in danger red with
+  a red border and `aria-invalid`), the first field with a problem takes the
+  focus, and a field's error clears as you type. The browser's bubbles never
+  show.
+- **Every responsive grid names its phone column** (`grid-cols-1`, which is
+  `minmax(0, 1fr)`). Left implicit, the column grows to its longest
+  unbreakable line (a truncated title) and pushes cards off the screen.
+- **Charts under 480 px wide** show every category label only up to six
+  categories; past that ECharts drops the ones that would collide.
+- **A report figure that fails says so in place** ("This figure couldn't be
+  drawn"); the rest of the report stays.
+
 ## Gotchas
 
 See [STACK-NOTES.md](STACK-NOTES.md#styling): `backdrop-filter` must go

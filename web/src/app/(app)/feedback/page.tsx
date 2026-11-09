@@ -80,7 +80,7 @@ async function Quality() {
 
       <QualityCharts weekly={stats.weekly} weeklyShare={stats.weeklyShare} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="By what was rated">
           {TARGET_KINDS.filter((k) => stats.byKind[k].up + stats.byKind[k].down).map((k) => (
             <SplitBar key={k} label={TARGET_LABELS[k]} split={stats.byKind[k]} />

@@ -21,7 +21,7 @@ from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.types import Command
 from managed_deepagents import ManagedToolRuntime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from tools.charts import publish_chart
 
@@ -50,6 +50,15 @@ class StatIn(BaseModel):
     good: Literal["up", "down"] | None = Field(default=None, description="Which direction is good news")
     sparkline: list[float] | None = Field(default=None, max_length=52, description="Up to 52 recent values")
     source: str | None = Field(default=None, description="Catalog id of the data, e.g. brand, places")
+
+    @model_validator(mode="after")
+    def _percent_is_a_percent(self) -> StatIn:
+        if self.unit == "%" and isinstance(self.value, int | float) and abs(self.value) > 1000:
+            raise ValueError(
+                f'unit "%" is the value\'s unit, and {self.value:,.0f}% is not a percent: omit unit for a count, '
+                'and put a relative change in delta with delta_unit "%"'
+            )
+        return self
 
 
 class TileIn(BaseModel):

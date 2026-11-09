@@ -8,6 +8,9 @@ import type { ChartData, ChartSpec } from "@/lib/charts/spec";
 import { type ChartTheme, readChartTheme } from "@/lib/charts/theme";
 import { cn } from "@/lib/utils";
 
+/** Narrower than this, a chart labels fewer categories. */
+const NARROW_PX = 480;
+
 /** The live chart theme: re-read when the app's theme changes. */
 export function useChartTheme(): ChartTheme | null {
   const [theme, setTheme] = useState<ChartTheme | null>(null);
@@ -67,6 +70,7 @@ export function Chart({
   const theme = useChartTheme();
   const box = useRef<HTMLDivElement>(null);
   const [chart, setChart] = useState<ECharts | null>(null);
+  const [narrow, setNarrow] = useState(false);
   const built = useRef<Built | null>(null);
   /** The signature of the selection this chart brushed itself ("" when none). */
   const own = useRef("");
@@ -92,7 +96,10 @@ export function Chart({
     void import("@/lib/charts/echarts").then(({ echarts }) => {
       if (disposed || !box.current) return;
       instance = echarts.init(box.current, null, { renderer: "canvas" });
-      observer = new ResizeObserver(() => instance?.resize());
+      observer = new ResizeObserver(() => {
+        instance?.resize();
+        if (instance) setNarrow(instance.getWidth() < NARROW_PX);
+      });
       observer.observe(box.current);
       instance.on("click", (p) => {
         const params = p as { seriesIndex?: number; dataIndex?: number };
@@ -142,11 +149,11 @@ export function Chart({
     }
     // A parallel chart's axis brush can't be redrawn: when only its own selection
     // came back, the brush already shows it.
-    const inputs = [chart, theme, spec, data, focus, dense, brush];
+    const inputs = [chart, theme, spec, data, focus, dense, brush, narrow];
     const same = inputs.every((v, i) => v === drawn.current[i]);
     drawn.current = inputs;
     if (mine && same && spec.kind === "parallel") return;
-    const next = buildOption({ spec, data, theme, selected, focus, dense });
+    const next = buildOption({ spec, data, theme, selected, focus, dense, narrow });
     built.current = next;
     if (!next) return;
     chart.setOption(next.option, { notMerge: true });
@@ -159,7 +166,7 @@ export function Chart({
       });
       if (areas.current && mine) chart.dispatchAction({ type: "brush", areas: areas.current });
     }
-  }, [chart, theme, spec, data, selectedSig, focus, dense, brush]);
+  }, [chart, theme, spec, data, selectedSig, focus, dense, brush, narrow]);
 
   if (spec.kind === "table") return <ChartTable spec={spec} data={data} className={className} />;
   return <div ref={box} className={cn("w-full", className)} style={{ height }} />;

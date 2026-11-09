@@ -2,7 +2,7 @@
 
 One message, end to end, as the code runs it today: here, "get my data
 ready", which uploads, delegates, streams the sandbox, and pauses for an
-approval. The planned steps are listed under the diagram.
+approval.
 
 _Last updated: 2026-11-08 — Phase 8 (background scans and the catch-up, the access inspector's browser and hand-off)._
 
