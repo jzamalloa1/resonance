@@ -130,6 +130,9 @@ make mermaid   # render and validate every diagram
 8. Showcase: background region scans, browser formulary checks, lineage, replay, Skills, How it works
 9. Polish, demo script → **v1.0.0**
 
+v1.0.1: the stack moved to CopilotKit 1.89 and MDA 0.10.5 (what changed is in the
+playbook's §15.1).
+
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
 once the LangSmith sandbox can reach the web (an egress exemption).
