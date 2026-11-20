@@ -150,26 +150,6 @@ def test_subagents_see_the_carried_run_context():
     assert run_context() == {}
 
 
-async def test_a_failing_tool_becomes_its_result():
-    from langgraph.errors import GraphInterrupt
-    from middleware.tool_errors import ToolErrorMiddleware
-
-    middleware = ToolErrorMiddleware()
-    request = SimpleNamespace(tool_call={"name": "list_datasets", "id": "t1"})
-
-    async def boom(_request):
-        raise RuntimeError("data room unreachable")
-
-    message = await middleware.awrap_tool_call(request, boom)
-    assert message.status == "error" and "data room unreachable" in message.content
-
-    async def approval(_request):
-        raise GraphInterrupt(())
-
-    with pytest.raises(GraphInterrupt):
-        await middleware.awrap_tool_call(request, approval)
-
-
 async def test_events_inside_a_subagent_name_the_delegation(monkeypatch):
     from agent_core.context import TASK_CALL, carry_run_context
 

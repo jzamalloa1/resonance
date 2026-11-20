@@ -1,5 +1,5 @@
 /**
- * CopilotKit's native generative UI (experimental in 1.83–1.85, under /v2; the
+ * CopilotKit's native generative UI (experimental in 1.83–1.89, under /v2; the
  * package root in 2.0). Imported only through here, like react.ts.
  */
 export {

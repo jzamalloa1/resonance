@@ -7,7 +7,7 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.10.2** (LangChain) and **CopilotKit 1.85**
+Built on **Managed Deep Agents 0.10.5** (LangChain) and **CopilotKit 1.89**
 (its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
 ("Velarin") with synthetic brand data built from real public data (CMS, CDC,
 Census). Not medical advice.
@@ -72,8 +72,11 @@ Start with the diagrams — each is kept current on every merge to `dev`:
 - [UI workflow](docs/architecture/ui-workflow.md) — pages, providers, hooks, data flow
 - [Query lifecycle](docs/architecture/query-lifecycle.md) — one question, end to end
 
-What changed in the stack versus the playbook this builds on:
-[docs/STACK-NOTES.md](docs/STACK-NOTES.md). The public datasets, their
+**Building something like this on MDA and CopilotKit?** Start with
+[docs/MDA-COPILOTKIT-PLAYBOOK.md](docs/MDA-COPILOTKIT-PLAYBOOK.md): the
+complete playbook, everything learned across the Intelligence Workbench,
+T-Minus and Resonance (rules, bootstrap, every feature pattern, debugging).
+The dated evidence behind it: [docs/STACK-NOTES.md](docs/STACK-NOTES.md). The public datasets, their
 vintages and caveats, and how the demo pack is made:
 [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). The design system (tokens,
 validated chart palette, map ramps): [docs/DESIGN.md](docs/DESIGN.md).
@@ -126,6 +129,9 @@ make mermaid   # render and validate every diagram
 7. Reports: written live, cited, versioned; PDF and PowerPoint
 8. Showcase: background region scans, browser formulary checks, lineage, replay, Skills, How it works
 9. Polish, demo script → **v1.0.0**
+
+v1.0.1: the stack moved to CopilotKit 1.89 and MDA 0.10.5 (what changed is in the
+playbook's §15.1).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one

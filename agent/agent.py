@@ -31,7 +31,6 @@ from middleware.memories import MemoryPromptMiddleware
 from middleware.provider_prompt import ProviderPromptMiddleware
 from middleware.provider_switch import ProviderSwitchMiddleware
 from middleware.run_context import RunContextMiddleware
-from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
 from tools.charts import CHART_TOOLS
 from tools.dashboard import DASHBOARD_TOOLS
@@ -86,7 +85,9 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         # Approvals are per tool call: the schema mapper, the Focus board and
         # the MLR gate wait for the user.
         interrupt_on={**INTERRUPT_ON, **MODEL_INTERRUPTS, **MATERIAL_INTERRUPTS},
-        # Order is explicit, outermost first:
+        # Order is explicit, outermost first. MDA (0.10.5+) puts its own tool
+        # error middleware ahead of these, on the lead and on every subagent: a
+        # failing tool becomes its result, not a dead run.
         #   0. Run context     — carries the run's context into subagents.
         #   1. CopilotKit      — shared state and frontend tools before anything
         #                        else inspects the request.
@@ -100,8 +101,7 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
         #      LabelGuard      — checks outreach drafts and reports against the
         #                        user's label before they run, and flags
         #                        off-label replies.
-        #      Tool errors     — a failing tool becomes its result, not a dead run.
-        #   4. Workspace       — the sandbox file index and Console events, around
+        #   4. Workspace      — the sandbox file index and Console events, around
         #                        every tool call that can touch files.
         #   5. Generative UI   — appends the a2ui catalog (static: cached).
         #      Provider prompt — appends the provider's steering block.
@@ -120,7 +120,6 @@ def agent(runtime: ServerRuntime) -> DeepAgentDefinition:
             CanvasStateMiddleware(),
             AppContextMiddleware(),
             LabelGuardMiddleware(),
-            ToolErrorMiddleware(),
             WorkspaceMiddleware(
                 "resonance", WRITING_TOOLS | DATASET_WRITING_TOOLS | MAP_WRITING_TOOLS | MODEL_WRITING_TOOLS
             ),

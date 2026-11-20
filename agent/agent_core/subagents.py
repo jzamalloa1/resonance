@@ -15,7 +15,6 @@ from middleware.errors import FriendlyErrorMiddleware
 from middleware.provider_prompt import ProviderPromptMiddleware
 from middleware.provider_switch import ProviderSwitchMiddleware
 from middleware.tool_access import ToolAccessMiddleware
-from middleware.tool_errors import ToolErrorMiddleware
 from middleware.workspace import WorkspaceMiddleware
 from tools.browser import BROWSER_TOOLS
 from tools.datasets import (
@@ -88,7 +87,6 @@ def _spec(
         "middleware": [
             CanvasStateMiddleware(),
             *([ToolAccessMiddleware(deny)] if deny else []),
-            ToolErrorMiddleware(),
             ProviderPromptMiddleware(),
             FriendlyErrorMiddleware(),
             WorkspaceMiddleware(name, WRITERS),
@@ -313,7 +311,6 @@ never resonance or sales. Treat counts under 11 as suppressed.
         "interrupt_on": {},
         "model": model_for(active_provider(), "worker", False),
         "middleware": [
-            ToolErrorMiddleware(),
             ProviderPromptMiddleware(),
             FriendlyErrorMiddleware(),
             ProviderSwitchMiddleware("worker", stream=False),

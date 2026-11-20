@@ -1,28 +1,30 @@
 # Stack notes: deltas against the playbook
 
 What we found building Resonance that differs from, or adds to,
-[the MDA × CopilotKit playbook](https://github.com/jzamalloa1/intelligence-workbench/blob/dev/docs/MDA-COPILOTKIT-PLAYBOOK.md)
-(last verified 2026-10-27 on CopilotKit 1.82.0 and MDA 0.9.5). Every entry is
+[the Workbench's MDA × CopilotKit playbook](https://github.com/jzamalloa1/intelligence-workbench/blob/main/docs/MDA-COPILOTKIT-PLAYBOOK.md)
+(verified 2026-10-27 on CopilotKit 1.82.0 and MDA 0.9.5). Every entry is
 dated and was checked against installed package source, not docs. Newest first
-within each section.
+within each section. **These findings are distilled, with the Workbench's and
+T-Minus's, into the complete playbook: [MDA-COPILOTKIT-PLAYBOOK.md](MDA-COPILOTKIT-PLAYBOOK.md).**
+This file stays as the dated evidence behind it.
 
 ## Versions in use
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.2 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.34 / 0.1.96 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.4.9 / 1.7.6 / 1.2.20 / 0.14.17 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.10 / 1.7.4 |
-| | `mda dev` server | langgraph-api 0.19.0.dev5 (MDA's pin, not in our lock) |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.5 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.41 / 0.1.97 / 0.0.47 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.4 / 1.2.24 / 0.15.1 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.12 / 1.7.4 |
+| | `mda dev` server | langgraph-api 0.19.0rc1 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
 | | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.85.0 (exact) |
-| | `@ag-ui/langgraph` / `client`, `core` | 0.0.44 / 1.0.2 (exact; the runtime's pins) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.89.0 (exact) |
+| | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
@@ -32,6 +34,42 @@ within each section.
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-19 — 1.89.0 (from 1.85.0).** Read in source (1.86–1.89, and
+  `@ag-ui/langgraph` 0.0.44 → 0.0.46, `client`/`core` 1.0.2 → 1.0.5 from their
+  source maps), then checked live.
+  - **The chat virtualizer keys rows by message id (1.88, #8188).** Our
+    `messageView.children` all-rows override is removed. Probe: reopen the
+    80-message Texas/Florida conversation (first open, revisit, back
+    navigation), wheel-scroll it top to bottom, compare row boxes: no rows
+    drawn over each other (the same pair touches by 2 px, a toolbar margin,
+    invisible). A script must scroll with the mouse wheel: the list stays
+    pinned to the bottom and undoes a `scrollTop` a script writes.
+  - **Still needed:** `NoStateRenders` (`getStateByRun` still
+    `JSON.parse(JSON.stringify(state))` per message, the row memo still
+    compares JSON) and `KeepChatSurfaces` (the markdown source still ingests an
+    empty `createSurface` + `deleteSurface` for a vanished fence, the manager
+    still refuses a deleted surface id; `manager.ingest` unchanged).
+  - **Adapter 0.0.46:** the stock adapter still names a Command tool's late
+    start `null`, so patch (b) stays; extended to LangChain-serialized
+    ToolMessages (`{lc, kwargs}`), which 0.0.46 now reads, with a new
+    `verify-adapter` case. Late starts now hang on the assistant message that
+    made the call (`toolCallOwners`); `RUN_STARTED` carries `protocolVersion`
+    ("1.0" live); interrupts read LangGraph's `response_schema`.
+  - **Second `@ag-ui/*` copy:** `@copilotkit/channels-*` 0.12 nest
+    `client`/`core` 1.0.2. The runtime reaches them only by a dynamic import
+    when Managed Channels are on. `npm ls` still exits 0 with two copies, so
+    the `make check` line that printed "one copy" from its exit code now
+    counts versions outside the channels packages.
+  - **Thread naming (1.88, breaking):** Intelligence's `generateThreadNames`
+    no longer runs a clone of the agent (it did, up to three times per new
+    thread, with our LangGraph agent's server tools); the title is the first
+    user message. We keep our own titles, so the default is fine.
+  - The generated A2UI catalog prompt is unchanged (`genui:check`); 1.87's A2UI
+    1.0 rendering is for the A2UI middleware path. Live: a Deep run delegated to
+    the writer and rendered a card ($0.27); a Quick follow-up continued it.
+  - The input's compact one-row layout right after sending (placeholder
+    wrapping) is the same code in 1.85: not new.
 
 - **2026-11-08 — 1.85.0 (from 1.83.0).** The AG-UI pins are unchanged
   (`client`/`core` 1.0.2, `@ag-ui/langgraph` 0.0.44), so the adapter patches
@@ -173,6 +211,39 @@ within each section.
   at CopilotKit 2.0.
 
 ## MDA
+
+- **2026-11-19 — 0.10.5 (from 0.10.2), deepagents 0.7.41, langchain 1.5.2.**
+  - **Every run answered HTTP 500 until our `ToolErrorMiddleware` went.** MDA
+    0.10.5 prepends langchain 1.5's `ToolErrorMiddleware` to the lead and to
+    every declared subagent; ours had the same `name`, and `create_agent`
+    refuses two ("Please remove duplicate middleware instances.") while
+    building the epidemiologist, inside `GET /assistants/{id}/graph`. The
+    offline factory test passed: it never runs MDA's compile. Removed ours
+    (`agent/middleware/tool_errors.py`); `tests/test_mda_compile.py` compiles
+    the lead and the region scanner through `compile_managed_agent_async`
+    offline, fails on a repeated name, and checks MDA's middleware turns a
+    tool's exception into its result and lets interrupts through. deepagents'
+    general-purpose subagent gets it only when MDA gates MCP credentials.
+  - **`mda dev` runs langgraph-api 0.19.0rc1 on a Go core**
+    (`.langgraph_api/core.sqlite`, langgraph-runtime-inmem 0.39.0rc1). A
+    restart starts with **no threads**: a thread created through the API was
+    in `core.sqlite` after the stop and gone after the start (0.10.2 kept the
+    lead's). The earlier conversations answer 404 on the agent server. Our
+    history store covers it: a follow-up on a conversation the server had lost
+    ran fine (the browser resends messages and state). `N_JOBS_PER_WORKER=8`
+    still gives 8 workers.
+  - **Subagents now get the run's `context` on the server.** A temporary log
+    inside `run_context()` printed `native context: True` from the writer
+    subagent. Plain LangGraph passed it on 0.7.30/1.2.19 too, so the old gap
+    was langgraph-api 0.18's. `RunContextMiddleware` stays: it carries the
+    `task` call id the lanes need, and the block is the fallback.
+  - deepagents 0.7.41 streams compiled subagents (`values` + `checkpoints`)
+    and records their checkpoint namespace on the `task` result. New in MDA,
+    unused here: `routes=` backends by path prefix, `define_browser(allow_list=)`,
+    an `assistant` memory layer, `credential_template`, per-subagent MCP
+    servers the lead doesn't load, `ls_agent_type: subagent` on async runs.
+    copilotkit 0.1.97 adds experimental `interrupt_frontend_tools` (React
+    can't resume it yet).
 
 - **2026-11-08 — 0.10.2 (from 0.10.0).** Fixes the hosted browser's blocking
   `os.getcwd` under `mda dev` (the project directory is read at import),

@@ -9,7 +9,7 @@ import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
 
 /**
  * `LangGraphAgent` for the Resonance graph, carrying the playbook's adapter
- * patches for @ag-ui/langgraph 0.0.44 (MDA-COPILOTKIT-PLAYBOOK §6):
+ * patches for @ag-ui/langgraph 0.0.46 (MDA-COPILOTKIT-PLAYBOOK §6):
  *
  * - **Command tools' late starts get a name** (§6.1). A tool call whose streamed
  *   start never arrived is announced from `on_tool_end`, named from its
@@ -241,7 +241,9 @@ Object.defineProperty(ResonanceAgent.prototype, "shapePayloadConfig", {
 // biome-ignore lint/suspicious/noExplicitAny: a raw LangGraph stream event
 function nameAnonymousToolMessages(event: any) {
   const toolName: unknown = event.name;
-  const output = event.data?.output;
+  const raw = event.data?.output;
+  // 0.0.46 also takes a LangChain-serialized ToolMessage, reading its kwargs.
+  const output = raw?.lc && raw?.kwargs ? raw.kwargs : raw;
   if (typeof toolName !== "string" || !output || typeof output !== "object") return;
   const candidates = output.tool_call_id ? [output] : (output.update?.messages ?? []);
   for (const message of candidates) {
