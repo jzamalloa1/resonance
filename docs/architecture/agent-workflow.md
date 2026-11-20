@@ -4,7 +4,7 @@ The orchestrator (lead), its middleware, the tools it can call, its subagents
 and skills. Solid = in the code today; **dashed = not built** (after v1.0).
 Tool names are the real ones the model sees.
 
-_Last updated: 2026-11-09 — Phase 9 (a map of another state starts its layers over; update_dashboard refuses a "%" count). Before that, 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
+_Last updated: 2026-11-19 — stack update (MDA 0.10.5 adds its own tool-error middleware; ours is gone). Before that, 2026-11-09 — Phase 9 (a map of another state starts its layers over; update_dashboard refuses a "%" count). Before that, 2026-11-08 — Phase 8 (the region scanner as an async subagent with compare_regions, the access inspector's browser tools and hand-off, provenance on every artifact)._
 
 ```mermaid
 flowchart TB
@@ -15,7 +15,7 @@ flowchart TB
 
   IN["Run input<br/>messages + context.resonance<br/>user_id, depth, provider, memories"]
   F["Factory agent(runtime)<br/>called by MDA on every run<br/>same graph shape every time"]
-  MW["Author middleware, outermost first<br/>RunContext · CopilotKit · TodoList · CanvasState · AppContext ·<br/>LabelGuard · ToolErrors · Workspace · GenerativeUIPrompt · ProviderPrompt ·<br/>MemoryPrompt · FriendlyError · ModelCallLimit · ProviderSwitch"]
+  MW["Author middleware, outermost first (after MDA's ToolErrors)<br/>RunContext · CopilotKit · TodoList · CanvasState · AppContext ·<br/>LabelGuard · Workspace · GenerativeUIPrompt · ProviderPrompt ·<br/>MemoryPrompt · FriendlyError · ModelCallLimit · ProviderSwitch"]
   TAIL["deepagents tail (added by MDA)<br/>skills, prompt caching, memory, HITL per call"]
   L["Lead: resonance<br/>Deep = claude-opus-5-5 · Quick = claude-sonnet-5-5<br/>prompt = instructions.md + a2ui catalog + provider delta + user memories<br/>replies may carry a2ui fences (generated UI)"]
 
@@ -129,13 +129,13 @@ calls inherit it).
 
 | # | Middleware | Why there |
 |---|---|---|
-| 0 | `RunContextMiddleware` | around every tool call (incl. `task`), so subagents see who the run is for |
+| – | `ToolErrorMiddleware` (MDA's) | added by MDA 0.10.5 ahead of ours, on the lead and every subagent: a tool's exception becomes its error result, not a dead run; interrupts pass through |
+| 0 | `RunContextMiddleware` | around every tool call (incl. `task`): records the delegation for the lanes, and carries who the run is for into subagents (the server passes it too since `mda dev` 0.10.5) |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |
 | 3 | `CanvasStateMiddleware` | declares `themes`, `map` (merge reducer: layers by id, newest view), `weights`, `dashboard`, `drivers`, `focus` (merge reducer: a new approval replaces, a plan update keeps the areas) and `report` in state |
 | 3a | `AppContextMiddleware` | what the user sees on the map, the dashboard, the Focus board and the report (CopilotKit `useAgentContext`: `resonance.map`, `resonance.dashboard`, `resonance.focus`, `resonance.report`, read from `state["ag-ui"]["context"]`) appended to the **latest user message** per model call, so the system prompt and older turns stay cached |
 | 3b | `LabelGuardMiddleware` | the label saved as a constraint: checks `draft_outreach_material`'s text (every sentence) and `write_report`'s (sentences that plan outreach) before they run (off label → an error result, the tool never runs) and the lead's replies after each model call (flags into `compliance` state); all audited. Idle without a label |
-| 4 | `ToolErrorMiddleware` | a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 5 | `WorkspaceMiddleware` | after file-touching calls: re-list `/workspace`, attribute changes, `workspace` state + events; brackets `execute` for the Console |
 | 6 | `GenerativeUIPromptMiddleware` | appends `agent/genui/catalog.md` (generated from the browser's catalog): how to write ```a2ui fences and which components exist. Static, so cached; the browser sends no catalog |
 | 6a | `ProviderPromptMiddleware` | appends the provider's steering block |
@@ -144,13 +144,13 @@ calls inherit it).
 | 8 | `ModelCallLimitMiddleware` | the run ceiling (MDA removed its own) |
 | 9 | `ProviderSwitchMiddleware` | innermost of ours: the conversation's provider per call |
 
-Each specialist gets its own copy of CanvasState, ToolErrors, Workspace (named
+Each specialist gets MDA's ToolErrors, then its own copy of CanvasState, Workspace (named
 for it, so files are attributed to it), ProviderPrompt, FriendlyError and
 ProviderSwitch (worker role); the insights miner, the writer and the access
 inspector add `ToolAccessMiddleware` to take `execute` (and file writes) away.
 The region scanner is not a `task` specialist: MDA builds it as its own graph
 (`resonance--region-scanner`) with only `scan_region`, no approvals, and
-ToolErrors, ProviderPrompt, FriendlyError and ProviderSwitch.
+MDA's ToolErrors, then ProviderPrompt, FriendlyError and ProviderSwitch.
 
 ## State keys
 

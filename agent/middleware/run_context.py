@@ -1,14 +1,14 @@
-"""Carries the run's context into subagents.
+"""Carries the run's context, and the delegation, into subagents.
 
-deepagents invokes a subagent's graph without the run's ``context`` (only its
-config), so code inside a subagent can't see who the run is for or which
-provider the conversation uses. This sets the lead's context block in a
-ContextVar around every tool call; a subagent runs inside its ``task`` call,
-so its model calls and tools inherit it (``agent_core.context.run_context``
-reads it). Around a ``task`` call it also records that call's id
-(``TASK_CALL``): a subagent's tool calls reach the browser only when they
-finish, so its live events name the delegation (the lane) they belong to.
-Outermost on the lead.
+This sets the lead's context block in a ContextVar around every tool call; a
+subagent runs inside its ``task`` call, so its model calls and tools inherit
+it. Around a ``task`` call it also records that call's id (``TASK_CALL``): a
+subagent's tool calls reach the browser only when they finish, so its live
+events name the delegation (the lane) they belong to. That is what this is for
+now. Under langgraph-api 0.18 a subagent also got no ``context`` of its own, and
+the carried block was the only way to see who the run is for; since `mda dev`
+0.10.5 (langgraph-api 0.19.0rc1) it gets the run's, and the carried block is the
+fallback (``agent_core.context.run_context``). Outermost on the lead.
 """
 
 from __future__ import annotations

@@ -58,6 +58,19 @@ const namelessToolEnd = [
   },
 ];
 
+/** (b) The same, with the ToolMessage LangChain-serialized (0.0.46 reads these). */
+const serializedToolEnd = [
+  {
+    event: "on_tool_end",
+    name: "write_todos",
+    metadata: {},
+    data: {
+      input: { todos: [] },
+      output: { lc: 1, type: "constructor", kwargs: { type: "tool", tool_call_id: "call-10", content: "ok" } },
+    },
+  },
+];
+
 function replay(make: () => LangGraphAgent, events: object[]) {
   const agent = make();
   const out = harness(agent);
@@ -101,12 +114,18 @@ for (const [label, make] of [
 ] as const) {
   const out = replay(make, namelessToolEnd);
   const start = startOf(out, "call-9");
+  const serialized = startOf(replay(make, serializedToolEnd), "call-10");
   if (label === "stock adapter") {
     info(`(b) stock adapter names a Command tool's late start ${JSON.stringify(start?.toolCallName ?? null)}`);
+    info(`(b) …and a serialized one ${JSON.stringify(serialized?.toolCallName ?? null)}`);
   } else {
     check(
       start?.toolCallName === "task",
       `(b) ${label}: late TOOL_CALL_START is named "task" (got ${JSON.stringify(start?.toolCallName)})`,
+    );
+    check(
+      serialized?.toolCallName === "write_todos",
+      `(b) ${label}: a serialized ToolMessage's late start is named too (got ${JSON.stringify(serialized?.toolCallName)})`,
     );
   }
 }
@@ -116,6 +135,7 @@ for (const [label, make] of [
 for (const [name, events] of [
   ["text then tool", textThenTool],
   ["nameless tool end", namelessToolEnd],
+  ["serialized tool end", serializedToolEnd],
 ] as const) {
   const bad = replay(ours, events as object[])
     .map((e) => ({ e, r: EventSchemas.safeParse(e) }))
