@@ -1942,8 +1942,16 @@ Resonance (this repo) unless marked. Workbench paths are in
 
 ### Prompt to hand a new coding agent
 
-> Read `docs/MDA-COPILOTKIT-PLAYBOOK.md` in the Resonance repo before writing code. Follow its rules
-> (§0) and bootstrap order (§3), then build in phases (§16), copying patterns from the files in its §17
-> rather than re-deriving them. Verify every version-dependent claim against the installed package
-> source before relying on it, keep a dated findings log of your own, and record any new surprise
-> with its date.
+Where it lives: <https://github.com/jzamalloa1/resonance/blob/main/docs/MDA-COPILOTKIT-PLAYBOOK.md>
+(private: the agent needs `gh` signed in to an account with access, a clone, or the file attached).
+Paste this, with the project you want built after it:
+
+> Read the MDA + CopilotKit playbook before writing code. Get it with
+> `gh api "repos/jzamalloa1/resonance/contents/docs/MDA-COPILOTKIT-PLAYBOOK.md?ref=main" -H "Accept: application/vnd.github.raw"`
+> (or `gh repo clone jzamalloa1/resonance` to read the code it cites). It was last verified on the
+> versions in its §2: if newer MDA or CopilotKit releases exist, follow its §15 upgrade steps before
+> relying on version-dependent claims, and read §15.1 for how the last update went. Follow its rules
+> (§0) and bootstrap order (§3), then build in phases (§16), copying patterns from the files in its
+> §17 rather than re-deriving them. Verify every version-dependent claim against the installed
+> package source before relying on it, keep a dated findings log of your own, and record any new
+> surprise with its date.
