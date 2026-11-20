@@ -69,9 +69,10 @@ def factory_context(runtime: object) -> dict[str, Any]:
 def run_context() -> dict[str, Any]:
     """The current run's context block, from inside a running graph.
 
-    The lead reads its runtime's context; a subagent (whose graph is invoked
-    without one) reads the block the lead carried in. Outside a run (imports,
-    unit tests) it is ``{}``.
+    Read from the runtime's context: the lead's, and since `mda dev` 0.10.5
+    (langgraph-api 0.19.0rc1) a subagent's too. Under langgraph-api 0.18 a
+    subagent got none and read the block the lead carried in, still the
+    fallback. Outside a run (imports, unit tests) it is ``{}``.
     """
     try:
         from langgraph.runtime import get_runtime  # noqa: PLC0415

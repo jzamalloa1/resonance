@@ -32,7 +32,7 @@ function isVanishedFence(content: Content): boolean {
  * thread; the restore builds them again, and the manager rejects each as a
  * surface id used twice ("Part of this UI couldn't be shown."). A chat surface
  * renders only in its own reply's fence, so keeping it costs nothing: this
- * drops those deletes on this provider's manager. Still needed in 1.85.0.
+ * drops those deletes on this provider's manager. Still needed in 1.89.0.
  */
 export function KeepChatSurfaces() {
   const manager = useGenerativeUIRuntime()?.manager;

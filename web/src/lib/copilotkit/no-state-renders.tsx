@@ -13,7 +13,7 @@ const NONE: readonly unknown[] = Object.freeze([]);
  * memo compares two JSON serializations of it: with a long conversation and a
  * full canvas in state, every streamed token costs hundreds of copies (a
  * report streaming at 4 fps). Shadowing the list on this instance leaves the
- * chat with none. Still needed in 1.85.0; drop it when the chat stops reading
+ * chat with none. Still needed in 1.89.0; drop it when the chat stops reading
  * state per message.
  */
 export function NoStateRenders() {

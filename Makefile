@@ -3,7 +3,7 @@
 # The MDA CLI runs pinned through uvx, so this repo never upgrades the shared
 # `mda` uv tool other projects on this machine use. Keep MDA_VERSION in step
 # with agent/pyproject.toml.
-MDA_VERSION := 0.10.2
+MDA_VERSION := 0.10.5
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
@@ -62,7 +62,11 @@ check-web:
 	cd web && npm run verify:charts
 	cd web && npm run genui:check
 	@cd agent && uv run --quiet python -m publicdata.catalog | diff -q - ../web/src/lib/generated/sources.json > /dev/null && echo "sources.json: up to date" || { echo "web/src/lib/generated/sources.json is stale: make generated"; exit 1; }
-	cd web && npm ls @ag-ui/client > /dev/null && echo "@ag-ui/client: one copy"
+	@# One version of each on the app's path. CopilotKit's Managed Channels
+	@# packages nest their own; the runtime loads them only when channels are on.
+	@cd web && npm ls @ag-ui/client @ag-ui/core --all --parseable --long 2>/dev/null \
+	  | grep -v '/@copilotkit/channels-' | sed 's/.*:@/@/' | sort -u \
+	  | awk -F@ '{ n[$$2]++ } END { for (p in n) if (n[p] > 1) { print "two versions of @" p ": npm ls @" p; exit 1 } print "@ag-ui/client, core: one copy each" }'
 
 build:
 	cd web && npm run build

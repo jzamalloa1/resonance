@@ -23,12 +23,12 @@
     "format": "biome format --write"
   },
   "dependencies": {
-    "@ag-ui/client": "1.0.2",
-    "@ag-ui/core": "1.0.2",
-    "@ag-ui/langgraph": "0.0.44",
+    "@ag-ui/client": "1.0.5",
+    "@ag-ui/core": "1.0.5",
+    "@ag-ui/langgraph": "0.0.46",
     "@better-auth/passkey": "1.7.14",
-    "@copilotkit/react-core": "1.85.0",
-    "@copilotkit/runtime": "1.85.0",
+    "@copilotkit/react-core": "1.89.0",
+    "@copilotkit/runtime": "1.89.0",
     "@xyflow/react": "12.12.0",
     "better-auth": "1.7.14",
     "better-sqlite3": "13.0.3",
