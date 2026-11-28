@@ -169,7 +169,7 @@ Verified working together on 2026-11-27 (Resonance; newest stable releases that 
 | | Python / uv | 3.14.8 (pinned `3.14`) / 0.13.4 |
 | Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.90.2 (exact) |
 | | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.90.2 pins) |
-| | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
+| | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `zod` | 3.25.76 (the runtime and generative UI are zod 3) |
 | | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.14, 13.0.3, 0.45.4 |
 | | `maplibre-gl` / `echarts` / `@xyflow/react` / `mermaid` | 5.24.0 / 6.1.0 / 12.12.0 / 11.17.2 |
@@ -1344,6 +1344,14 @@ the `input` slot and supply `onStartTranscribe` / `onFinishTranscribe` yourself 
   server that was serving during a build: restart it.
 - `serverExternalPackages` keeps server-only libraries (Playwright, pptxgenjs) out of the bundle.
   Route groups can share a dynamic segment (`(app)/reports/[id]` and `(print)/reports/[id]/print`).
+- **`next build` refuses a version with a published advisory** (`SecurityFatalError: Your version
+  of Next.js is affected by a known security vulnerability`), after compiling; `next dev` prints an
+  upgrade notice and exits on its first start. Take the patch release (16.4.3 → 16.4.6 for the
+  November 2026 advisories) rather than looking for a way around it.
+- **16.4.6 compresses route handler responses**, the CopilotKit run's `text/event-stream`
+  included (`content-encoding: gzip`). It still streams (a Quick reply grew in 11 steps over 4 s);
+  a proxy in front that buffers gzip would not. Video isn't compressed, and byte ranges still
+  answer 206.
 
 ---
 
