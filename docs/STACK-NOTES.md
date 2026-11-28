@@ -25,7 +25,7 @@ This file stays as the dated evidence behind it.
 | | Python / uv | 3.14.8 / 0.13.4 |
 | Web | `@copilotkit/react-core`, `runtime` | 1.90.2 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
-| | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
+| | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
 | | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.14 / 1.7.14 |
@@ -788,6 +788,19 @@ This file stays as the dated evidence behind it.
   attribution starts expanded on wide screens; we fold it on load.
 
 ## Next.js
+
+- **2026-11-27 — 16.4.6 (from 16.4.3).** 16.4.3 fell under seven moderate
+  advisories (16.4.5's security release: `use cache` leaks and poisoning,
+  fallback-shell poisoning, response injection when forwarding fetched
+  responses, an SVG check bypass, an Edge cookie header). `next build` then
+  failed after compiling with `SecurityFatalError`, and `next dev` exited on
+  its first start with an upgrade notice. 16.4.6 also gzips route handler
+  responses: the run's `text/event-stream` comes back `content-encoding: gzip`
+  and still streams (a Quick reply sampled every 250 ms grew in 11 steps over
+  4.3 s). The recording route's WebM isn't compressed and `Range: bytes=0-99`
+  answers 206 with 100 bytes. All ten main pages load without page errors;
+  `make check` and `make build` pass. `npm audit` still lists other packages
+  (Better Auth 1.7.28 has a patch; MapLibre's fix is a major version).
 
 - **2026-11-07 — With Cache Components, navigating away keeps the page in a
   hidden React `<Activity>`.** Its effects are cleaned up and run again when
