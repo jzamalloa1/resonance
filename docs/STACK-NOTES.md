@@ -13,9 +13,9 @@ This file stays as the dated evidence behind it.
 | Layer | Package | Version |
 |---|---|---|
 | Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.5 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.41 / 0.1.97 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.4 / 1.2.24 / 0.15.1 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.12 / 1.7.4 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.42 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.2 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
 | | `mda dev` server | langgraph-api 0.19.0rc1 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
@@ -23,7 +23,7 @@ This file stays as the dated evidence behind it.
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.89.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.90.2 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
@@ -34,6 +34,30 @@ This file stays as the dated evidence behind it.
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-11-27 — 1.90.2 (from 1.89.0).** `@ag-ui/*` pins unchanged.
+  - **Reopening a rewound conversation showed both branches.** 1.90.1's
+    `InMemoryAgentRunner` merges each run's messages into a retained history
+    and ends a reconnect replay with it (an empty `MESSAGES_SNAPSHOT`, then the
+    merged list, before the last `RUN_FINISHED`). Its merge keeps the stored
+    copy of a message the client edited unless the agent emitted events for
+    it, and keeps turns the client stopped sending. A script on the real
+    runner with a scripted agent (u1 → a1, u2 → a2, u2 edited → a2b), then a
+    connect: 1.89.0 replays `u1,a1,u2(edited),a2b`; 1.90.2 replays
+    `u1,a1,u2(old),a2,a2b`. `HistoryRunner.connect` now drops that pair
+    (`RetainedSnapshotFilter`); `verify:routes` runs the same sequence through
+    `HistoryRunner` and fails without it.
+  - **`KeepChatSurfaces` removed.** 1.90's markdown source calls
+    `manager.forgetSurface` for a fence that's gone (dispose, and clear its
+    deleted mark) instead of ingesting a create + delete, so the restore can
+    build it again. Without the shim: chat → Memories → chat and A → B → A on
+    the 80-message conversation, no "couldn't be shown", no
+    `[generativeUI]` errors.
+  - `NoStateRenders` stays (`getStateByRun` still deep-copies, the row memo
+    still compares JSON). Channels 0.13 share our `@ag-ui/*` copy.
+  - Seen while probing, not new: an ECharts Sankey throws
+    `Cannot read properties of null (reading '0')` (zrender `copy` in
+    `SankeyView._updateViewCoordSys`) during navigation; nothing breaks.
 
 - **2026-11-19 — 1.89.0 (from 1.85.0).** Read in source (1.86–1.89, and
   `@ag-ui/langgraph` 0.0.44 → 0.0.46, `client`/`core` 1.0.2 → 1.0.5 from their
@@ -211,6 +235,23 @@ This file stays as the dated evidence behind it.
   at CopilotKit 2.0.
 
 ## MDA
+
+- **2026-11-27 — Rewinds never started on 0.10.5 (since the 11-19 update).**
+  langgraph-api 0.19.0rc1 ignores `POST /threads/{id}/history`'s `checkpoint`
+  (`{checkpoint_id}` answers with the newest state only; `before` pages
+  correctly, checked with curl). @ag-ui/langgraph's `getCheckpointByMessage`
+  recurses through `checkpoint` until it finds the state before the message,
+  so a regenerate looped forever inside the web server: about 330 history
+  reads a minute (each a graph build) until `next dev` restarted, long after
+  the browser left. `ResonanceAgent` overrides it to page back with `before`
+  (20 per page, at most 100 pages). Live: two Quick turns, Regenerate, chat →
+  Memories → chat: three runs in seconds, two replies on screen. The 11-19
+  live checks (a delegation, a follow-up) never rewound.
+  - Under MDA: deepagents 0.7.42, langchain-core 1.8.5, langchain-anthropic
+    1.7.13, langsmith 0.16.2, and `ag-ui-langgraph` 0.1.0 (copilotkit 0.1.97
+    takes any ≥ 0.0.42; its imports from it still resolve). Our sandbox calls
+    keep their signatures on langsmith 0.16. Only these were upgraded: a
+    blanket `uv lock --upgrade` also moved httpx, the provider SDKs and numpy.
 
 - **2026-11-19 — 0.10.5 (from 0.10.2), deepagents 0.7.41, langchain 1.5.2.**
   - **Every run answered HTTP 500 until our `ToolErrorMiddleware` went.** MDA

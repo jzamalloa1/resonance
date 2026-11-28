@@ -7,7 +7,7 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.10.5** (LangChain) and **CopilotKit 1.89**
+Built on **Managed Deep Agents 0.10.5** (LangChain) and **CopilotKit 1.90**
 (its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
 ("Velarin") with synthetic brand data built from real public data (CMS, CDC,
 Census). Not medical advice.
