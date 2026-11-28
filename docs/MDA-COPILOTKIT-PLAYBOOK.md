@@ -1703,6 +1703,12 @@ page, and look:
   few seconds after the input appears.
 - Inspect the sandbox directly with `langsmith.sandbox.SandboxClient` when you need to know what's
   installed or on disk.
+- **After any stack bump, rewind live**: two short turns, Regenerate, leave the conversation and
+  come back. It is the only check that caught a broken fork-point lookup (MDA 0.10.5) and a runner
+  replaying rewound turns (CopilotKit 1.90.1) ([§15.2](#152-what-changed-in-the-2026-11-27-update)).
+- **Bound every wait in a live script.** A run that never ends holds `response.finished()`, and a
+  stuck page holds `page.evaluate` (it has no timeout): race them against a timer, and read the
+  agent log for a loop of history or state reads before blaming the model.
 
 ---
 
@@ -1862,10 +1868,14 @@ The cadence is fast (MDA once shipped four releases in three days; CopilotKit th
    [§2](#2-versions-and-pinning)); `verify-adapter` (are the patches still needed?);
    **regenerate the generative-UI catalog** (`genui:export`) and check the A2UI version; re-check
    the shims (`NoStateRenders`, `KeepChatSurfaces`) and drop any that the new version fixed (1.88
-   fixed the overlapping rows the non-virtualized list worked around); every `verify-*`, `tsc`
+   fixed the overlapping rows the non-virtualized list worked around); diff the in-memory runner's
+   source (`dist/v2/runtime/runner/in-memory.mjs.map`) when you subclass it, and replay a rewind and
+   a reconnect through your subclass (Resonance's `verify:routes`); every `verify-*`, `tsc`
    (delete `tsconfig.tsbuildinfo` first), `next build`. Then one live reply that writes a fence, and open an old conversation.
 3. **MDA:** bump the project pin and the Makefile's `uvx --from managed-deepagents==X`; `uv lock
-   --upgrade-package managed-deepagents`; the pre-release grep; re-read
+   --upgrade-package managed-deepagents` (name the stack's other packages the same way: deepagents,
+   langchain-core, the provider packages, langsmith, copilotkit, `ag-ui-langgraph`; a bare
+   `--upgrade` also moves httpx, the provider SDKs, numpy); the pre-release grep; re-read
    `inspect.signature(define_deep_agent)` and the factory's runtime shape; `mda build . --out
    <scratch>`; **compile the graph through MDA's own path offline**
    ([agent/tests/test_mda_compile.py](../agent/tests/test_mda_compile.py)): MDA adds middleware of
@@ -1920,6 +1930,7 @@ CopilotKit 1.89.0 → 1.90.2. MDA stayed at 0.10.5; under it deepagents 0.7.42, 
 | Managed Channels 0.13 | Share the app's `@ag-ui/*` copy (0.12 nested 1.0.2) | Nothing |
 | `ag-ui-langgraph` 0.1.0, langsmith 0.16.2 | What `copilotkit`'s middleware imports from the first is still there; the sandbox calls (`get_sandbox`, `start`, `run`, `stat`, `read`) keep their signatures | Nothing |
 | CopilotKit 2.0 rc.68 | Still a release candidate | Unverified |
+| Escape hatch for the Go core | `FF_INMEM_CORE=false` in `mda dev`'s environment runs the Python in-memory runtime under the same langgraph-api; it honors `checkpoint` in history | Use it to tell a Go-core bug from yours |
 
 ---
 
@@ -1949,6 +1960,10 @@ How the three apps were built, and what made it work:
 - **Keys** are requested only when the scaffold is ready; never echoed; presence checked only.
 - **Ask, then act**: confirm outward-facing actions (pushes to shared repos, posting upstream) unless
   already authorized; report results faithfully (a failing check is reported with its output).
+- **Report upstream with a standalone repro.** Each workaround gets a script that runs the library
+  on its own (a scripted agent, a faked client, or plain HTTP calls, no app code), showing the old
+  version right and the new one wrong. It becomes the issue's repro, and a check that keeps failing
+  without the workaround tells you when the fix has landed.
 
 ---
 
