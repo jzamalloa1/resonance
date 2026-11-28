@@ -19,7 +19,8 @@ import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
  *   from the next run's input (subagent-tracker.ts).
  * - **Usage per model call** from RAW events (§6.4, usage-tracker.ts).
  * - **Keyed resume** for several pending interrupts (§6.5, interrupt-resume.ts).
- * - **Rewind** from a user message (§6.6).
+ * - **Rewind** from a user message (§6.6), finding its checkpoint with
+ *   `before` pages (the adapter's walk never ends on langgraph-api 0.19.0rc1).
  * - **Everything as `context`** (§6.7, `shapePayloadConfig` below), with the
  *   user's memories added server-side (`hooks.memories`).
  *
@@ -54,6 +55,10 @@ export interface ResonanceHooks {
 }
 
 export type ResonanceAgentConfig = LangGraphAgentConfig & { hooks?: ResonanceHooks };
+
+/** A rewind looks back at most HISTORY_PAGES × HISTORY_PAGE checkpoints. */
+const HISTORY_PAGE = 20;
+const HISTORY_PAGES = 100;
 
 export class ResonanceAgent extends LangGraphAgent {
   // biome-ignore lint/complexity/noUselessConstructor: widens the accepted config to carry `hooks`
@@ -176,6 +181,42 @@ export class ResonanceAgent extends LangGraphAgent {
       }
       throw err;
     }
+  }
+
+  /**
+   * Where a rewind forks: the checkpoint just before `messageId` joined the
+   * thread. The adapter walks back with `getHistory({ checkpoint })`, which
+   * langgraph-api 0.19.0rc1 (`mda dev` 0.10.5) ignores, answering with the
+   * newest state: the walk never ends, and this server asked the agent server
+   * for history about five times a second until it restarted. This pages back
+   * with `before`, stops once a page reaches past the message, and gives up
+   * after `HISTORY_PAGES` pages.
+   */
+  override async getCheckpointByMessage(
+    ...[messageId, threadId]: Parameters<LangGraphAgent["getCheckpointByMessage"]>
+  ): ReturnType<LangGraphAgent["getCheckpointByMessage"]> {
+    type State = Awaited<ReturnType<LangGraphAgent["getCheckpointByMessage"]>>;
+    const holds = (state: State | undefined) =>
+      ((state?.values as { messages?: { id?: string }[] } | undefined)?.messages ?? []).some((m) => m.id === messageId);
+    const newestFirst: State[] = [];
+    let before: string | undefined;
+    for (let page = 0; page < HISTORY_PAGES; page++) {
+      const batch = (await this.client.threads.getHistory(threadId, {
+        limit: HISTORY_PAGE,
+        ...(before ? { before: { configurable: { checkpoint_id: before } } } : {}),
+      })) as State[];
+      newestFirst.push(...batch);
+      const oldest = batch.at(-1);
+      before = oldest?.checkpoint?.checkpoint_id ?? undefined;
+      if (batch.length < HISTORY_PAGE || !before || !holds(oldest)) break;
+    }
+    const oldestFirst = newestFirst.reverse();
+    const at = oldestFirst.findIndex(holds);
+    if (at < 0) throw new Error("Message not found");
+    const { messages: _messages, ...values } = oldestFirst[at].values as Record<string, unknown>;
+    void _messages;
+    const selected = oldestFirst[at - 1] ?? { ...oldestFirst[at], values: {} };
+    return { ...selected, values: { ...(selected.values as Record<string, unknown>), ...values } } as State;
   }
 
   /** Standard interrupt path: one answer per open interrupt, keyed by id. */

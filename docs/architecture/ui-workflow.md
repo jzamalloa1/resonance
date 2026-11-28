@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Everything here is in the code today.
 
-_Last updated: 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
+_Last updated: 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 
 ```mermaid
 flowchart TB
@@ -16,7 +16,7 @@ flowchart TB
 
   subgraph APP["(app) layout — session read behind Suspense"]
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
-    CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent ·<br/>KeepChatSurfaces: reopened threads keep their gen UI"]
+    CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent<br/>(reopened threads keep their gen UI: CopilotKit 1.90)"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, jobs tray, run meter, demo mask, theme, account ·<br/>⌘K: ask (background scans, a formulary check), jobs, pages"]
     EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage + ReportStage: MapCanvas,<br/>MapPanel (Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard ⇄ Report switch,<br/>dashboard canvas, report · ChatDock · MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
@@ -173,7 +173,9 @@ flowchart TB
 - **Chat dock** (right, full screen on a phone): CopilotChat with our tool,
   reasoning and theme cards, approval cards in the transcript, a welcome hero
   with starters (one sets up the data room), regenerate forking from the user
-  message's checkpoint. Long conversations use CopilotKit's virtualized list
+  message's checkpoint (found by paging the agent server's history back) and
+  reopening as the rewound conversation (the runner's retained-history
+  snapshot is dropped from the replay). Long conversations use CopilotKit's virtualized list
   (1.88 keys rows by message id; on 1.85 it overlapped rows and v1.0 mounted
   every message instead).
 - **Drop target**: files dropped anywhere on Explore are uploaded to the data

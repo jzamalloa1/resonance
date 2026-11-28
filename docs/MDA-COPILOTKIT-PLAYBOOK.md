@@ -13,15 +13,16 @@ should not have to rediscover any of it.
 |---|---|---|---|
 | Intelligence Workbench ([public](https://github.com/jzamalloa1/intelligence-workbench)) | Oct 2026 | CopilotKit 1.78, MDA 0.9.0 | The core: the adapter subclass, subagent tracking, usage, keyed resumes, history, A2UI and sandboxed widgets |
 | T-Minus (private) | Oct 22–27, 2026 | CopilotKit 1.82, MDA 0.9.5 | The factory entrypoint, `context`, the shared canvas, `useComponent`, MCP Apps, Intelligence |
-| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack update Nov 19 | CopilotKit 1.85 → 1.89, MDA 0.10.2 → 0.10.5 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
+| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19 and 27 | CopilotKit 1.85 → 1.90, MDA 0.10.2 → 0.10.5 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
 
 The Workbench playbook (its `docs/MDA-COPILOTKIT-PLAYBOOK.md`) and T-Minus's addendum
 (`docs/PLAYBOOK-ADDENDUM.md`) are the earlier editions; this one supersedes both. File links
 below are relative to this repo (Resonance). Patterns that only exist in the Workbench say so.
 
-**Last verified:** 2026-11-19, on MDA 0.10.5 and CopilotKit 1.89.0, the newest stable releases
+**Last verified:** 2026-11-27, on MDA 0.10.5 and CopilotKit 1.90.2, the newest stable releases
 that day ([§2](#2-versions-and-pinning); what changed since 1.85/0.10.2 is in
-[§15.1](#151-what-changed-in-the-2026-11-19-update)). The whole stack is in public beta and ships weekly.
+[§15.1](#151-what-changed-in-the-2026-11-19-update) and
+[§15.2](#152-what-changed-in-the-2026-11-27-update)). The whole stack is in public beta and ships weekly.
 Treat each claim as true on those versions, and re-check it against the **installed package
 source** when versions move. The docs run ahead of the code, and sometimes they're simply wrong.
 Every claim here was checked in source or live, and the dated evidence is in
@@ -157,17 +158,17 @@ flowchart LR
 
 ## 2. Versions and pinning
 
-Verified working together on 2026-11-19 (Resonance; newest stable releases that day):
+Verified working together on 2026-11-27 (Resonance; newest stable releases that day):
 
 | Layer | Package | Version |
 |---|---|---|
 | Agent runtime | `managed-deepagents` (project dep; CLI run with `uvx`) | 0.10.5 (its `mda dev` runs langgraph-api 0.19.0rc1 on a Go core, MDA's own pin, not in your lock) |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.41 / 0.1.97 / 0.0.47 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.4 / 1.2.24 / 0.15.1 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.12 / 1.7.4 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.42 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.2 |
+| | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
 | | Python / uv | 3.14.8 (pinned `3.14`) / 0.13.4 |
-| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.89.0 (exact) |
-| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.89.0 pins) |
+| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.90.2 (exact) |
+| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.90.2 pins) |
 | | `next` / `react` / `typescript` | 16.4.3 / 19.3.1 / 7.0.2 |
 | | `zod` | 3.25.76 (the runtime and generative UI are zod 3) |
 | | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.14, 13.0.3, 0.45.4 |
@@ -178,9 +179,10 @@ Verified working together on 2026-11-19 (Resonance; newest stable releases that 
 
 Earlier verified combinations: CopilotKit 1.78.0 + MDA 0.9.0 (Workbench, 2026-10-17); CopilotKit
 1.82.0 + MDA 0.9.5 (T-Minus, 2026-10-27); CopilotKit 1.83.0 + MDA 0.10.0 (Resonance, 2026-10-31);
-CopilotKit 1.85.0 + MDA 0.10.2 (Resonance v1.0.0, 2026-11-09).
+CopilotKit 1.85.0 + MDA 0.10.2 (Resonance v1.0.0, 2026-11-09); CopilotKit 1.89.0 + MDA 0.10.5
+(Resonance v1.0.1, 2026-11-19).
 Every CopilotKit release from 1.78 to 1.85 pins `@ag-ui/langgraph` 0.0.44 and `client`/`core`
-1.0.2; 1.89 moves to 0.0.46 and 1.0.5. The adapter patches in §6 carry across all of them
+1.0.2; 1.89 moves to 0.0.46 and 1.0.5, and 1.90 keeps them. The adapter patches in §6 carry across all of them
 (re-checked on 0.0.46 with `verify-adapter.ts`).
 
 **CopilotKit 2.0** is in release candidates (`next` tag, rc.66 on 2026-11-19). Up to at least
@@ -202,10 +204,10 @@ files of your own (`lib/copilotkit/react.ts`, `lib/copilotkit/runtime.ts`) so th
   older `@ag-ui/core` lacks (every route 500s). A second `@ag-ui/client` duplicates `AbstractAgent`
   (`separate declarations of a private property '_debug'`). The app's path must hold one copy
   of each; make it part of `make check`, counting versions rather than trusting `npm ls`'s exit
-  code (it exits 0 with two). Since 1.89, CopilotKit's Managed Channels packages
-  (`@copilotkit/channels-*` 0.12) nest their own `@ag-ui/*` 1.0.2; the runtime loads them only
-  through a dynamic import when channels are configured, so leave those out of the count
-  (Resonance's `make check-web` does both).
+  code (it exits 0 with two). On 1.89, CopilotKit's Managed Channels packages
+  (`@copilotkit/channels-*` 0.12) nested their own `@ag-ui/*` 1.0.2 (loaded only through a dynamic
+  import when channels are configured); 1.90's 0.13 share the app's copy. Leave the channels
+  packages out of the count either way (Resonance's `make check-web` does both).
 - **`LangGraphAgent` comes from `@ag-ui/langgraph`.** `@copilotkit/runtime/langgraph` is the v1
   SDK, deprecated in its own types.
 - **zod 3 everywhere** in the web app. The runtime depends on `zod ^3.25` and the native
@@ -337,7 +339,7 @@ lists `myagent` (and, on 0.10, `myagent--general-purpose`: see [§4.4](#44-async
 ```bash
 npx create-next-app@latest web --ts --tailwind --app     # then pin typescript 7
 cd web
-npm i -E @copilotkit/react-core@1.89.0 @copilotkit/runtime@1.89.0 \
+npm i -E @copilotkit/react-core@1.90.2 @copilotkit/runtime@1.90.2 \
         @ag-ui/langgraph@0.0.46 @ag-ui/client@1.0.5 @ag-ui/core@1.0.5 zod@3.25.76
 npm i -D playwright-core          # zero-cost browser checks, exports, the browser agent (installed Chrome)
 ln -sf ../.env .env.local
@@ -384,7 +386,6 @@ import { CopilotKit, CopilotChat } from "@/lib/copilotkit/react";   // CopilotKi
   generativeUI={GENERATIVE_UI}           // §7.6
 >
   <NoStateRenders />                     // §12: drop when CopilotKit stops copying state per message
-  <KeepChatSurfaces />                   // §7.6: drop when reopened threads keep their surfaces
   <Suspense><CopilotChat agentId="myagent" messageView={MESSAGE_VIEW} /></Suspense>
 </CopilotKit>
 ```
@@ -404,8 +405,8 @@ import { CopilotKit, CopilotChat } from "@/lib/copilotkit/react";   // CopilotKi
    runner ([§7.9](#79-runners-local-vs-intelligence-and-history)).
 4. A wildcard tool renderer, `useRenderTool({ name: "*" })`, and the Inspector off behind
    `NEXT_PUBLIC_ENABLE_INSPECTOR`.
-5. The CopilotKit shims for the version you're on: `NoStateRenders` and `KeepChatSurfaces` (still
-   needed on 1.89), and on ≤ 1.87 the non-virtualized message list ([§7.2](#72-the-chat),
+5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.90), on
+   ≤ 1.89 `KeepChatSurfaces`, and on ≤ 1.87 the non-virtualized message list ([§7.2](#72-the-chat),
    [§12](#12-performance)).
 6. `N_JOBS_PER_WORKER=8` in the environment of `mda dev`, or a second conversation's run waits
    for the first to finish.
@@ -918,6 +919,16 @@ unwrapped only by the Python AG-UI server, not MDA's.
   marker in `forwardedProps`, call `prepareRegenerateStream` yourself, and **strip the marker** (the
   adapter spreads `forwardedProps` into the run request). It fails ("Message not found") after the
   agent server lost the thread; say so in the UI.
+- **The fork point lookup never ends on langgraph-api 0.19.0rc1** (`mda dev` 0.10.5). The adapter's
+  `getCheckpointByMessage` pages back with `getHistory(thread, { checkpoint })`, which that server
+  ignores (it answers with the newest state only): the walk repeats forever, the run never starts,
+  and the web server asks the agent server for history several times a second until it restarts,
+  even after the browser goes away. Override it to page with
+  `before: { configurable: { checkpoint_id } }`, stop once a page reaches past the message, and
+  cap the pages ([web/src/lib/agent/resonance-agent.ts](../web/src/lib/agent/resonance-agent.ts);
+  `verify-adapter` replays it against a server that ignores `checkpoint`).
+- **Since CopilotKit 1.90.1 the local runner's replay keeps what a rewind replaced**
+  ([§7.9](#79-runners-local-vs-intelligence-and-history)).
 - **Runs the server starts on its own** (an async job's wake-up, §4.4) add messages the browser
   doesn't have. If the browser runs again before catching up, the adapter doesn't fork: it rewinds
   only when the browser's non-tool message ids aren't all on the thread *and* its last user message
@@ -1155,15 +1166,17 @@ const GENERATIVE_UI = { ui: myUI, transport: "markdown", sendContext: false, inc
 - **Agent-side function calls are off** (`GENERATIVE_UI_AGENT_FUNCTION_CALLS = false`): fences can
   bind app functions to *user* events (`{"functionCall": …}`), but the agent drives the app through
   backend tools as before.
-- **Reopened threads lose their surfaces (1.85).** Reopening a thread (back from another page, or
-  A → B → A) empties the agent's messages before restoring them. The markdown source syncs the
-  empty list, deletes every chat surface of the thread, and the restore's fences are rejected:
-  `surface id "x" was used before; use a new surfaceId`, shown as **"Part of this UI couldn't be
-  shown."** A chat surface renders only in its own reply's fence, so keeping it costs nothing: drop
-  the source's removals on the provider's manager
-  ([web/src/lib/copilotkit/keep-chat-surfaces.tsx](../web/src/lib/copilotkit/keep-chat-surfaces.tsx)).
-  In dev the console prints each rejection (`[generativeUI] operation error in <surface>: …`):
-  reproduce with a script that logs console warnings.
+- **Reopened threads lose their surfaces (1.85–1.89; fixed in 1.90).** Reopening a thread (back
+  from another page, or A → B → A) empties the agent's messages before restoring them. Through
+  1.89 the markdown source synced the empty list, deleted every chat surface of the thread, and
+  the restore's fences were rejected: `surface id "x" was used before; use a new surfaceId`,
+  shown as **"Part of this UI couldn't be shown."** The fix there was to drop the source's
+  removals on the provider's manager (`KeepChatSurfaces`, in Resonance v1.0.1's
+  `web/src/lib/copilotkit/keep-chat-surfaces.tsx`). 1.90 *forgets* a vanished surface
+  (`forgetSurface`) instead of deleting it, so it can be built again; Resonance reopened its
+  conversations (chat → Memories → chat, A → B → A) without the shim. In dev the console prints
+  each rejection (`[generativeUI] operation error in <surface>: …`): reproduce with a script that
+  logs console warnings.
 - **Theme:** the standard components read `--a2ui-*` variables (`--a2ui-color-surface`,
   `--a2ui-color-border`, `--a2ui-color-accent`, `--a2ui-font-family`, …): set them from your tokens
   through the provider's `theme`.
@@ -1248,6 +1261,17 @@ the Python and TypeScript spec definitions as twins with a parity test
     off is lost (the plan and the canvas went blank). Check the list against the agent's state
     schema in `make check`.
   - Rewrite stored content that a library upgrade invalidated (old `"v1.0"` fences) on the way out.
+  - **Drop the history 1.90.1 adds to the replay.** `InMemoryAgentRunner` now merges each run's
+    messages into a retained history and ends a reconnect replay with it: an empty
+    `MESSAGES_SNAPSHOT`, then the merged list, just before the last `RUN_FINISHED`/`RUN_ERROR`. The
+    merge keeps the stored copy when the client sends an edited message the agent didn't emit
+    events for, and never drops turns the client stopped sending, which is exactly what a rewind
+    does: a regenerated or edited conversation reopened (same server process) with the old
+    wording, the old replies and the new one. The agent's own last snapshot already is the
+    history, so drop that pair by its shape (`RetainedSnapshotFilter` in
+    [web/src/lib/server/history-runner.ts](../web/src/lib/server/history-runner.ts); `verify:routes`
+    runs the real runner through a rewind and a reconnect). 1.90.1 also stops serving the
+    `/cpk-debug-events` feed outside development unless `exposeDebugEvents: true`.
 - **Intelligence facts** (free Developer plan): the threads drawer is a web component in its own
   shadow DOM (theme with `--cpk-drawer-*`, 20rem wide); threads are kept 72 hours, 200 at most;
   `memory: false` (keep memories in your store); events carry `organization_id`/`project_id`,
@@ -1719,7 +1743,9 @@ page, and look:
 | A card's custom-event subscription hears nothing | `useAgent` inside `<CopilotChat>` is another instance | Collect events once in a provider (§6.10) |
 | Live progress can't find its tool card | Non-streaming subagent calls arrive at `on_tool_end` | Key progress to the delegation (`task`) |
 | A2UI surfaces never render after upgrading to 1.84+ | Operations say `"v1.0"` | `"version":"1.0"`: regenerate the catalog, rewrite history (§7.6) |
-| "Part of this UI couldn't be shown." after returning to a chat | 1.85 deletes chat surfaces on the transient empty sync | `KeepChatSurfaces` (§7.6) |
+| "Part of this UI couldn't be shown." after returning to a chat | 1.85–1.89 delete chat surfaces on the transient empty sync | Upgrade to 1.90; on older versions `KeepChatSurfaces` (§7.6) |
+| After a regenerate or edit, the reopened chat shows the old turn, the old reply and the new one | 1.90.1's runner ends the replay with its merged history, which keeps what a rewind replaced | Drop that snapshot pair in your runner subclass (§7.9) |
+| Regenerate or edit never starts; the web server asks the agent server for history several times a second | The adapter's fork lookup pages with `checkpoint`, which langgraph-api 0.19.0rc1 ignores | Override `getCheckpointByMessage` to page with `before` (§6.6); restart the web server to stop a running loop |
 | Replies drawn over each other in a long chat | ≤ 1.87's virtualizer keeps heights by position | Upgrade to 1.88+; on older versions `messageView.children`, all rows mounted (§7.2) |
 | Chat stutters while a canvas streams in a long conversation | v1 provider copies state per message per render | `NoStateRenders`, `defaultThrottleMs` (§12) |
 | No welcome screen in the chat | An explicit `threadId` hides it | Draw your own |
@@ -1766,7 +1792,7 @@ Inspector, when enabled.
   again. With a canvas in state and a long history, a streaming report ran at 4 fps. Shadow
   `renderCustomMessages` on the instance with an empty list
   ([web/src/lib/copilotkit/no-state-renders.tsx](../web/src/lib/copilotkit/no-state-renders.tsx));
-  re-check on every upgrade (still needed on 1.89.0).
+  re-check on every upgrade (still needed on 1.90.2).
 - **`defaultThrottleMs={50}`** on the provider throttles every `useAgent` subscriber (leading and
   trailing calls): a token per redraw costs more than the eye gains.
 - **Your own redraws:** memoize per-section renders by content, keep maps passed as props stable,
@@ -1837,7 +1863,9 @@ The cadence is fast (MDA once shipped four releases in three days; CopilotKit th
    ([agent/tests/test_mda_compile.py](../agent/tests/test_mda_compile.py)): MDA adds middleware of
    its own, and a name clash with yours fails only there, as a 500 on every run; restart `mda dev`
    (0.10.5 starts with no threads; your history store keeps them); `import agent`; one live run
-   that delegates to a subagent. Async subagents and the browser change fastest.
+   that delegates to a subagent, **and one regenerate followed by leaving the conversation and
+   coming back** (the 0.10.5 server broke rewinds, and nothing short of a live rewind showed it).
+   Async subagents and the browser change fastest.
 4. **Models:** read the provider's migration guide: changed defaults (effort, thinking display), new
    400s, new stop reasons, prices, and whether `langchain-*` has a profile for the new id.
 5. **Test a bump in a copy of the project** (its own `node_modules`, a dev server on another port),
@@ -1865,6 +1893,25 @@ playbook:
 | New in MDA 0.10.3–0.10.5 | `define_deep_agent(routes={"/docs/": StoreBackend(...)})` mounts backends at path prefixes (file tools only, not shell); `define_browser(allow_list=[...])` holds the hosted browser and its sandbox to listed hosts (recording needs `pypi.org` and `files.pythonhosted.org`); an `assistant` memory layer beside `agent` and `user`; `credential_template("token {token}", ref)` for sandbox proxy headers; a subagent's `mcp` may name servers the lead doesn't load; async subagent runs are traced as `ls_agent_type: subagent` | Options to know; Resonance uses none |
 | `copilotkit` (Python) 0.1.97 | `CopilotKitMiddleware(interrupt_frontend_tools=True)` (experimental) awaits frontend tools through `interrupt()` | Leave it off: the React client can't resume it yet |
 | CopilotKit 2.0 rc.66 | Resolves on npm; runtime drops its `@ag-ui/langgraph` dependency | Still unverified ([§2](#2-versions-and-pinning)) |
+
+### 15.2 What changed in the 2026-11-27 update
+
+CopilotKit 1.89.0 → 1.90.2. MDA stayed at 0.10.5; under it deepagents 0.7.42, langchain-core
+1.8.5, langchain-anthropic 1.7.13, langsmith 0.16.2, and `ag-ui-langgraph` 0.1.0 (pulled by
+`copilotkit`, which accepts any version from 0.0.42). The `@ag-ui/*` pins didn't move.
+
+| Change | Effect | What to do |
+|---|---|---|
+| **Rewinds hung on MDA 0.10.5** (found now; broken since the 2026-11-19 update) | langgraph-api 0.19.0rc1 ignores `getHistory`'s `checkpoint` option, so the adapter's fork-point walk never ended: regenerate and edit never started, and the web server asked for history about five times a second until restarted | Override `getCheckpointByMessage` to page with `before` ([§6.6](#66-regenerate-edit-and-runs-the-browser-didnt-start)) |
+| **1.90.1: the local runner keeps a merged thread history and replays it** (marked breaking) | A replay now ends with that history, which keeps what a rewind replaced: a regenerated conversation reopened with both branches | Drop the runner's snapshot pair in your runner subclass ([§7.9](#79-runners-local-vs-intelligence-and-history)) |
+| **1.90 forgets a vanished chat surface instead of deleting it** | Reopened conversations keep their generated UI | Remove `KeepChatSurfaces` ([§7.6](#76-generative-ui)) |
+| `NoStateRenders` | The chat still copies state per message | Keep it |
+| 1.90.1: `/cpk-debug-events` | Served outside development only with `exposeDebugEvents: true` | Nothing, unless you relied on `debug` in production |
+| 1.90.0: telemetry | The runtime reports each agent's framework once per process, unless telemetry is off (`COPILOTKIT_TELEMETRY_DISABLED`) | Nothing |
+| 1.90.1: MCP Apps fullscreen | Widgets can ask for fullscreen; `mcpApps={{ hostContext: { availableDisplayModes: ["inline"] } }}` keeps them inline | Nothing for a LangGraph app without MCP Apps |
+| Managed Channels 0.13 | Share the app's `@ag-ui/*` copy (0.12 nested 1.0.2) | Nothing |
+| `ag-ui-langgraph` 0.1.0, langsmith 0.16.2 | What `copilotkit`'s middleware imports from the first is still there; the sandbox calls (`get_sandbox`, `start`, `run`, `stat`, `read`) keep their signatures | Nothing |
+| CopilotKit 2.0 rc.68 | Still a release candidate | Unverified |
 
 ---
 

@@ -294,6 +294,7 @@ async function main() {
     withLater("t-jobs", later, { values: { messages: [{ id: "u1", type: "human", content: "hi" }] } }) === later,
     "history: nothing new, nothing saved",
   );
+  await rewindChecks();
 
   // The access inspector's browser goes to public sites only, and its sessions are their user's.
   const web = await import("../src/lib/server/browser");
@@ -644,6 +645,67 @@ async function main() {
     stats.weekly.rows.length === 12 && stats.weekly.rows.at(-1)?.[2] === 1,
     "feedback: this week's rating is in the last bucket",
   );
+}
+
+/**
+ * A reopened conversation shows what a rewind (regenerate, edit) left, not
+ * both branches. Since CopilotKit 1.90.1 the in-memory runner ends a replay
+ * with its own merged history, which keeps the replaced turns; HistoryRunner
+ * drops it. The real runner with a scripted agent: u1 → a1, u2 → a2, then u2
+ * edited in place and answered again.
+ */
+async function rewindChecks() {
+  const { HistoryRunner } = await import("../src/lib/server/history-runner");
+  const threads = await import("../src/lib/server/threads");
+  const { AbstractAgent, EventType } = await import("@ag-ui/client");
+  const { Observable, lastValueFrom, toArray } = await import("rxjs");
+  type Msg = { id: string; role: "user" | "assistant"; content: string };
+  type Input = Parameters<InstanceType<typeof AbstractAgent>["run"]>[0];
+
+  class Scripted extends AbstractAgent {
+    constructor(private readonly reply: Msg) {
+      super({ agentId: "resonance" });
+    }
+    run(input: Input) {
+      const { threadId, runId } = input;
+      const { id, content } = this.reply;
+      return new Observable<never>((s) => {
+        const next = (e: object) => s.next(e as never);
+        next({ type: EventType.RUN_STARTED, threadId, runId });
+        next({ type: EventType.TEXT_MESSAGE_START, messageId: id, role: "assistant" });
+        next({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: id, delta: content });
+        next({ type: EventType.TEXT_MESSAGE_END, messageId: id });
+        next({ type: EventType.MESSAGES_SNAPSHOT, messages: [...input.messages, this.reply] });
+        next({ type: EventType.RUN_FINISHED, threadId, runId });
+        s.complete();
+      });
+    }
+  }
+
+  const runner = new HistoryRunner();
+  const threadId = "t-rewind";
+  threads.claimThread(threadId, "u-a", { title: "rewind", provider: "anthropic", runner: "local" });
+  const u1: Msg = { id: "u1", role: "user", content: "first question" };
+  const a1: Msg = { id: "a1", role: "assistant", content: "first answer" };
+  const u2: Msg = { id: "u2", role: "user", content: "second question" };
+  const run = async (messages: Msg[], reply: Msg) => {
+    const agent = new Scripted(reply);
+    agent.setMessages(messages as never);
+    const input = { threadId, runId: `r-${reply.id}`, messages, state: {}, tools: [], context: [], forwardedProps: {} };
+    await lastValueFrom(runner.run({ threadId, agent, input } as never).pipe(toArray()));
+  };
+  await run([u1], a1);
+  await run([u1, a1, u2], { id: "a2", role: "assistant", content: "second answer" });
+  await run([u1, a1, { ...u2, content: "second question, edited" }], { id: "a2b", role: "assistant", content: "new" });
+
+  const replay = await lastValueFrom(runner.connect({ threadId }).pipe(toArray()));
+  const snaps = replay.filter((e) => e.type === EventType.MESSAGES_SNAPSHOT) as unknown as { messages: Msg[] }[];
+  const last = snaps.at(-1)?.messages ?? [];
+  check(
+    last.map((m) => m.id).join() === "u1,a1,u2,a2b" && last[2]?.content === "second question, edited",
+    `history: a reopened conversation shows the rewound turn, not both branches (got ${last.map((m) => m.id).join()})`,
+  );
+  check(!snaps.some((s) => s.messages.length === 0), "history: the replay carries no emptied message list");
 }
 
 main()

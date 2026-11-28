@@ -5,7 +5,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEPTH_HEADER, type Depth, PROVIDER_HEADER, type Provider } from "@/lib/agent/run-context";
 import type { GenerativeUIConfig } from "@/lib/copilotkit/genui";
-import { KeepChatSurfaces } from "@/lib/copilotkit/keep-chat-surfaces";
 import { NoStateRenders } from "@/lib/copilotkit/no-state-renders";
 import { CopilotKit } from "@/lib/copilotkit/react";
 import { GENUI_THEME, resonanceUI } from "@/lib/genui/catalog";
@@ -212,7 +211,6 @@ export function AppShell({
           generativeUI={GENERATIVE_UI}
         >
           <NoStateRenders />
-          <KeepChatSurfaces />
           <LiveRunProvider>
             <JobsProvider>
               <div className="flex h-dvh overflow-hidden bg-bg">
