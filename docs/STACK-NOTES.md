@@ -239,7 +239,10 @@ This file stays as the dated evidence behind it.
 - **2026-11-27 — Rewinds never started on 0.10.5 (since the 11-19 update).**
   langgraph-api 0.19.0rc1 ignores `POST /threads/{id}/history`'s `checkpoint`
   (`{checkpoint_id}` answers with the newest state only; `before` pages
-  correctly, checked with curl). @ag-ui/langgraph's `getCheckpointByMessage`
+  correctly). Reproduced with API calls only (three `POST /threads/{id}/state`
+  writes, then history from the oldest): the Go core ignores `checkpoint`;
+  the same langgraph-api with `FF_INMEM_CORE=false` (the Python in-memory
+  runtime) honors it. @ag-ui/langgraph's `getCheckpointByMessage`
   recurses through `checkpoint` until it finds the state before the message,
   so a regenerate looped forever inside the web server: about 330 history
   reads a minute (each a graph build) until `next dev` restarted, long after
