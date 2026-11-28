@@ -266,6 +266,67 @@ async function rewindChecks() {
     captured?.forwardedProps?.resonanceRewind === undefined && captured?.forwardedProps?.keep === 1,
     "the rewind marker is stripped before the run request",
   );
+  await checkpointChecks();
+}
+
+/**
+ * Finding a rewind's fork point on a server like langgraph-api 0.19.0rc1:
+ * `getHistory({ checkpoint })` answers with the newest state only, `before`
+ * pages back. u2 joins at k3; every later checkpoint (k4 … k45, a long run)
+ * already holds the reply to it, so the fork point is k2.
+ */
+async function checkpointChecks() {
+  const msgs = (ids: string[]) => ids.map((id) => ({ id, type: id.startsWith("u") ? "human" : "ai", content: id }));
+  const newestFirst = Array.from({ length: 46 }, (_, i) => ({
+    checkpoint: { checkpoint_id: `k${i}`, checkpoint_ns: "" },
+    parent_checkpoint: i ? { checkpoint_id: `k${i - 1}`, checkpoint_ns: "" } : null,
+    values: { messages: msgs(["u1", "a1", "u2", "a2"].slice(0, Math.min(i, 4))), todos: [i] },
+  })).reverse();
+  const fake = (calls: { n: number }) => ({
+    threads: {
+      getHistory: async (
+        _t: string,
+        o: { limit?: number; before?: { configurable: { checkpoint_id: string } }; checkpoint?: unknown } = {},
+      ) => {
+        if (++calls.n > 200) throw new Error("walked 200 pages");
+        if (o.checkpoint) return newestFirst.slice(0, 1);
+        const from = o.before
+          ? newestFirst.findIndex((s) => s.checkpoint.checkpoint_id === o.before?.configurable.checkpoint_id) + 1
+          : 0;
+        return newestFirst.slice(from, from + (o.limit ?? 10));
+      },
+    },
+  });
+  type Finder = {
+    client: unknown;
+    getCheckpointByMessage: (
+      m: string,
+      t: string,
+    ) => Promise<{ checkpoint: { checkpoint_id: string }; values: Record<string, unknown> }>;
+  };
+  const stockAgent = stock() as unknown as Finder;
+  const stockCalls = { n: 0 };
+  stockAgent.client = fake(stockCalls);
+  const stockResult = await stockAgent.getCheckpointByMessage("u2", "t").then(
+    (s) => s.checkpoint.checkpoint_id,
+    (e: Error) => e.message,
+  );
+  info(`stock adapter's fork lookup on such a server: ${stockResult} (${stockCalls.n} history calls)`);
+  const oursAgent = ours() as unknown as Finder;
+  const ourCalls = { n: 0 };
+  oursAgent.client = fake(ourCalls);
+  const found = await oursAgent.getCheckpointByMessage("u2", "t");
+  check(
+    found.checkpoint.checkpoint_id === "k2" &&
+      (found.values.messages as unknown[]).length === 2 &&
+      JSON.stringify(found.values.todos) === "[3]",
+    `ResonanceAgent forks a rewind from the checkpoint before the message (got ${found.checkpoint.checkpoint_id}, ${ourCalls.n} calls)`,
+  );
+  await oursAgent.getCheckpointByMessage("missing", "t").then(
+    () => check(false, "an unknown message is refused"),
+    (e: Error) =>
+      check(e.message === "Message not found" && ourCalls.n < 20, "an unknown message is refused, in bounded calls"),
+  );
 }
 
 void rewindChecks().then(() => {

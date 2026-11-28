@@ -20,7 +20,8 @@ import { getSnapshot, ownerOf, saveSnapshot, type ThreadSnapshot } from "./threa
  *
  *  - on `run`: once the run ends, saves its last message and state snapshots
  *    (subagent work and reasoning included) into the thread's row;
- *  - on `connect`: serves the in-memory replay when there is one, and
+ *  - on `connect`: serves the in-memory replay when there is one (without
+ *    the retained-history snapshot CopilotKit 1.90.1 adds to it), and
  *    otherwise rebuilds the conversation from the saved snapshot (the agent
  *    server's thread only when there is none yet);
  *  - either way, adds what the agent server did without the browser: a
@@ -64,17 +65,22 @@ export class HistoryRunner extends InMemoryAgentRunner {
     return new Observable<BaseEvent>((subscriber) => {
       let replayed = 0;
       let known: ThreadSnapshot | undefined;
+      const replay = new RetainedSnapshotFilter((event) => {
+        replayed += 1;
+        const e = event as BaseEvent & { messages?: unknown[]; snapshot?: Record<string, unknown> };
+        if (e.type === EventType.MESSAGES_SNAPSHOT && e.messages)
+          known = { messages: e.messages, state: known?.state ?? {} };
+        if (e.type === EventType.STATE_SNAPSHOT && e.snapshot && known) known.state = uiState(e.snapshot);
+        subscriber.next(event);
+      });
       const sub = source.subscribe({
-        next: (event) => {
-          replayed += 1;
-          const e = event as BaseEvent & { messages?: unknown[]; snapshot?: Record<string, unknown> };
-          if (e.type === EventType.MESSAGES_SNAPSHOT && e.messages)
-            known = { messages: e.messages, state: known?.state ?? {} };
-          if (e.type === EventType.STATE_SNAPSHOT && e.snapshot && known) known.state = uiState(e.snapshot);
-          subscriber.next(event);
+        next: (event) => replay.push(event),
+        error: (err) => {
+          replay.flush();
+          subscriber.error(err);
         },
-        error: (err) => subscriber.error(err),
         complete: () => {
+          replay.flush();
           if (replayed > 0) {
             if (!known) return subscriber.complete();
             const base = known;
@@ -96,6 +102,49 @@ export class HistoryRunner extends InMemoryAgentRunner {
       });
       return () => sub.unsubscribe();
     });
+  }
+}
+
+/**
+ * Drops the history the in-memory runner adds to a replay. Since CopilotKit
+ * 1.90.1 the replay ends with the thread's retained messages, an empty
+ * MESSAGES_SNAPSHOT and then their merged copy, just before the last
+ * RUN_FINISHED or RUN_ERROR. That merge keeps what a rewind replaced: a
+ * regenerated or edited turn reopened with the old wording, the old replies
+ * and the new one. The agent's own last snapshot (LangGraph's thread, plus our
+ * subagent rows) is the history, as before 1.90.1. An agent never sends an
+ * empty snapshot straight before another and a run's end, so the pair is told
+ * apart by its shape; `verify:routes` replays a rewind to keep it honest.
+ */
+export class RetainedSnapshotFilter {
+  private held: BaseEvent[] = [];
+
+  constructor(private readonly emit: (event: BaseEvent) => void) {}
+
+  push(event: BaseEvent): void {
+    const isSnapshot = event.type === EventType.MESSAGES_SNAPSHOT;
+    if (!this.held.length) {
+      if (isSnapshot && (event as { messages?: unknown[] }).messages?.length === 0) this.held.push(event);
+      else this.emit(event);
+      return;
+    }
+    if (this.held.length === 1 && isSnapshot) {
+      this.held.push(event);
+      return;
+    }
+    if (this.held.length === 2 && (event.type === EventType.RUN_FINISHED || event.type === EventType.RUN_ERROR)) {
+      this.held = [];
+      this.emit(event);
+      return;
+    }
+    this.flush();
+    this.push(event);
+  }
+
+  flush(): void {
+    const held = this.held;
+    this.held = [];
+    for (const event of held) this.emit(event);
   }
 }
 
