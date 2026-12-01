@@ -1329,7 +1329,7 @@ wheels = [
 
 [[package]]
 name = "resonance"
-version = "1.0.2"
+version = "1.0.3"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -1358,7 +1358,7 @@ dev = [
 
 [[package]]
 name = "resonance-agent"
-version = "1.0.2"
+version = "1.0.3"
 source = { virtual = "agent" }
 dependencies = [
     { name = "copilotkit" },
@@ -1807,7 +1807,7 @@ wheels = [
 
 [[package]]
 name = "workspace-bridge"
-version = "1.0.2"
+version = "1.0.3"
 source = { virtual = "bridge" }
 dependencies = [
     { name = "fastapi" },
