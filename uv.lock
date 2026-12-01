@@ -333,7 +333,7 @@ wheels = [
 
 [[package]]
 name = "deepagents"
-version = "0.7.42"
+version = "0.7.43"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain" },
@@ -345,9 +345,9 @@ dependencies = [
     { name = "packaging" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/29/57/4313a18a1755a0b982a3d829deefcc07edc1beae78f57c17c6017e09fcb3/deepagents-0.7.42.tar.gz", hash = "sha256:c3f675a6313b98ce15567e38a366b90aac6866f9f8593570c00328391610f1d6", size = 355881, upload-time = "2026-11-26T06:07:19.908Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/f8/cb73a94ae8f7851b1d3e8cd61e74e5fa32e17612d8368dd85f36c3e1dee7/deepagents-0.7.43.tar.gz", hash = "sha256:0a363b6945a782b95cc5c338b6b13a7a84747b3aded31fb1f0a52f34b2d0f9c1", size = 356702, upload-time = "2026-11-28T22:28:10.368Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/c2/c42f3ea17443f2ce185f8abf337da08a6bccb6b32d200861f370f4e92306/deepagents-0.7.42-py3-none-any.whl", hash = "sha256:57d4e1423b0b48d731490d5d1f36aca632b689c67c6d2294570cf7cb032402eb", size = 388391, upload-time = "2026-11-26T06:07:18.167Z" },
+    { url = "https://files.pythonhosted.org/packages/72/57/1cd63458b488d81125c684e9510a17f75f6685324915b320bb1e629ea68c/deepagents-0.7.43-py3-none-any.whl", hash = "sha256:2ecbf1d733de4b29097d15e9a90160512ac3ba38939d74359a7ceb67d24709f0", size = 389159, upload-time = "2026-11-28T22:28:08.83Z" },
 ]
 
 [[package]]
@@ -809,7 +809,7 @@ wheels = [
 
 [[package]]
 name = "langsmith"
-version = "0.16.2"
+version = "0.16.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -827,14 +827,14 @@ dependencies = [
     { name = "xxhash" },
     { name = "zstandard" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bb/6b/83233750eaa407df7d1c14df1fd0ed3be866fac5d185d7f879aa434b6b2f/langsmith-0.16.2.tar.gz", hash = "sha256:991592265e5ae7087d5ce0b77545ea593f0e4648e8f23178b12bb44be4ac3f96", size = 5128033, upload-time = "2026-11-24T15:03:07.309Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/03/46/3904adfe4d30a4f20a585650c394467755769f222d1933833146601ddb62/langsmith-0.16.3.tar.gz", hash = "sha256:d0e269f95686130670259929d00a99e5a1b94f660ba750098c9eab60b97a772a", size = 5141405, upload-time = "2026-11-29T17:51:50.243Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e6/1f/019524e293177be400f4f2e35c757e633763020e8d5dead75729b93a276a/langsmith-0.16.2-py3-none-any.whl", hash = "sha256:9553b6fa4d7520d4a0e597ffa2630002b3d5878248baa815917dab2d3e89bc4c", size = 1041005, upload-time = "2026-11-24T15:03:05.057Z" },
+    { url = "https://files.pythonhosted.org/packages/07/5d/f1495073267c26f4e5f4c826de288ece92fe906137f04eb64d207f49dd8b/langsmith-0.16.3-py3-none-any.whl", hash = "sha256:2df8fa8250733a449081896f239f071f6c861a59e7c904cfd5e74ca738f2778c", size = 1046941, upload-time = "2026-11-29T17:51:48.361Z" },
 ]
 
 [[package]]
 name = "managed-deepagents"
-version = "0.10.5"
+version = "0.10.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deepagents" },
@@ -848,12 +848,12 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/43/642f798b314faefe542db5b7aa050d076ffa71784866ec4c424d811f3e08/managed_deepagents-0.10.5-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:14c78e33041807df300da74072819cc5b3b87241050ec4f75db6b4bd55746966", size = 3344923, upload-time = "2026-11-18T21:56:52.044Z" },
-    { url = "https://files.pythonhosted.org/packages/a6/6d/b59ab6672a84ebaa798963096ddd9351d4b669529425459a044f92e82753/managed_deepagents-0.10.5-py3-none-macosx_11_0_arm64.whl", hash = "sha256:65d1aaeb3fe013951e4f05968f3c86aa171020ab89d32949752f6699487f23f6", size = 3107375, upload-time = "2026-11-18T21:56:54.406Z" },
-    { url = "https://files.pythonhosted.org/packages/77/a1/315e8223f4562bb17a0709872da7f958b0400e553249addf3f89e5a6184d/managed_deepagents-0.10.5-py3-none-manylinux2014_aarch64.whl", hash = "sha256:0cb22253a0acec7c683df0de7b12ab021c6586ce7be048a83a76f9b6d445abb4", size = 3429160, upload-time = "2026-11-18T21:56:56.114Z" },
-    { url = "https://files.pythonhosted.org/packages/55/99/d6c0c1feb686dcc160c0014ca1d97201029b6df6c7d3071ee911e3c7082c/managed_deepagents-0.10.5-py3-none-manylinux2014_x86_64.whl", hash = "sha256:939e8b3e7f521df0bc6b24065c370d5eb3d4de363a79bf4d37106a1e1a8a73a6", size = 3719016, upload-time = "2026-11-18T21:56:57.765Z" },
-    { url = "https://files.pythonhosted.org/packages/31/18/ec9105f7ac938f2576e52037237f51fc6aca361064a8ad5f067b2726ac5d/managed_deepagents-0.10.5-py3-none-win_amd64.whl", hash = "sha256:b3fcc4754fd46a564eb0fe650e0080fd4d2a6a2b43212048186ccb6e237dc7ca", size = 3114652, upload-time = "2026-11-18T21:56:59.389Z" },
-    { url = "https://files.pythonhosted.org/packages/79/5f/2e69c657f2fc8e384b669636ff912c265e8c5ffc35c963efe34f701c2197/managed_deepagents-0.10.5-py3-none-win_arm64.whl", hash = "sha256:a7859fff4d235b63634f7f57c410f255810c162f5af63f86ba5e6abce25b24b4", size = 2975151, upload-time = "2026-11-18T21:57:00.855Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/d3/c0f7bef80d94707442db7dc0f99a6b6778dd5338721aac044f7c66025cd1/managed_deepagents-0.10.7-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:924227a60de603dfd3ba42439220a716bfa33a08d28e4c0cd39883e38504b454", size = 3597049, upload-time = "2026-11-30T01:43:14.988Z" },
+    { url = "https://files.pythonhosted.org/packages/91/a1/471be97cc6061a3c7729d0c2f5a29684db0184524a1fdedd3fd0a3569dcb/managed_deepagents-0.10.7-py3-none-macosx_11_0_arm64.whl", hash = "sha256:3ac0199240d9cd486b079827294c1e44255ee51e5607594cbc6afe2bcb338a33", size = 3336635, upload-time = "2026-11-30T01:43:17.711Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/de/e3c1c1cece9f7bdc59fffe66c200dd96c5a6f77780dd42d95e39317c85c5/managed_deepagents-0.10.7-py3-none-manylinux2014_aarch64.whl", hash = "sha256:467c77a86bbf3dae7899b8b782b2b8097af2af956871b1a8f9358ae341d41bf4", size = 3691574, upload-time = "2026-11-30T01:43:19.179Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/35/4f22cdbf04d68a946d4e82dcd64d136e92b427fa2df6744a2c1aa10bde37/managed_deepagents-0.10.7-py3-none-manylinux2014_x86_64.whl", hash = "sha256:901ccc76623f315c33c63a3908147ec70291547f6af6860731bec99e090aea96", size = 4005208, upload-time = "2026-11-30T01:43:20.959Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/95/70386aad23ae960e8d0b42eca4f94fba23ee57fc3d891deb141d081b1750/managed_deepagents-0.10.7-py3-none-win_amd64.whl", hash = "sha256:d091db05f94ea298fad5131fc18620b4260bfb790c0f41601a859090a721b3ac", size = 3356062, upload-time = "2026-11-30T01:43:22.627Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/2c/499580351874f079b13ca4f75fc286e600a8653a3733a97f5b2c9347e893/managed_deepagents-0.10.7-py3-none-win_arm64.whl", hash = "sha256:d2b0f6a4d6449778cc68f47734b83e96191fd851987e0fcb49d960a59c158c4c", size = 3196892, upload-time = "2026-11-30T01:43:24.319Z" },
 ]
 
 [[package]]
@@ -1381,7 +1381,7 @@ requires-dist = [
     { name = "langchain-anthropic", specifier = ">=1.7.7" },
     { name = "langchain-openai", specifier = ">=1.7.3" },
     { name = "langsmith", specifier = ">=0.14.16" },
-    { name = "managed-deepagents", specifier = ">=0.10.5,<0.11" },
+    { name = "managed-deepagents", specifier = ">=0.10.7,<0.11" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pandas", specifier = ">=3" },
     { name = "pyarrow", specifier = ">=22" },
