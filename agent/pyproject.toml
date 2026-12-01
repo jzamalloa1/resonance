@@ -1,6 +1,6 @@
 [project]
 name = "resonance-agent"
-version = "1.0.2"
+version = "1.0.3"
 description = "Resonance — the Managed Deep Agent (lead orchestrator, subagents, tools, skills)."
 requires-python = ">=3.14,<3.15"
 dependencies = [
