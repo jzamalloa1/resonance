@@ -20,7 +20,7 @@ import { takeUsageFromInput, UsageTracker } from "./usage-tracker";
  * - **Usage per model call** from RAW events (§6.4, usage-tracker.ts).
  * - **Keyed resume** for several pending interrupts (§6.5, interrupt-resume.ts).
  * - **Rewind** from a user message (§6.6), finding its checkpoint with
- *   `before` pages (the adapter's walk never ends on langgraph-api 0.19.0rc1).
+ *   `before` pages (the adapter's walk never ends on langgraph-api 0.19's Go core).
  * - **Everything as `context`** (§6.7, `shapePayloadConfig` below), with the
  *   user's memories added server-side (`hooks.memories`).
  *
@@ -186,7 +186,7 @@ export class ResonanceAgent extends LangGraphAgent {
   /**
    * Where a rewind forks: the checkpoint just before `messageId` joined the
    * thread. The adapter walks back with `getHistory({ checkpoint })`, which
-   * langgraph-api 0.19.0rc1 (`mda dev` 0.10.5) ignores, answering with the
+   * langgraph-api 0.19's Go core (`mda dev` 0.10.5–0.10.7) ignores, answering with the
    * newest state: the walk never ends, and this server asked the agent server
    * for history about five times a second until it restarted. This pages back
    * with `before`, stops once a page reaches past the message, and gives up

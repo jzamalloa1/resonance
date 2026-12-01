@@ -270,7 +270,7 @@ async function rewindChecks() {
 }
 
 /**
- * Finding a rewind's fork point on a server like langgraph-api 0.19.0rc1:
+ * Finding a rewind's fork point on a server like langgraph-api 0.19's Go core:
  * `getHistory({ checkpoint })` answers with the newest state only, `before`
  * pages back. u2 joins at k3; every later checkpoint (k4 … k45, a long run)
  * already holds the reply to it, so the fork point is k2.

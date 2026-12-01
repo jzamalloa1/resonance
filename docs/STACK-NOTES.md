@@ -12,11 +12,11 @@ This file stays as the dated evidence behind it.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.5 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.42 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.2 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.7 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.43 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.3 |
 | | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
-| | `mda dev` server | langgraph-api 0.19.0rc1 on a Go core (MDA's pin, not in our lock) |
+| | `mda dev` server | langgraph-api 0.19.0rc11 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
 | | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
@@ -235,6 +235,40 @@ This file stays as the dated evidence behind it.
   at CopilotKit 2.0.
 
 ## MDA
+
+- **2026-11-30 — 0.10.7 (from 0.10.5; 0.10.6 shipped only dev builds),
+  deepagents 0.7.43, langsmith 0.16.3.** Upgraded by name only. Offline:
+  `make check-agent` (172 tests, `test_mda_compile.py`, `mda build`) passed.
+  - **`mda dev` runs langgraph-api 0.19.0rc11 / runtime-inmem 0.39.0rc11**
+    (the pin is a string in the bundled `_binaries/mda`; 0.10.5 had rc1). Our
+    history repro against a one-node graph: the Go core still ignores
+    `checkpoint` on rc11 and on 0.19.2 (newest stable); `FF_INMEM_CORE=false`
+    on 0.19.2 honors it. The `getCheckpointByMessage` override stays.
+  - **Threads after a restart:** plain `langgraph dev` rc11 kept its thread;
+    `mda dev` 0.10.7 came back with none (`agent/.mda/dev/.langgraph_api/
+    core.sqlite` had 0 threads). So the wipe is `mda dev`'s.
+  - **Sandbox binding.** On first use MDA writes `ls_mda_sandbox_binding`
+    (`{sandboxes: {name: {id, bound_at}}}`) into the thread's metadata, under
+    `mda dev` too (seen in core.sqlite). A bound sandbox that is gone or
+    replaced raises `SandboxMissingError`; MDA no longer recreates it
+    (`_recover_managed_sandbox` is removed) and asks LangSmith to keep a
+    stopped sandbox 30 days (`delete_after_stop_seconds`). Only our tools and
+    `WorkspaceIndexMiddleware` (inside a try) open the sandbox, so the error
+    would reach the model as a tool error. Live (Quick): data-steward wrote a
+    stamp to `/workspace/out/probe.txt`, the next turn read it back; after
+    restarting `mda dev` the same conversation read it again (thread 404 →
+    recreated, log `sandbox resolve: adopted` with the same id). Then two
+    turns, Regenerate, chat → Memories → chat: three runs, no hang, one branch.
+  - Also in 0.10.7, unused here: `define_sandbox(resolve=fn)` (per-run sandbox
+    or none, with an `mda-sandbox-resolve` middleware on the lead and sync
+    subagents), Stagehand extension repair in the hosted browser (no HiDPI;
+    recording needs no extra hosts), Context Hub tags on memory repos, async
+    traces tagged `subagent` only for async workers. deepagents 0.7.43:
+    permission globs match dotfiles; memory keeps `<!-- -->` inside code.
+  - `@ag-ui/langgraph` 0.0.47 (11-21) isn't used: CopilotKit 1.90.2 pins
+    0.0.46. It filters the client's `forwardedProps` to `streamSubgraphs` and
+    `command.resume`; `getCheckpointByMessage` is unchanged (the repro still
+    loops 1000 calls).
 
 - **2026-11-27 — Rewinds never started on 0.10.5 (since the 11-19 update).**
   langgraph-api 0.19.0rc1 ignores `POST /threads/{id}/history`'s `checkpoint`

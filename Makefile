@@ -3,7 +3,7 @@
 # The MDA CLI runs pinned through uvx, so this repo never upgrades the shared
 # `mda` uv tool other projects on this machine use. Keep MDA_VERSION in step
 # with agent/pyproject.toml.
-MDA_VERSION := 0.10.5
+MDA_VERSION := 0.10.7
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
