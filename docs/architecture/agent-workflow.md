@@ -129,7 +129,7 @@ calls inherit it).
 
 | # | Middleware | Why there |
 |---|---|---|
-| – | `ToolErrorMiddleware` (MDA's) | added by MDA 0.10.5 ahead of ours, on the lead and every subagent: a tool's exception becomes its error result, not a dead run; interrupts pass through |
+| – | `ToolErrorMiddleware` (MDA's) | added by MDA (since 0.10.5) ahead of ours, on the lead and every subagent: a tool's exception becomes its error result, not a dead run; interrupts pass through |
 | 0 | `RunContextMiddleware` | around every tool call (incl. `task`): records the delegation for the lanes, and carries who the run is for into subagents (the server passes it too since `mda dev` 0.10.5) |
 | 1 | `CopilotKitMiddleware` | shared state and frontend tools before anything inspects the request |
 | 2 | `TodoListMiddleware` | `write_todos` + `todos` state; neither MDA nor deepagents adds it |

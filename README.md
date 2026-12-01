@@ -7,7 +7,7 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.10.5** (LangChain) and **CopilotKit 1.90**
+Built on **Managed Deep Agents 0.10.7** (LangChain) and **CopilotKit 1.90**
 (its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
 ("Velarin") with synthetic brand data built from real public data (CMS, CDC,
 Census). Not medical advice.
@@ -133,6 +133,7 @@ make mermaid   # render and validate every diagram
 v1.0.1: the stack moved to CopilotKit 1.89 and MDA 0.10.5 (what changed is in the
 playbook's §15.1).
 v1.0.2: CopilotKit 1.90 and Next.js 16.4.6; regenerate and edit work again (playbook §15.2).
+v1.0.3: MDA 0.10.7; each conversation stays bound to its own sandbox (playbook §15.3).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
