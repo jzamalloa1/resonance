@@ -2094,6 +2094,6 @@ Paste this, with the project you want built after it:
 > versions in its §2: if newer MDA or CopilotKit releases exist, follow its §15 upgrade steps before
 > relying on version-dependent claims, and read the last part of §15 for how the latest update
 > went. Follow its rules (§0) and bootstrap order (§3), then build in phases (§16), copying
-> patterns from the files in its §17 rather than re-deriving them. Verify every version-dependent claim against the installed
-> package source before relying on it, keep a dated findings log of your own, and record any new
-> surprise with its date.
+> patterns from the files in its §17 rather than re-deriving them. Verify every version-dependent
+> claim against the installed package source before relying on it, keep a dated findings log of
+> your own, and record any new surprise with its date.
