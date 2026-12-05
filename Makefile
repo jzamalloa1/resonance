@@ -7,7 +7,7 @@ MDA_VERSION := 0.10.7
 MDA := uvx --python 3.14 --from managed-deepagents==$(MDA_VERSION) mda
 CHECK_DIR := .verify
 
-.PHONY: help install dev agent web bridge check check-agent check-web build mermaid demo-pack generated
+.PHONY: help install dev agent web bridge check check-agent check-web live-check build mermaid demo-pack generated
 
 help:
 	@echo "make install   — Python workspace + web dependencies"
@@ -16,6 +16,7 @@ help:
 	@echo "make web       — next dev only"
 	@echo "make bridge    — workspace bridge only (127.0.0.1:2025)"
 	@echo "make check     — every zero-cost check (no model calls)"
+	@echo "make live-check — the live pass after a stack bump (model calls; servers running)"
 	@echo "make build     — production Next build"
 	@echo "make mermaid   — render and validate every diagram in docs/"
 	@echo "make demo-pack — regenerate the synthetic Velarin pack (data/demo/)"
@@ -67,6 +68,12 @@ check-web:
 	@cd web && npm ls @ag-ui/client @ag-ui/core --all --parseable --long 2>/dev/null \
 	  | grep -v '/@copilotkit/channels-' | sed 's/.*:@/@/' | sort -u \
 	  | awk -F@ '{ n[$$2]++ } END { for (p in n) if (n[p] > 1) { print "two versions of @" p ": npm ls @" p; exit 1 } print "@ag-ui/client, core: one copy each" }'
+
+# The live pass after a stack bump: a sandbox write and read-back, a regenerate,
+# leave and return (a few Quick-mode model calls; the servers must be running).
+# LIVE_EMAIL=… LIVE_PASSWORD=… make live-check
+live-check:
+	cd web && npm run live:stack
 
 build:
 	cd web && npm run build
