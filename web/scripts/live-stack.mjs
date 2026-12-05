@@ -1,0 +1,146 @@
+/**
+ * The live pass after a stack bump (playbook §10.5 and §15). Costs a few
+ * Quick-mode model calls, so it isn't part of `make check`; the agent, web and
+ * bridge servers must be running.
+ *
+ *  1. A subagent writes a stamp into the conversation's sandbox; the next turn
+ *     reads it back (same sandbox).
+ *  2. Regenerate the last reply: the rewind starts, finishes, and leaves one
+ *     branch.
+ *  3. Leave for the data room and come back: the same messages, and no loop of
+ *     requests (a broken fork-point lookup keeps asking for history).
+ *  4. The map canvas and its attribution render.
+ *
+ * With a conversation URL, only the read-back runs, on that conversation: use
+ * it after restarting `mda dev` to check the thread kept its sandbox.
+ *
+ *   LIVE_EMAIL=… LIVE_PASSWORD=… node scripts/live-stack.mjs [conversationUrl]
+ */
+
+import fs from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.LIVE_BASE ?? "http://localhost:3000";
+const { LIVE_EMAIL: email, LIVE_PASSWORD: password } = process.env;
+if (!email || !password) {
+  console.error("Set LIVE_EMAIL and LIVE_PASSWORD to a local account's sign-in.");
+  process.exit(2);
+}
+const OUT = new URL("../../.verify/live/", import.meta.url);
+fs.mkdirSync(OUT, { recursive: true });
+const reopen = process.argv[2];
+const stamp = `probe-${Date.now().toString(36)}`;
+
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+page.setDefaultTimeout(90000);
+const problems = [];
+let requests = 0;
+page.on("pageerror", (e) => problems.push(`pageerror: ${String(e).slice(0, 200)}`));
+page.on("request", (r) => {
+  if (r.url().includes("/api/copilotkit/")) requests++;
+});
+page.on("response", (r) => {
+  if (r.url().includes("/api/copilotkit/") && r.status() >= 400)
+    problems.push(`${r.status()} ${new URL(r.url()).pathname}`);
+});
+
+// Every wait is bounded: a run that never ends would hold `finished()` forever.
+const finish = (r) =>
+  Promise.race([
+    r.finished(),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("run did not finish in 240 s")), 240000)),
+  ]);
+const isRun = (r) => /\/api\/copilotkit\/.*\/run$/.test(new URL(r.url()).pathname);
+const rows = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("[data-message-id]")]
+      .filter((e) => e.checkVisibility())
+      .map((e) => e.innerText.replace(/\s+/g, " ").trim().slice(0, 300)),
+  );
+
+await page.goto(`${BASE}/login`);
+await page.fill("#email", email);
+await page.fill("#password", password);
+await page.click('button[type="submit"]');
+await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+await page.goto(reopen ?? `${BASE}/explore`);
+if (!reopen) await page.getByText("Quick", { exact: true }).first().click();
+const input = page.getByPlaceholder("Ask where to focus outreach…");
+await input.waitFor({ timeout: 60000 });
+// Right after a `next dev` restart the first submit can be swallowed while routes compile.
+await page.waitForTimeout(6000);
+
+async function ask(text) {
+  await input.fill(text);
+  const response = page.waitForResponse(isRun, { timeout: 60000 });
+  await input.press("Enter");
+  await finish(await response);
+  await page.waitForTimeout(3000);
+}
+
+const checks = [];
+const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
+const PROMPT = "Test, keep it short, no approvals needed: delegate one task to the data-steward subagent.";
+
+const map = await page.evaluate(() => ({
+  canvas: !!document.querySelector(".maplibregl-canvas"),
+  attribution: document.querySelector(".maplibregl-ctrl-attrib")?.textContent?.trim() ?? "",
+}));
+check("map renders with its attribution", map.canvas && map.attribution, map.attribution.slice(0, 60));
+
+// On a reopened conversation the stamp is whatever an earlier pass wrote.
+const written = reopen ? null : stamp;
+if (!reopen) {
+  await ask(
+    `${PROMPT} It writes the single line "${stamp}" to /workspace/out/probe.txt with write_file and replies with what it wrote. Use no other tools.`,
+  );
+  check("subagent writes the stamp", (await rows()).at(-1)?.includes(stamp), stamp);
+}
+await ask(
+  `${PROMPT} It reads /workspace/out/probe.txt with read_file and replies with the file's exact contents. Use no other tools.`,
+);
+const thread = page.url();
+const readBack = (await rows()).at(-1) ?? "";
+check(
+  "the next turn reads it back",
+  written ? readBack.includes(written) : /probe-/.test(readBack),
+  readBack.slice(0, 120),
+);
+
+if (!reopen) {
+  const before = await rows();
+  await page.locator("[data-message-id]").last().hover();
+  const response = page.waitForResponse(isRun, { timeout: 60000 });
+  await page.locator('[data-testid="copilot-regenerate-button"]').last().click({ force: true });
+  await finish(await response);
+  await page.waitForTimeout(4000);
+  const after = await rows();
+  check(
+    "regenerate replaces the reply on one branch",
+    after.length === before.length &&
+      after.filter((t) => t.startsWith(PROMPT)).length === 2 &&
+      after.at(-1)?.includes(stamp),
+    `${before.length} → ${after.length} rows`,
+  );
+
+  await page.goto(`${BASE}/data`);
+  await page.waitForTimeout(3000);
+  requests = 0;
+  await page.goto(thread);
+  await input.waitFor({ timeout: 60000 });
+  await page.waitForTimeout(15000);
+  const back = await rows();
+  check(
+    "leave and return: same messages, no request loop",
+    back.length === after.length && requests <= 6 && (await input.isEnabled()),
+    `${back.length} rows, ${requests} requests in 15 s`,
+  );
+}
+await page.screenshot({ path: new URL("live-stack.png", OUT).pathname });
+check("no page errors or failed requests", problems.length === 0, problems.join("; "));
+await browser.close();
+
+for (const c of checks) console.log(`${c.ok ? "PASS" : "FAIL"} — ${c.name}${c.detail ? ` (${c.detail})` : ""}`);
+console.log(`conversation: ${thread}`);
+process.exit(checks.every((c) => c.ok) ? 0 : 1);
