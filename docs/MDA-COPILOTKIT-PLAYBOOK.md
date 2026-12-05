@@ -408,7 +408,7 @@ import { CopilotKit, CopilotChat } from "@/lib/copilotkit/react";   // CopilotKi
    runner ([§7.9](#79-runners-local-vs-intelligence-and-history)).
 4. A wildcard tool renderer, `useRenderTool({ name: "*" })`, and the Inspector off behind
    `NEXT_PUBLIC_ENABLE_INSPECTOR`.
-5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.90), on
+5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.91), on
    ≤ 1.89 `KeepChatSurfaces`, and on ≤ 1.87 the non-virtualized message list ([§7.2](#72-the-chat),
    [§12](#12-performance)).
 6. `N_JOBS_PER_WORKER=8` in the environment of `mda dev`, or a second conversation's run waits
@@ -2076,6 +2076,7 @@ Resonance (this repo) unless marked. Workbench paths are in
 | Browser sessions, guard, hand-off | [web/src/lib/server/browser.ts](../web/src/lib/server/browser.ts), [web/src/components/browser/](../web/src/components/browser/) |
 | Accounts, audit, feedback to LangSmith | [web/src/lib/server/auth.ts](../web/src/lib/server/auth.ts), [web/src/lib/server/audit.ts](../web/src/lib/server/audit.ts), [web/src/lib/server/feedback.ts](../web/src/lib/server/feedback.ts) |
 | Zero-cost checks | [web/scripts/](../web/scripts/), [agent/tests/](../agent/tests/), [Makefile](../Makefile) |
+| The live pass after a stack bump (`make live-check`) | [web/scripts/live-stack.mjs](../web/scripts/live-stack.mjs) |
 | Findings log, spikes, design system, compliance, data sources | [STACK-NOTES.md](STACK-NOTES.md), [SPIKES.md](SPIKES.md), [DESIGN.md](DESIGN.md), [COMPLIANCE.md](COMPLIANCE.md), [DATA-SOURCES.md](DATA-SOURCES.md) |
 | Architecture diagrams; demo script | [architecture/](architecture/), [DEMO-SCRIPT.md](DEMO-SCRIPT.md) |
 | Write-before-execute ordering; URL fetch guard; sandboxed widgets; A2UI via own tool | Workbench: `agent/middleware/ordering.py`, `agent/tools/fetch.py`, `web/src/components/WidgetCard.tsx`, `web/src/components/dashboard/` |
@@ -2091,8 +2092,8 @@ Paste this, with the project you want built after it:
 > `gh api "repos/jzamalloa1/resonance/contents/docs/MDA-COPILOTKIT-PLAYBOOK.md?ref=main" -H "Accept: application/vnd.github.raw"`
 > (or `gh repo clone jzamalloa1/resonance` to read the code it cites). It was last verified on the
 > versions in its §2: if newer MDA or CopilotKit releases exist, follow its §15 upgrade steps before
-> relying on version-dependent claims, and read §15.1 for how the last update went. Follow its rules
-> (§0) and bootstrap order (§3), then build in phases (§16), copying patterns from the files in its
-> §17 rather than re-deriving them. Verify every version-dependent claim against the installed
+> relying on version-dependent claims, and read the last part of §15 for how the latest update
+> went. Follow its rules (§0) and bootstrap order (§3), then build in phases (§16), copying
+> patterns from the files in its §17 rather than re-deriving them. Verify every version-dependent claim against the installed
 > package source before relying on it, keep a dated findings log of your own, and record any new
 > surprise with its date.
