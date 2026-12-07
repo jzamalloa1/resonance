@@ -496,6 +496,16 @@ This file stays as the dated evidence behind it.
 
 ## Accounts (Better Auth)
 
+- **2026-12-06 — `next build` on a fresh clone failed.** The auth config opens
+  the database as it loads, so each of the build's page-data workers (nine
+  here) opened `data/resonance.sqlite`. With no file yet they raced: drizzle
+  reads the applied migrations before its transaction, so the losers hit
+  `table audit already exists`. Retrying the migration only moved the failure
+  to `journal_mode = WAL` (`database is locked`). Builds in the main checkout
+  never showed it because its file was already migrated. The build now opens
+  `:memory:` when `NEXT_PHASE` is `phase-production-build` (Next sets it just
+  before spawning the workers, which inherit it). Two builds in a fresh
+  worktree pass and leave no database file. Found while releasing v1.0.4.
 - **2026-11-01 — Better Auth 1.7 + `@better-auth/passkey` on SQLite via the
   Drizzle adapter.** The CLI moved to the `auth` package (`npx auth generate`;
   `@better-auth/cli` is stale at 1.4). It loads the config with jiti, so a

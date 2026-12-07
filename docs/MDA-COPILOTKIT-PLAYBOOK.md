@@ -1572,6 +1572,11 @@ Better Auth 1.7 + `@better-auth/passkey` on SQLite (better-sqlite3 + Drizzle), h
   config importing `server-only` fails: keep schema-shaping options in their own file. Migrations
   with `drizzle-kit generate`, applied when the connection first opens (restart `next dev` after
   adding one).
+- **`next build` opens the database too**, from parallel workers, because the auth config opens
+  it as the module loads. On a fresh clone they all create and migrate one new file at once and
+  the build fails (`table … already exists`, `database is locked`). The build needs no data: when
+  `NEXT_PHASE` is `PHASE_PRODUCTION_BUILD`, open `:memory:` instead
+  ([web/src/lib/server/db/index.ts](../web/src/lib/server/db/index.ts)).
 - **Passkeys are bound to the host name** (rpID from `BETTER_AUTH_URL`): open the app at
   `localhost`, not `127.0.0.1`. A second server on another port needs its own `BETTER_AUTH_URL`.
 - Better Auth **rate-limits rapid sign-ins**: a test that signs in a context per page lands some
@@ -1809,6 +1814,7 @@ page, and look:
 | React Flow nodes invisible until reload | Rebuilt nodes lost `measured` | Carry `measured`, apply `onNodesChange` |
 | Cards run off a phone screen | A grid with no base column grows to its longest nowrap line | `grid-cols-1` |
 | `tsc --noEmit` passes, `next build` fails after a bump | Stale `tsconfig.tsbuildinfo` | Delete it first |
+| `next build` on a fresh clone: `table … already exists` or `database is locked` | Build workers migrate one new SQLite file at once | In-memory database in the build phase (§8.12) |
 | Model pinned to an alpha/beta Python package | `--prerelease allow` or a dependency's pre-release | Scoped `constraint-dependencies` |
 | `write_todos` not found / plan board empty | No `TodoListMiddleware` | Add it |
 | Specialists raise shell approvals | Subagents get `execute` with a sandbox | `HideToolsMiddleware({"execute"})` |
