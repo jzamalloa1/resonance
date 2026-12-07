@@ -136,6 +136,8 @@ v1.0.1: the stack moved to CopilotKit 1.89 and MDA 0.10.5 (what changed is in th
 playbook's §15.1).
 v1.0.2: CopilotKit 1.90 and Next.js 16.4.6; regenerate and edit work again (playbook §15.2).
 v1.0.3: MDA 0.10.7; each conversation stays bound to its own sandbox (playbook §15.3).
+v1.0.4: CopilotKit 1.91, deepagents 0.7.44, MapLibre 5.24.1 (a critical XSS fix);
+`make live-check` for the live pass after a stack bump (playbook §15.4).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
