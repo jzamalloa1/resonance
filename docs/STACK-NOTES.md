@@ -13,7 +13,7 @@ This file stays as the dated evidence behind it.
 | Layer | Package | Version |
 |---|---|---|
 | Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.7 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.43 / 0.1.97 / 0.1.0 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.44 / 0.1.97 / 0.1.0 |
 | | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.3 |
 | | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
 | | `mda dev` server | langgraph-api 0.19.0rc11 on a Go core (MDA's pin, not in our lock) |
@@ -23,10 +23,10 @@ This file stays as the dated evidence behind it.
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.90.2 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.91.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
-| | `maplibre-gl` / `zod` / `mermaid` | 5.24.0 / 3.25.76 / 11.17.2 |
+| | `maplibre-gl` / `zod` / `mermaid` | 5.24.1 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
 | | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.14 / 1.7.14 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
@@ -34,6 +34,29 @@ This file stays as the dated evidence behind it.
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
+
+- **2026-12-05 — 1.91.0 (from 1.90.2).** `@ag-ui/*` pins unchanged (langgraph
+  0.0.46, client/core 1.0.5). Diffed the source maps of runtime, core and
+  react-core: the in-memory runner and the chat are unchanged (`NoStateRenders`
+  still needed, and the offline runner repro still replays both branches of
+  a rewind, so `HistoryRunner` keeps dropping that snapshot pair); the
+  runtime's changes are Intelligence-only (paged
+  `GET /threads/:id/messages`, the Node 22 socket retry).
+  - **`defaultWebMCPTools`** (core config, provider prop; off by default)
+    registers every frontend tool with a handler and a description with
+    WebMCP, so any WebMCP-aware browser agent on the page can call it,
+    `agentId`-scoped ones included; HITL and render-only tools never are. A
+    tool's own `webmcp` wins. The React provider now starts and stops its
+    registrations with its lifecycle (`deferWebMCP`, `startWebMCP`). We set
+    neither, and none of our tools sets `webmcp`.
+  - **`reconcilePendingResults` keeps `TOOL_CALL_RESULT` metadata.** The
+    adapter (0.0.46) emits no metadata on tool results, and none of our code
+    reads tool-message metadata: no effect.
+  - Checks: `make check` and `make build` pass; one `@ag-ui` copy. Live
+    (`make live-check`, Quick): sandbox write and read-back through
+    data-steward, Regenerate (6 → 6 rows, two prompts, one branch), data room
+    and back (3 CopilotKit requests in 15 s, no loop), map and attribution, no
+    page errors.
 
 - **2026-11-27 — 1.90.2 (from 1.89.0).** `@ag-ui/*` pins unchanged.
   - **Reopening a rewound conversation showed both branches.** 1.90.1's
@@ -235,6 +258,37 @@ This file stays as the dated evidence behind it.
   at CopilotKit 2.0.
 
 ## MDA
+
+- **2026-12-05 — deepagents 0.7.44 (from 0.7.43); MDA still 0.10.7.** MDA's
+  0.10.8 dev builds require deepagents ≥ 0.7.44, and their binary names
+  langgraph-api 0.20.0rc1. `uv lock --upgrade-package deepagents` moved
+  nothing else. `mda dev` syncs our lock into `agent/.mda/dev/.venv` when it
+  starts, so the running server kept 0.7.43 until restarted (checked by the
+  `dist-info` there).
+  - **Media offload now covers every tool result**, not just `read_file`'s:
+    with `offload_binary_content`, base64 or `data:` URL media moves to
+    `blobs/` and the message keeps a reference. It defaults to off and MDA 0.10.7
+    doesn't set it; nor do we (browser screenshots come from our own route).
+  - `read_file` reads 1,000 lines by default (was 100); the skills loader no
+    longer says `limit=1000`. insights-miner's prompt (page long files with
+    `offset`/`limit`) still holds.
+  - `FilesystemPermission` rejects a bad `mode` or `operations`; we set none.
+    Sandbox glob errors are logged as warnings.
+  - **History `checkpoint` on newer servers:** the repro (one-node graph,
+    three state writes, history from the oldest) still answers with the
+    newest state only on langgraph-api 0.19.3 (newest stable) and 0.20.0rc5.
+    (`uv run --prerelease allow` pulled a pre-release httpx that broke
+    langgraph_sdk; `--prerelease if-necessary-or-explicit` admits only the
+    named one.)
+  - Not taken: langchain-anthropic 1.8/1.9 (`AnthropicPauseTurnMiddleware`
+    for turns paused by server tools, `stream_chunk_timeout`, custom HTTP
+    client timeouts respected; 1.9 needs langchain-core 1.9). We use no
+    server tools or custom timeouts. langsmith 0.16.8 (sandbox: a ready
+    timeout on create, idempotent `command_id`; our calls unchanged),
+    langgraph 1.2.25.
+  - Live, same pass as CopilotKit 1.91.0; then after restarting `mda dev`
+    the conversation read its stamp again (log: `sandbox resolve: created`,
+    then `adopted`, same id).
 
 - **2026-11-30 — 0.10.7 (from 0.10.5; 0.10.6 shipped only dev builds),
   deepagents 0.7.43, langsmith 0.16.3.** Upgraded by name only. Offline:
@@ -442,6 +496,16 @@ This file stays as the dated evidence behind it.
 
 ## Accounts (Better Auth)
 
+- **2026-12-06 — `next build` on a fresh clone failed.** The auth config opens
+  the database as it loads, so each of the build's page-data workers (nine
+  here) opened `data/resonance.sqlite`. With no file yet they raced: drizzle
+  reads the applied migrations before its transaction, so the losers hit
+  `table audit already exists`. Retrying the migration only moved the failure
+  to `journal_mode = WAL` (`database is locked`). Builds in the main checkout
+  never showed it because its file was already migrated. The build now opens
+  `:memory:` when `NEXT_PHASE` is `phase-production-build` (Next sets it just
+  before spawning the workers, which inherit it). Two builds in a fresh
+  worktree pass and leave no database file. Found while releasing v1.0.4.
 - **2026-11-01 — Better Auth 1.7 + `@better-auth/passkey` on SQLite via the
   Drizzle adapter.** The CLI moved to the `auth` package (`npx auth generate`;
   `@better-auth/cli` is stale at 1.4). It loads the config with jiti, so a
@@ -776,6 +840,17 @@ This file stays as the dated evidence behind it.
 
 ## Map (MapLibre)
 
+- **2026-12-05 — 5.24.1 (from 5.24.0) fixes the `DOM.sanitize` XSS**
+  (GHSA-jrc7-96c5-q579, critical: removing an attribute from a live
+  `NamedNodeMap` skipped the next one, so attribution HTML could keep an
+  event handler). 5.24.1 shipped on 2026-11-11 as a 5.x backport; the
+  2026-11-01 and 11-27 notes predate it or missed it ("a major version").
+  CopilotKit's peer range is `^5`. Live: the map and its OpenFreeMap
+  attribution render. Same day, `npm update dompurify` moved mermaid's copy
+  3.4.17 → 3.5.1 (GHSA-hrxw-jjj6-2g2j, a `SAFE_FOR_TEMPLATES` bypass, new
+  2026-12-03; we render mermaid with `securityLevel: "strict"` on our own
+  docs). Still flagged: zod 3.25.76 (fixed only in 4.6.6, and the runtime is
+  zod 3) and, through it, Better Auth and CopilotKit.
 - **2026-11-03 — MapLibre's own layers, not deck.gl, for Phase 3**: ~2,000
   ZIP polygons and ~15,000 prescriber points render smoothly, and **feature
   state** (`setFeatureState({source, id: zcta}, {bin})` with `promoteId`)

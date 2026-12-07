@@ -1,6 +1,6 @@
 [project]
 name = "resonance"
-version = "1.0.3"
+version = "1.0.4"
 description = "Resonance — where else to focus patient outreach. Workspace root (dev tooling only)."
 requires-python = ">=3.14,<3.15"
 dependencies = []

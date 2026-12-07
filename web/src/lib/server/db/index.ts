@@ -5,6 +5,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { type BetterSQLite3Database, drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import * as schema from "./schema";
 
 /**
@@ -19,7 +20,13 @@ import * as schema from "./schema";
 
 export type Db = BetterSQLite3Database<typeof schema>;
 
-const DB_PATH = process.env.RESONANCE_DB ?? path.resolve(process.cwd(), "..", "data", "resonance.sqlite");
+// `next build` loads routes in parallel workers, and auth opens the database as it loads. The
+// build needs no data, so each worker gets its own in-memory copy: workers creating one fresh
+// file at once trip over each other's locks and migrations.
+const DB_PATH =
+  process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD
+    ? ":memory:"
+    : (process.env.RESONANCE_DB ?? path.resolve(process.cwd(), "..", "data", "resonance.sqlite"));
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
 const globalForDb = globalThis as unknown as { __resonanceDb?: Db };

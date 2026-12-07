@@ -13,17 +13,18 @@ should not have to rediscover any of it.
 |---|---|---|---|
 | Intelligence Workbench ([public](https://github.com/jzamalloa1/intelligence-workbench)) | Oct 2026 | CopilotKit 1.78, MDA 0.9.0 | The core: the adapter subclass, subagent tracking, usage, keyed resumes, history, A2UI and sandboxed widgets |
 | T-Minus (private) | Oct 22–27, 2026 | CopilotKit 1.82, MDA 0.9.5 | The factory entrypoint, `context`, the shared canvas, `useComponent`, MCP Apps, Intelligence |
-| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27 and 30 | CopilotKit 1.85 → 1.90, MDA 0.10.2 → 0.10.7 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
+| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27, 30 and Dec 5 | CopilotKit 1.85 → 1.91, MDA 0.10.2 → 0.10.7 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
 
 The Workbench playbook (its `docs/MDA-COPILOTKIT-PLAYBOOK.md`) and T-Minus's addendum
 (`docs/PLAYBOOK-ADDENDUM.md`) are the earlier editions; this one supersedes both. File links
 below are relative to this repo (Resonance). Patterns that only exist in the Workbench say so.
 
-**Last verified:** 2026-11-30, on MDA 0.10.7 and CopilotKit 1.90.2, the newest stable releases
+**Last verified:** 2026-12-05, on MDA 0.10.7 and CopilotKit 1.91.0, the newest stable releases
 that day ([§2](#2-versions-and-pinning); what changed since 1.85/0.10.2 is in
 [§15.1](#151-what-changed-in-the-2026-11-19-update),
-[§15.2](#152-what-changed-in-the-2026-11-27-update) and
-[§15.3](#153-what-changed-in-the-2026-11-30-update)). The whole stack is in public beta and ships weekly.
+[§15.2](#152-what-changed-in-the-2026-11-27-update),
+[§15.3](#153-what-changed-in-the-2026-11-30-update) and
+[§15.4](#154-what-changed-in-the-2026-12-05-update)). The whole stack is in public beta and ships weekly.
 Treat each claim as true on those versions, and re-check it against the **installed package
 source** when versions move. The docs run ahead of the code, and sometimes they're simply wrong.
 Every claim here was checked in source or live, and the dated evidence is in
@@ -159,21 +160,21 @@ flowchart LR
 
 ## 2. Versions and pinning
 
-Verified working together on 2026-11-30 (Resonance; newest stable releases that day):
+Verified working together on 2026-12-05 (Resonance; newest stable releases that day):
 
 | Layer | Package | Version |
 |---|---|---|
 | Agent runtime | `managed-deepagents` (project dep; CLI run with `uvx`) | 0.10.7 (its `mda dev` runs langgraph-api 0.19.0rc11 on a Go core, MDA's own pin, not in your lock) |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.43 / 0.1.97 / 0.1.0 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.44 / 0.1.97 / 0.1.0 |
 | | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.3 |
 | | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
 | | Python / uv | 3.14.8 (pinned `3.14`) / 0.13.4 |
-| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.90.2 (exact) |
-| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.90.2 pins) |
+| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.91.0 (exact) |
+| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.91.0 pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `zod` | 3.25.76 (the runtime and generative UI are zod 3) |
 | | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.14, 13.0.3, 0.45.4 |
-| | `maplibre-gl` / `echarts` / `@xyflow/react` / `mermaid` | 5.24.0 / 6.1.0 / 12.12.0 / 11.17.2 |
+| | `maplibre-gl` / `echarts` / `@xyflow/react` / `mermaid` | 5.24.1 / 6.1.0 / 12.12.0 / 11.17.2 |
 | | `playwright-core` (installed Chrome) / `pptxgenjs` | exports, the browser agent, every check / 4.0.1 |
 | Models | Anthropic | `claude-opus-5-5` lead, `claude-sonnet-5-5` worker and Quick lead, `claude-haiku-5-5` cheap |
 | | OpenAI | `gpt-5.6-terra` lead/worker, `gpt-5.6-luna` cheap |
@@ -181,9 +182,10 @@ Verified working together on 2026-11-30 (Resonance; newest stable releases that 
 Earlier verified combinations: CopilotKit 1.78.0 + MDA 0.9.0 (Workbench, 2026-10-17); CopilotKit
 1.82.0 + MDA 0.9.5 (T-Minus, 2026-10-27); CopilotKit 1.83.0 + MDA 0.10.0 (Resonance, 2026-10-31);
 CopilotKit 1.85.0 + MDA 0.10.2 (Resonance v1.0.0, 2026-11-09); CopilotKit 1.89.0 + MDA 0.10.5
-(Resonance v1.0.1, 2026-11-19); CopilotKit 1.90.2 + MDA 0.10.5 (Resonance v1.0.2, 2026-11-27).
+(Resonance v1.0.1, 2026-11-19); CopilotKit 1.90.2 + MDA 0.10.5 (Resonance v1.0.2, 2026-11-27);
+CopilotKit 1.90.2 + MDA 0.10.7 (Resonance v1.0.3, 2026-11-30).
 Every CopilotKit release from 1.78 to 1.85 pins `@ag-ui/langgraph` 0.0.44 and `client`/`core`
-1.0.2; 1.89 moves to 0.0.46 and 1.0.5, and 1.90 keeps them. The adapter patches in §6 carry across all of them
+1.0.2; 1.89 moves to 0.0.46 and 1.0.5, and 1.90 and 1.91 keep them. The adapter patches in §6 carry across all of them
 (re-checked on 0.0.46 with `verify-adapter.ts`).
 
 **CopilotKit 2.0** is in release candidates (`next` tag, rc.66 on 2026-11-19). Up to at least
@@ -340,7 +342,7 @@ lists `myagent` (and, on 0.10, `myagent--general-purpose`: see [§4.4](#44-async
 ```bash
 npx create-next-app@latest web --ts --tailwind --app     # then pin typescript 7
 cd web
-npm i -E @copilotkit/react-core@1.90.2 @copilotkit/runtime@1.90.2 \
+npm i -E @copilotkit/react-core@1.91.0 @copilotkit/runtime@1.91.0 \
         @ag-ui/langgraph@0.0.46 @ag-ui/client@1.0.5 @ag-ui/core@1.0.5 zod@3.25.76
 npm i -D playwright-core          # zero-cost browser checks, exports, the browser agent (installed Chrome)
 ln -sf ../.env .env.local
@@ -406,7 +408,7 @@ import { CopilotKit, CopilotChat } from "@/lib/copilotkit/react";   // CopilotKi
    runner ([§7.9](#79-runners-local-vs-intelligence-and-history)).
 4. A wildcard tool renderer, `useRenderTool({ name: "*" })`, and the Inspector off behind
    `NEXT_PUBLIC_ENABLE_INSPECTOR`.
-5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.90), on
+5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.91), on
    ≤ 1.89 `KeepChatSurfaces`, and on ≤ 1.87 the non-virtualized message list ([§7.2](#72-the-chat),
    [§12](#12-performance)).
 6. `N_JOBS_PER_WORKER=8` in the environment of `mda dev`, or a second conversation's run waits
@@ -932,8 +934,8 @@ unwrapped only by the Python AG-UI server, not MDA's.
   marker in `forwardedProps`, call `prepareRegenerateStream` yourself, and **strip the marker** (the
   adapter spreads `forwardedProps` into the run request). It fails ("Message not found") after the
   agent server lost the thread; say so in the UI.
-- **The fork point lookup never ends on langgraph-api 0.19's Go core** (0.19.0rc1 through 0.19.2;
-  `mda dev` 0.10.5–0.10.7; `@ag-ui/langgraph` 0.0.46 and 0.0.47 alike). The adapter's
+- **The fork point lookup never ends on langgraph-api 0.19's Go core** (0.19.0rc1 through 0.19.3,
+  and 0.20.0rc5; `mda dev` 0.10.5–0.10.7; `@ag-ui/langgraph` 0.0.46 and 0.0.47 alike). The adapter's
   `getCheckpointByMessage` pages back with `getHistory(thread, { checkpoint })`, which that server
   ignores (it answers with the newest state only): the walk repeats forever, the run never starts,
   and the web server asks the agent server for history several times a second until it restarts,
@@ -1570,6 +1572,11 @@ Better Auth 1.7 + `@better-auth/passkey` on SQLite (better-sqlite3 + Drizzle), h
   config importing `server-only` fails: keep schema-shaping options in their own file. Migrations
   with `drizzle-kit generate`, applied when the connection first opens (restart `next dev` after
   adding one).
+- **`next build` opens the database too**, from parallel workers, because the auth config opens
+  it as the module loads. On a fresh clone they all create and migrate one new file at once and
+  the build fails (`table … already exists`, `database is locked`). The build needs no data: when
+  `NEXT_PHASE` is `PHASE_PRODUCTION_BUILD`, open `:memory:` instead
+  ([web/src/lib/server/db/index.ts](../web/src/lib/server/db/index.ts)).
 - **Passkeys are bound to the host name** (rpID from `BETTER_AUTH_URL`): open the app at
   `localhost`, not `127.0.0.1`. A second server on another port needs its own `BETTER_AUTH_URL`.
 - Better Auth **rate-limits rapid sign-ins**: a test that signs in a context per page lands some
@@ -1720,6 +1727,10 @@ page, and look:
 - **After any stack bump, rewind live**: two short turns, Regenerate, leave the conversation and
   come back. It is the only check that caught a broken fork-point lookup (MDA 0.10.5) and a runner
   replaying rewound turns (CopilotKit 1.90.1) ([§15.2](#152-what-changed-in-the-2026-11-27-update)).
+  Resonance scripts the whole pass: `LIVE_EMAIL=… LIVE_PASSWORD=… make live-check`
+  ([web/scripts/live-stack.mjs](../web/scripts/live-stack.mjs): a subagent writes to the sandbox
+  and the next turn reads it back, then a regenerate, leave and return, and the map), and
+  `npm run live:stack -- <conversation URL>` repeats the read-back after restarting `mda dev`.
 - **Bound every wait in a live script.** A run that never ends holds `response.finished()`, and a
   stuck page holds `page.evaluate` (it has no timeout): race them against a timer, and read the
   agent log for a loop of history or state reads before blaming the model.
@@ -1774,7 +1785,7 @@ page, and look:
 | A2UI surfaces never render after upgrading to 1.84+ | Operations say `"v1.0"` | `"version":"1.0"`: regenerate the catalog, rewrite history (§7.6) |
 | "Part of this UI couldn't be shown." after returning to a chat | 1.85–1.89 delete chat surfaces on the transient empty sync | Upgrade to 1.90; on older versions `KeepChatSurfaces` (§7.6) |
 | After a regenerate or edit, the reopened chat shows the old turn, the old reply and the new one | 1.90.1's runner ends the replay with its merged history, which keeps what a rewind replaced | Drop that snapshot pair in your runner subclass (§7.9) |
-| Regenerate or edit never starts; the web server asks the agent server for history several times a second | The adapter's fork lookup pages with `checkpoint`, which langgraph-api 0.19's Go core ignores (rc1 through 0.19.2) | Override `getCheckpointByMessage` to page with `before` (§6.6); restart the web server to stop a running loop |
+| Regenerate or edit never starts; the web server asks the agent server for history several times a second | The adapter's fork lookup pages with `checkpoint`, which langgraph-api 0.19's Go core ignores (0.19.0rc1 through 0.19.3; 0.20.0rc5 too) | Override `getCheckpointByMessage` to page with `before` (§6.6); restart the web server to stop a running loop |
 | Replies drawn over each other in a long chat | ≤ 1.87's virtualizer keeps heights by position | Upgrade to 1.88+; on older versions `messageView.children`, all rows mounted (§7.2) |
 | Chat stutters while a canvas streams in a long conversation | v1 provider copies state per message per render | `NoStateRenders`, `defaultThrottleMs` (§12) |
 | No welcome screen in the chat | An explicit `threadId` hides it | Draw your own |
@@ -1803,6 +1814,7 @@ page, and look:
 | React Flow nodes invisible until reload | Rebuilt nodes lost `measured` | Carry `measured`, apply `onNodesChange` |
 | Cards run off a phone screen | A grid with no base column grows to its longest nowrap line | `grid-cols-1` |
 | `tsc --noEmit` passes, `next build` fails after a bump | Stale `tsconfig.tsbuildinfo` | Delete it first |
+| `next build` on a fresh clone: `table … already exists` or `database is locked` | Build workers migrate one new SQLite file at once | In-memory database in the build phase (§8.12) |
 | Model pinned to an alpha/beta Python package | `--prerelease allow` or a dependency's pre-release | Scoped `constraint-dependencies` |
 | `write_todos` not found / plan board empty | No `TodoListMiddleware` | Add it |
 | Specialists raise shell approvals | Subagents get `execute` with a sandbox | `HideToolsMiddleware({"execute"})` |
@@ -1821,7 +1833,7 @@ Inspector, when enabled.
   again. With a canvas in state and a long history, a streaming report ran at 4 fps. Shadow
   `renderCustomMessages` on the instance with an empty list
   ([web/src/lib/copilotkit/no-state-renders.tsx](../web/src/lib/copilotkit/no-state-renders.tsx));
-  re-check on every upgrade (still needed on 1.90.2).
+  re-check on every upgrade (still needed on 1.91.0).
 - **`defaultThrottleMs={50}`** on the provider throttles every `useAgent` subscriber (leading and
   trailing calls): a token per redraw costs more than the eye gains.
 - **Your own redraws:** memoize per-section renders by content, keep maps passed as props stable,
@@ -1895,12 +1907,15 @@ The cadence is fast (MDA once shipped four releases in three days; CopilotKit th
    <scratch>`; **compile the graph through MDA's own path offline**
    ([agent/tests/test_mda_compile.py](../agent/tests/test_mda_compile.py)): MDA adds middleware of
    its own, and a name clash with yours fails only there, as a 500 on every run; note which
-   langgraph-api `mda dev` runs (its startup log, or `grep -aoE '0\.19\.[0-9a-z]+'` on the bundled
-   `_binaries/mda`: it's MDA's pin, not your lock's); restart `mda dev` (0.10.5–0.10.7 start with
-   no threads; your history store keeps them); `import agent`; one live run that delegates to a
-   subagent and writes a file in the sandbox, a next turn that reads it back, and the same after
-   restarting `mda dev`; **and one regenerate followed by leaving the conversation and coming
-   back** (the 0.10.5 server broke rewinds, and nothing short of a live rewind showed it). Async
+   langgraph-api `mda dev` runs (its startup log, or `grep -aoE '0\.(19|2[0-9])\.[0-9a-z]+'` on the
+   bundled `_binaries/mda`: it's MDA's pin, not your lock's); restart `mda dev` (0.10.5–0.10.7 start
+   with no threads; your history store keeps them): it syncs your lock into `agent/.mda/dev/.venv`
+   only when it starts, so a running server keeps the old Python packages (check the `dist-info`
+   there); `import agent`; one live run that delegates to a subagent and writes a file in the
+   sandbox, a next turn that reads it back, and the same after restarting `mda dev`; **and one
+   regenerate followed by leaving the conversation and coming back** (the 0.10.5 server broke
+   rewinds, and nothing short of a live rewind showed it). `make live-check` does all of it but the
+   restart ([§10.5](#105-live-checks)). Async
    subagents, the sandbox and the browser change fastest.
 4. **Models:** read the provider's migration guide: changed defaults (effort, thinking display), new
    400s, new stop reasons, prices, and whether `langchain-*` has a profile for the new id.
@@ -1968,6 +1983,31 @@ regenerate with leave and return.
 | Per-user and per-assistant memory repos | Tagged with the agent in LangSmith's Context Hub on their first write | Nothing |
 | deepagents 0.7.43 | Permission rules' `*` and `**` now match dotfiles (`/**` covers `/.env`); memory files keep `<!-- -->` inside code spans and fences | Re-read any `deny` or `interrupt` rule that relied on dotfiles slipping past; Resonance sets none |
 | `@ag-ui/langgraph` 0.0.47 (2026-11-21; CopilotKit 1.90.2 still pins 0.0.46) | Only `streamSubgraphs` and `command.resume` pass from the client's `forwardedProps` into the run (config, context, checkpoint, durability and the rest are dropped with a warning); a `durability` option; a client can't continue from a node when its input changes state; `getCheckpointByMessage` unchanged | Nothing until CopilotKit moves to it; then run `verify-adapter` and send run settings from `assistantConfig` or your subclass, never through `forwardedProps` |
+
+### 15.4 What changed in the 2026-12-05 update
+
+CopilotKit 1.90.2 → 1.91.0 (the `@ag-ui/*` pins didn't move) and deepagents 0.7.43 → 0.7.44. MDA
+had no newer stable release (0.10.7; 0.10.8 exists only as dev builds), nor did Next.js 16.4
+(16.5.0 is a new minor, not taken). MapLibre 5.24.0 → 5.24.1 and mermaid's DOMPurify 3.4.17 →
+3.5.1 for security advisories. Read in source, then checked live with `make live-check` and the
+read-back after restarting `mda dev` (the thread re-adopted its sandbox).
+
+| Change | Effect | What to do |
+|---|---|---|
+| **1.91: `defaultWebMCPTools`** (off by default) | Turned on, every frontend tool with a handler and a description is registered with WebMCP, so any WebMCP-aware browser agent on the page can call it, `agentId`-scoped tools included (human-in-the-loop and render-only tools never are). A tool's own `webmcp` setting wins. Registrations now end when the provider unmounts | Leave it off; before turning it on, check authorization in every handler |
+| 1.91: reconciled tool results keep `metadata` | `reconcilePendingResults` no longer drops a `TOOL_CALL_RESULT`'s metadata | Nothing: the LangGraph adapter (0.0.46) sends none |
+| 1.91: paged thread reads, Node 22 socket retry | `GET /threads/:id/messages` passes `after`, `before` and `limit` to Intelligence (the local runner ignores them); the Intelligence socket reconnects after a refused handshake on Node 22 | Nothing on the local runner |
+| 1.91: the in-memory runner and the chat | Source unchanged | Keep `NoStateRenders` and the runner subclass as they are |
+| deepagents 0.7.44: media offload covers every tool | With `offload_binary_content` on, inline base64 or `data:` URL media in any tool result moves to `blobs/`, and the message keeps a reference | Off by default, and MDA doesn't turn it on. If you do, a UI that reads images out of tool results gets references (Resonance serves browser screenshots from its own route) |
+| deepagents 0.7.44: `read_file` reads 1,000 lines by default (was 100) | Fewer calls, bigger results for long files | Nothing; prompts that page with `offset` and `limit` still work |
+| deepagents 0.7.44: `FilesystemPermission` checks its values | A wrong `mode` or `operations` raises when the rule is built | Nothing; Resonance sets none |
+| langgraph-api 0.19.3 and 0.20.0rc5 | History still ignores `checkpoint` on the Go core; MDA's 0.10.8 dev builds point `mda dev` at 0.20 | Keep the `getCheckpointByMessage` override ([§6.6](#66-regenerate-edit-and-runs-the-browser-didnt-start)) |
+| langchain-anthropic 1.8 and 1.9 (not taken) | `AnthropicPauseTurnMiddleware` finishes a turn that server tools paused; `stream_chunk_timeout`; a custom HTTP client's timeout is respected. 1.9 needs langchain-core 1.9 | Take them with Anthropic server tools (web search, code execution) or custom timeouts; Resonance uses neither |
+| MapLibre 5.24.1 | Fixes an XSS in `DOM.sanitize`, which cleans attribution HTML (GHSA-jrc7-96c5-q579, critical); 6.x fixed it in 6.4.1 | Upgrade within 5.x (CopilotKit's peer range is `^5`) |
+| DOMPurify 3.5 (under mermaid) | Fixes a `SAFE_FOR_TEMPLATES` bypass (GHSA-hrxw-jjj6-2g2j) | `npm update dompurify`; mermaid's range allows it |
+
+Still open: `npm audit` flags zod 3.25.76 (GHSA-mrhx-c7xc-m3w5, fixed only in zod 4.6.6) and, through
+it, Better Auth and CopilotKit. The runtime and generative UI still need zod 3 ([§2](#2-versions-and-pinning)).
 
 ---
 
@@ -2042,6 +2082,7 @@ Resonance (this repo) unless marked. Workbench paths are in
 | Browser sessions, guard, hand-off | [web/src/lib/server/browser.ts](../web/src/lib/server/browser.ts), [web/src/components/browser/](../web/src/components/browser/) |
 | Accounts, audit, feedback to LangSmith | [web/src/lib/server/auth.ts](../web/src/lib/server/auth.ts), [web/src/lib/server/audit.ts](../web/src/lib/server/audit.ts), [web/src/lib/server/feedback.ts](../web/src/lib/server/feedback.ts) |
 | Zero-cost checks | [web/scripts/](../web/scripts/), [agent/tests/](../agent/tests/), [Makefile](../Makefile) |
+| The live pass after a stack bump (`make live-check`) | [web/scripts/live-stack.mjs](../web/scripts/live-stack.mjs) |
 | Findings log, spikes, design system, compliance, data sources | [STACK-NOTES.md](STACK-NOTES.md), [SPIKES.md](SPIKES.md), [DESIGN.md](DESIGN.md), [COMPLIANCE.md](COMPLIANCE.md), [DATA-SOURCES.md](DATA-SOURCES.md) |
 | Architecture diagrams; demo script | [architecture/](architecture/), [DEMO-SCRIPT.md](DEMO-SCRIPT.md) |
 | Write-before-execute ordering; URL fetch guard; sandboxed widgets; A2UI via own tool | Workbench: `agent/middleware/ordering.py`, `agent/tools/fetch.py`, `web/src/components/WidgetCard.tsx`, `web/src/components/dashboard/` |
@@ -2057,8 +2098,8 @@ Paste this, with the project you want built after it:
 > `gh api "repos/jzamalloa1/resonance/contents/docs/MDA-COPILOTKIT-PLAYBOOK.md?ref=main" -H "Accept: application/vnd.github.raw"`
 > (or `gh repo clone jzamalloa1/resonance` to read the code it cites). It was last verified on the
 > versions in its §2: if newer MDA or CopilotKit releases exist, follow its §15 upgrade steps before
-> relying on version-dependent claims, and read §15.1 for how the last update went. Follow its rules
-> (§0) and bootstrap order (§3), then build in phases (§16), copying patterns from the files in its
-> §17 rather than re-deriving them. Verify every version-dependent claim against the installed
-> package source before relying on it, keep a dated findings log of your own, and record any new
-> surprise with its date.
+> relying on version-dependent claims, and read the last part of §15 for how the latest update
+> went. Follow its rules (§0) and bootstrap order (§3), then build in phases (§16), copying
+> patterns from the files in its §17 rather than re-deriving them. Verify every version-dependent
+> claim against the installed package source before relying on it, keep a dated findings log of
+> your own, and record any new surprise with its date.

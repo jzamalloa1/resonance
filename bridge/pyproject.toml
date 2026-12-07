@@ -1,6 +1,6 @@
 [project]
 name = "workspace-bridge"
-version = "1.0.3"
+version = "1.0.4"
 description = "Resonance workspace bridge: reads a conversation's LangSmith sandbox for the web app (listings, previews, downloads). Binds 127.0.0.1; internal token."
 requires-python = ">=3.14,<3.15"
 dependencies = [
