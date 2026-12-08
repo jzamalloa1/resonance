@@ -13,18 +13,19 @@ should not have to rediscover any of it.
 |---|---|---|---|
 | Intelligence Workbench ([public](https://github.com/jzamalloa1/intelligence-workbench)) | Oct 2026 | CopilotKit 1.78, MDA 0.9.0 | The core: the adapter subclass, subagent tracking, usage, keyed resumes, history, A2UI and sandboxed widgets |
 | T-Minus (private) | Oct 22–27, 2026 | CopilotKit 1.82, MDA 0.9.5 | The factory entrypoint, `context`, the shared canvas, `useComponent`, MCP Apps, Intelligence |
-| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27, 30 and Dec 5 | CopilotKit 1.85 → 1.91, MDA 0.10.2 → 0.10.7 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
+| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27, 30, Dec 5 and 7 | CopilotKit 1.85 → 1.91, MDA 0.10.2 → 0.10.7 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
 
 The Workbench playbook (its `docs/MDA-COPILOTKIT-PLAYBOOK.md`) and T-Minus's addendum
 (`docs/PLAYBOOK-ADDENDUM.md`) are the earlier editions; this one supersedes both. File links
 below are relative to this repo (Resonance). Patterns that only exist in the Workbench say so.
 
-**Last verified:** 2026-12-05, on MDA 0.10.7 and CopilotKit 1.91.0, the newest stable releases
+**Last verified:** 2026-12-07, on MDA 0.10.7 and CopilotKit 1.91.0, the newest stable releases
 that day ([§2](#2-versions-and-pinning); what changed since 1.85/0.10.2 is in
 [§15.1](#151-what-changed-in-the-2026-11-19-update),
 [§15.2](#152-what-changed-in-the-2026-11-27-update),
-[§15.3](#153-what-changed-in-the-2026-11-30-update) and
-[§15.4](#154-what-changed-in-the-2026-12-05-update)). The whole stack is in public beta and ships weekly.
+[§15.3](#153-what-changed-in-the-2026-11-30-update),
+[§15.4](#154-what-changed-in-the-2026-12-05-update) and
+[§15.5](#155-what-changed-in-the-2026-12-07-update)). The whole stack is in public beta and ships weekly.
 Treat each claim as true on those versions, and re-check it against the **installed package
 source** when versions move. The docs run ahead of the code, and sometimes they're simply wrong.
 Every claim here was checked in source or live, and the dated evidence is in
@@ -160,20 +161,20 @@ flowchart LR
 
 ## 2. Versions and pinning
 
-Verified working together on 2026-12-05 (Resonance; newest stable releases that day):
+Verified working together on 2026-12-07 (Resonance; newest stable releases that day):
 
 | Layer | Package | Version |
 |---|---|---|
 | Agent runtime | `managed-deepagents` (project dep; CLI run with `uvx`) | 0.10.7 (its `mda dev` runs langgraph-api 0.19.0rc11 on a Go core, MDA's own pin, not in your lock) |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.44 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.3 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.46 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.9.2 / 1.2.25 / 0.16.9 |
+| | `langchain-anthropic` / `langchain-openai` | 1.9.0 / 1.7.4 |
 | | Python / uv | 3.14.8 (pinned `3.14`) / 0.13.4 |
 | Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.91.0 (exact) |
 | | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.91.0 pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `zod` | 3.25.76 (the runtime and generative UI are zod 3) |
-| | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.14, 13.0.3, 0.45.4 |
+| | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.30, 13.0.3, 0.45.4 |
 | | `maplibre-gl` / `echarts` / `@xyflow/react` / `mermaid` | 5.24.1 / 6.1.0 / 12.12.0 / 11.17.2 |
 | | `playwright-core` (installed Chrome) / `pptxgenjs` | exports, the browser agent, every check / 4.0.1 |
 | Models | Anthropic | `claude-opus-5-5` lead, `claude-sonnet-5-5` worker and Quick lead, `claude-haiku-5-5` cheap |
@@ -183,7 +184,8 @@ Earlier verified combinations: CopilotKit 1.78.0 + MDA 0.9.0 (Workbench, 2026-10
 1.82.0 + MDA 0.9.5 (T-Minus, 2026-10-27); CopilotKit 1.83.0 + MDA 0.10.0 (Resonance, 2026-10-31);
 CopilotKit 1.85.0 + MDA 0.10.2 (Resonance v1.0.0, 2026-11-09); CopilotKit 1.89.0 + MDA 0.10.5
 (Resonance v1.0.1, 2026-11-19); CopilotKit 1.90.2 + MDA 0.10.5 (Resonance v1.0.2, 2026-11-27);
-CopilotKit 1.90.2 + MDA 0.10.7 (Resonance v1.0.3, 2026-11-30).
+CopilotKit 1.90.2 + MDA 0.10.7 (Resonance v1.0.3, 2026-11-30); CopilotKit 1.91.0 + MDA 0.10.7
+(Resonance v1.0.4, 2026-12-06).
 Every CopilotKit release from 1.78 to 1.85 pins `@ag-ui/langgraph` 0.0.44 and `client`/`core`
 1.0.2; 1.89 moves to 0.0.46 and 1.0.5, and 1.90 and 1.91 keep them. The adapter patches in §6 carry across all of them
 (re-checked on 0.0.46 with `verify-adapter.ts`).
@@ -1577,6 +1579,11 @@ Better Auth 1.7 + `@better-auth/passkey` on SQLite (better-sqlite3 + Drizzle), h
   the build fails (`table … already exists`, `database is locked`). The build needs no data: when
   `NEXT_PHASE` is `PHASE_PRODUCTION_BUILD`, open `:memory:` instead
   ([web/src/lib/server/db/index.ts](../web/src/lib/server/db/index.ts)).
+- **The session cookie cache trades revocation for speed:** a signed-out session still answers
+  `get-session` until the cache's `maxAge`. Before 1.7.16 it could also register a passkey that
+  outlived the sign-out; now passkey registration reads the session store. Turn the cache off if
+  sign-out must bite at once. Passkey user verification is opt-in
+  (`authenticatorSelection.userVerification: "required"`; the default is `"preferred"`).
 - **Passkeys are bound to the host name** (rpID from `BETTER_AUTH_URL`): open the app at
   `localhost`, not `127.0.0.1`. A second server on another port needs its own `BETTER_AUTH_URL`.
 - Better Auth **rate-limits rapid sign-ins**: a test that signs in a context per page lands some
@@ -1902,7 +1909,10 @@ The cadence is fast (MDA once shipped four releases in three days; CopilotKit th
 3. **MDA:** bump the project pin and the Makefile's `uvx --from managed-deepagents==X`; `uv lock
    --upgrade-package managed-deepagents` (name the stack's other packages the same way: deepagents,
    langchain-core, the provider packages, langsmith, copilotkit, `ag-ui-langgraph`; a bare
-   `--upgrade` also moves httpx, the provider SDKs, numpy); the pre-release grep; re-read
+   `--upgrade` also moves httpx, the provider SDKs, numpy). `--upgrade-package` keeps every other
+   pin, so a release that raises a minimum elsewhere quietly stays put (deepagents 0.7.45 needs
+   langchain-core 1.9): ask for the version, `--upgrade-package deepagents==0.7.46`, and uv lists
+   everything it moves. Then the pre-release grep; re-read
    `inspect.signature(define_deep_agent)` and the factory's runtime shape; `mda build . --out
    <scratch>`; **compile the graph through MDA's own path offline**
    ([agent/tests/test_mda_compile.py](../agent/tests/test_mda_compile.py)): MDA adds middleware of
@@ -1922,6 +1932,11 @@ The cadence is fast (MDA once shipped four releases in three days; CopilotKit th
 5. **Test a bump in a copy of the project** (its own `node_modules`, a dev server on another port),
    and record every surprise with its date in your findings log. A "hard constraint" on a beta SDK has
    a shelf life (MCP was removed in MDA 0.6 and came back in 0.7).
+6. **Security advisories:** `npm audit` reads the global GitHub advisory database, and an advisory a
+   project publishes on its own repository may never reach it (Better Auth's twelve of 2026-11-03
+   didn't). For anything that handles sign-in or sessions, also read
+   `gh api repos/<owner>/<repo>/security-advisories`. Then take every fix that fits inside its
+   parent's range (`npm update <package>`), not just the ones a direct bump brings.
 
 ### 15.1 What changed in the 2026-11-19 update
 
@@ -2008,6 +2023,32 @@ read-back after restarting `mda dev` (the thread re-adopted its sandbox).
 
 Still open: `npm audit` flags zod 3.25.76 (GHSA-mrhx-c7xc-m3w5, fixed only in zod 4.6.6) and, through
 it, Better Auth and CopilotKit. The runtime and generative UI still need zod 3 ([§2](#2-versions-and-pinning)).
+
+### 15.5 What changed in the 2026-12-07 update
+
+deepagents 0.7.44 → 0.7.46, which raised its minimums and so brought langchain-core 1.8.5 → 1.9.2,
+langchain-anthropic 1.7.13 → 1.9.0, langgraph 1.2.24 → 1.2.25 and langsmith 0.16.3 → 0.16.9 with
+it. Better Auth 1.7.14 → 1.7.30, and four security patches under CopilotKit's runtime that fit
+its ranges. MDA (0.10.7) and CopilotKit (1.91.0) had no new stable release; Next.js 16.5.1 fixes
+only docs and the packaging of Next's Go tooling (not taken). Checked live: `make live-check`, a
+background scan with its wake-up and `check_async_task`, passkey sign-up and sign-in with Chrome's
+virtual authenticator, and a signed-out session trying to register a passkey.
+
+| Change | Effect | What to do |
+|---|---|---|
+| **langchain-core 1.9: every message gets an id when it's created** (`lc_<uuid4>`; it was `None` until LangGraph's reducer set one) | Ids hold when a run is replayed. `model_copy()` keeps the id, so a copy added to state replaces the original; `==` ignores automatic ids; tests that assert `id is None` fail. Model replies keep the provider's id or `lc_run-<run id>` | Copy with `update={"id": None}` when you mean a new message. Resonance's three copies replace on purpose; its tests, regenerate and the rewind passed unchanged |
+| deepagents 0.7.45: async task checks read less | `check_async_task` and the parent-status check before a wake-up call `threads.search` with `select`/`extract` (only the status and the last message leave the server), falling back to `threads.get` when a server ignores `extract` | Nothing on `mda dev` (langgraph-api 0.19.0rc11 honors both). A background scan woke the lead after 21 s and `check_async_task` returned `success` |
+| deepagents 0.7.45: smaller fixes | Media the model rejects is stripped from any tool result, not only `read_file`'s; summarization reserves at most a quarter of the window for output when `max_tokens` fills it; a skill source can be a single skill | Nothing |
+| deepagents 0.7.46: `read_file`'s description drops "page with `offset`/`limit`" | Agents aren't told to page long files any more | Keep the hint in the prompt of any subagent that reads long files |
+| langchain-anthropic 1.9, langchain-core 1.9.1–1.9.2 | `stream_chunk_timeout`, a custom HTTP client's timeout respected; cancelled and interrupted runs reported as such to LangSmith; a cancelled `ainvoke` ends its chat model run | Nothing to change |
+| **Better Auth 1.7.30** (from 1.7.14) | Fixes from 1.7.16 that `npm audit` never showed. The one that applied: with the cookie cache on, a signed-out but still-cached session could register a passkey that outlived the sign-out (now a 401). The passkey one needs `userVerification: "required"` or an RP ID shared with origins you don't control | Upgrade; the schema didn't change. Read the project's own advisories ([§15](#15-upgrading-the-stack), step 6) and see [§8.12](#812-accounts) for the cache |
+| hono 4.13.24, ws 8.23.1, cross-spawn 7.1.2, @hono/node-server 1.19.19 (under the runtime) | A `mount()` path that skipped middleware and other Hono fixes, a `ws` memory-exhaustion DoS, a Windows-only command injection. All inside the runtime's ranges since November | `npm update hono @hono/node-server ws cross-spawn` |
+| `uv lock --upgrade-package deepagents` moved nothing | It keeps every other pin, and 0.7.45 needs langchain-core 1.9 | Name the version (`deepagents==0.7.46`) to see the whole set |
+
+Still open in `npm audit`, none with a fix inside its parent's range: zod 3.25.76 (the runtime and
+generative UI need zod 3), undici 5 and `@fastify/busboy` 2, graphql-scalars, `serveStatic` in
+@hono/node-server (2.x; unused), image-size under pptxgenjs, KaTeX under mermaid, and esbuild's dev
+server under drizzle-kit.
 
 ---
 
