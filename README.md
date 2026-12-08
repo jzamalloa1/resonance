@@ -138,6 +138,8 @@ v1.0.2: CopilotKit 1.90 and Next.js 16.4.6; regenerate and edit work again (play
 v1.0.3: MDA 0.10.7; each conversation stays bound to its own sandbox (playbook §15.3).
 v1.0.4: CopilotKit 1.91, deepagents 0.7.44, MapLibre 5.24.1 (a critical XSS fix);
 `make live-check` for the live pass after a stack bump (playbook §15.4).
+v1.0.5: deepagents 0.7.46 with langchain-core 1.9; Better Auth 1.7.30 and security patches
+under CopilotKit's runtime (playbook §15.5).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
