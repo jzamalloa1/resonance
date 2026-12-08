@@ -13,9 +13,9 @@ This file stays as the dated evidence behind it.
 | Layer | Package | Version |
 |---|---|---|
 | Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.7 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.44 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.8.5 / 1.2.24 / 0.16.3 |
-| | `langchain-anthropic` / `langchain-openai` | 1.7.13 / 1.7.4 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.46 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.9.2 / 1.2.25 / 0.16.9 |
+| | `langchain-anthropic` / `langchain-openai` | 1.9.0 / 1.7.4 |
 | | `mda dev` server | langgraph-api 0.19.0rc11 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
@@ -28,13 +28,26 @@ This file stays as the dated evidence behind it.
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.1 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
-| | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.14 / 1.7.14 |
+| | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.30 / 1.7.30 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
 | | `@xyflow/react` / `motion` / `radix-ui` / `cmdk` / `sonner` | 12.12.0 / 14.9.0 / 1.8.1 / 1.1.1 / 2.0.8 |
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
 
+- **2026-12-07 — Security patches under the runtime, inside its ranges.**
+  `npm update hono @hono/node-server ws cross-spawn`: hono 4.13.14 → 4.13.24
+  (a `mount()` path that skipped middleware, and four more), ws 8.22.0 →
+  8.23.1 (memory exhaustion through automatic pongs), cross-spawn 7.0.6 →
+  7.1.2 (command injection, Windows only), @hono/node-server 1.19.17 →
+  1.19.19. All were published in November; the 12-05 pass took only MapLibre
+  and DOMPurify and missed them. `npm audit` went from 41 to 38, with no
+  critical left. What remains has no fix inside its parent's range: zod 3
+  (below), undici 5 and `@fastify/busboy` 2, graphql-scalars, `serveStatic`
+  in @hono/node-server (fixed in 2.x; unused here), image-size under
+  pptxgenjs (it measures images we render), KaTeX under mermaid, and an
+  esbuild dev-server issue under drizzle-kit (a dev tool). `make check` and
+  `make live-check` pass after a web restart.
 - **2026-12-05 — 1.91.0 (from 1.90.2).** `@ag-ui/*` pins unchanged (langgraph
   0.0.46, client/core 1.0.5). Diffed the source maps of runtime, core and
   react-core: the in-memory runner and the chat are unchanged (`NoStateRenders`
@@ -259,6 +272,38 @@ This file stays as the dated evidence behind it.
 
 ## MDA
 
+- **2026-12-07 — deepagents 0.7.46 (from 0.7.44), with langchain-core 1.9.2,
+  langchain-anthropic 1.9.0, langgraph 1.2.25 and langsmith 0.16.9; MDA still
+  0.10.7.** 0.7.45 and 0.7.46 raised deepagents' minimums (langchain-core
+  ≥ 1.9.1, langchain-anthropic ≥ 1.9, langgraph ≥ 1.2.25, langsmith ≥ 0.16.8),
+  so `uv lock --upgrade-package deepagents` moved nothing and said nothing: it
+  keeps every other pin. `--upgrade-package deepagents==0.7.46` lists the set.
+  - **langchain-core 1.9 gives every message an id when it's made**
+    (`lc_<uuid4>`; it was `None` until LangGraph's reducer set one), so ids
+    hold when a run is replayed. `model_copy()` keeps the id: a copy added to
+    state replaces the original. Our three copies (the generative-UI fence
+    rewrite, the provider switch's cache-control strip, the app context)
+    replace on purpose. The 172 tests, regenerate and the rewind pass
+    unchanged. Model replies keep the provider's id or `lc_run-<run id>`.
+  - **Async task checks read less of the thread.** `check_async_task` and the
+    parent-status check before a wake-up call `threads.search` with
+    `select`/`extract` instead of `threads.get`, falling back to `get` when a
+    server ignores `extract`. `mda dev`'s langgraph-api 0.19.0rc11 honors both
+    (a direct probe returned the status and the last message only). Live: a
+    Florida scan woke the lead after 21 s, the jobs tray showed it finished,
+    and `check_async_task` returned `success`.
+  - Media the model rejects is stripped from any tool result (it was
+    `read_file`'s only); summarization reserves at most a quarter of the
+    window for output when `max_tokens` fills it; a skill source can be one
+    skill; `read_file`'s description drops its paging hint (insights-miner's
+    prompt keeps its own).
+  - langchain-core 1.9.1 sends cancelled and interrupted run status to
+    LangSmith; 1.9.2 ends chat model runs when `ainvoke` is cancelled.
+    langchain-anthropic 1.9 adds `stream_chunk_timeout` and respects a custom
+    client's timeout (we set neither).
+  - Restarted `mda dev` (`agent/.mda/dev/.venv` then held the new set);
+    `make live-check` 6/6. Not taken: Next.js 16.5.1 (docs, and the packaging
+    of Next's Go tooling).
 - **2026-12-05 — deepagents 0.7.44 (from 0.7.43); MDA still 0.10.7.** MDA's
   0.10.8 dev builds require deepagents ≥ 0.7.44, and their binary names
   langgraph-api 0.20.0rc1. `uv lock --upgrade-package deepagents` moved
@@ -496,6 +541,25 @@ This file stays as the dated evidence behind it.
 
 ## Accounts (Better Auth)
 
+- **2026-12-07 — Better Auth 1.7.30 (from 1.7.14).** Better Auth published
+  twelve advisories on its own repository on 2026-11-03, fixed in 1.7.16.
+  `npm audit` never listed them: the ones that touch us return 404 from the
+  global advisory database it reads. One applied here: with the cookie cache
+  on (ours keeps 5 minutes), a signed-out session that was still cached could
+  register a passkey, and the passkey outlived the sign-out. Checked with curl
+  on 1.7.30: after sign-out the stale cookie still gets the user from
+  `get-session` (the cache, by design, until `maxAge`), and passkey
+  registration answers 401. The passkey advisory (origin taken from the
+  request, required user verification not checked) needs `userVerification:
+  "required"` or an RP ID covering origins you don't control; ours is
+  `localhost` with the default "preferred". The schema didn't change (the
+  generator only reorders its imports).
+  - Passkey sign-up and sign-in pass with Chrome's virtual authenticator (CDP
+    `WebAuthn.addVirtualAuthenticator`). With its user verification off,
+    Chrome refuses the request itself, so that proves nothing about the
+    server. The login form's autofill request answers on its own with a
+    virtual authenticator, and racing it with the button gives a challenge
+    mismatch and a 400 before the next try succeeds; a person never sees it.
 - **2026-12-06 — `next build` on a fresh clone failed.** The auth config opens
   the database as it loads, so each of the build's page-data workers (nine
   here) opened `data/resonance.sqlite`. With no file yet they raced: drizzle
