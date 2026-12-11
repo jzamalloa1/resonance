@@ -186,7 +186,7 @@ export class ResonanceAgent extends LangGraphAgent {
   /**
    * Where a rewind forks: the checkpoint just before `messageId` joined the
    * thread. The adapter walks back with `getHistory({ checkpoint })`, which
-   * langgraph-api 0.19's Go core (`mda dev` 0.10.5–0.10.7) ignores, answering with the
+   * langgraph-api's Go core (0.19–0.21, `mda dev` 0.10.5–0.11.1) ignores, answering with the
    * newest state: the walk never ends, and this server asked the agent server
    * for history about five times a second until it restarted. This pages back
    * with `before`, stops once a page reaches past the message, and gives up

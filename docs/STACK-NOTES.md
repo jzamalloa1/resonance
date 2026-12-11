@@ -12,18 +12,18 @@ This file stays as the dated evidence behind it.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.10.7 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.46 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.5.2 / 1.9.2 / 1.2.25 / 0.16.9 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.1 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.49 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.2 / 0.16.12 |
 | | `langchain-anthropic` / `langchain-openai` | 1.9.0 / 1.7.4 |
-| | `mda dev` server | langgraph-api 0.19.0rc11 on a Go core (MDA's pin, not in our lock) |
+| | `mda dev` server | langgraph-api 0.21.0rc2 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
 | | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.91.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.92.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.1 / 3.25.76 / 11.17.2 |
@@ -35,6 +35,24 @@ This file stays as the dated evidence behind it.
 
 ## CopilotKit
 
+- **2026-12-11 — 1.92.0 (from 1.91.0).** `@ag-ui/*` pins unchanged (langgraph
+  0.0.46, client/core 1.0.5), and none of the runtime's, react-core's, core's
+  or shared's other dependencies moved. Its one breaking change, a security
+  fix: `cors: { credentials: true }` without `cors.origin` now sends no CORS
+  headers (it reflected every request's origin with credentials). Resonance
+  sets no `cors`; the runtime is same-origin. Diffed the runtime's source maps:
+  the in-memory runner is unchanged, so HistoryRunner needs nothing;
+  `GenerativeUIMiddleware` follows which tool calls have results from the
+  events instead of copying the conversation on every event (`runNext`, not
+  `runNextWithState`); `BuiltInAgent` stops keeping each step's request body;
+  channels load lazily (Workers). React: the virtualized chat keeps unmeasured
+  rows stable, so sending no longer jumps up the history first (we use the
+  stock list); tool-hook dependency comparison no longer overflows the stack on
+  cyclic values; the drop zone opens only for file drags;
+  `completePartialMarkdown` stops adding closers to complete text (`snake_case`,
+  `2 * 3`, `arr[0]`). Live: a catalog card over the markdown transport
+  rendered, a follow-up turn answered with the card still in place, and
+  `make live-check` passes.
 - **2026-12-07 — Security patches under the runtime, inside its ranges.**
   `npm update hono @hono/node-server ws cross-spawn`: hono 4.13.14 → 4.13.24
   (a `mount()` path that skipped middleware, and four more), ws 8.22.0 →
@@ -272,6 +290,76 @@ This file stays as the dated evidence behind it.
 
 ## MDA
 
+- **2026-12-11 — MDA 0.11.1 (from 0.10.7), with deepagents 0.7.49,
+  langchain 1.6.0, langchain-core 1.9.4, langgraph 1.3.2, langgraph-sdk 0.4.16
+  and langsmith 0.16.12.** 0.11.0 shipped on 12-08 and 0.11.1 on 12-10 (UTC).
+  The authoring API we use (`define_deep_agent`, `define_sandbox`,
+  `ManagedToolRuntime`, `define_identity`, `compile_managed_agent_async`) is
+  unchanged; most of the diff is channels (Slack Channel Service, `reply()`,
+  GitHub installation events, channel addresses), which Resonance doesn't use.
+  `test_mda_compile.py` and `mda build` pass, so no new middleware clashes with
+  ours.
+  - **`mda dev` runs langgraph-api 0.21.0rc2** (from 0.19.0rc11; 0.11.0 had
+    0.21.0.dev5), plus a separate `langgraph-api-core-bin` for the Go core.
+    History still ignores `checkpoint` (a direct probe on a live thread got the
+    newest state back), so the `getCheckpointByMessage` override stays. It still
+    starts with no threads after a restart. A thread still re-adopts its
+    sandbox: the read-back after a restart found the stamp (`sandbox resolve:
+    adopted`, same name).
+  - **Async subagents open their lead's bound sandbox** when they share its
+    scope and name none of their own (a subagent naming a different existing
+    sandbox, or a lead bound to several, fails rather than guess), and a lead
+    thread with a tenant must match the caller's. Live: a Florida scan woke the
+    lead after 20 s and `check_async_task` returned `success`.
+  - New options and errors: `define_sandbox(... existing_sandbox=..., recreate_if_missing=True)`
+    (open a named sandbox; or accept losing a deleted one instead of
+    `SandboxMissingError`); `RunEndingError`, the public base for tool errors
+    that end the run rather than reach the model (MDA's own
+    `ToolErrorMiddleware` now checks it); `ScheduleExistsError`,
+    `ThreadConfig`. Resonance uses none.
+  - **Media offload** (experimental, only with
+    `MDA_EXPERIMENTAL_FEATURES=media_offload`): screenshots and pasted images
+    go to `blobs/` in the thread's sandbox through a `FilesystemMiddleware`
+    MDA adds to the lead and each declared sync subagent. `/blobs/` is now a
+    reserved route prefix. Off here.
+  - MCP server instructions are added to the prompt by a middleware unless
+    every server sets `include_instructions: False` (only with an
+    `mcp_servers` connector; Resonance has none). The user memory layer's
+    default policy now also allows a caller with their own token on a thread no
+    channel recorded. Steering takes a queued run only if it has no webhook or
+    the active run's. Stagehand 4.5.0 for the hosted browser (we use our own).
+  - **MDA closes each invocation's LangSmith trace itself** (`_turn_trace`):
+    it swaps the run's tracers for ones that end open spans when the root run
+    ends and record why (completed, failed, cancelled, superseded, drained).
+    The config's `run_id` is kept, so a LangGraph run id is still its trace id
+    (checked: the gen UI run's trace has `trace_id == run_id`, status
+    `success`), and feedback still lands on the right trace.
+  - deepagents 0.7.47–0.7.49: `grep(ignore_case=...)`, the image `detail`
+    setting kept when offloading media, no history download on a new
+    summarization session, public hooks for the skills listing, higher
+    minimums (langgraph ≥ 1.3.2, langsmith ≥ 0.16.11).
+  - langgraph 1.3: input messages without an id get one derived from the run id;
+    a message-id index kept across supersteps; `TranscriptChannel`; subgraph
+    drains safe to resume; the cancel message forwarded through the v3 run
+    stream. langchain 1.6: tool search middleware, `ModelFallbackMiddleware(fallback_on=...)`,
+    and only pending tool calls run on `jump_to="tools"`. langchain-core 1.9.3:
+    an opt-in `require_finish_signal` raises a retryable `IncompleteStreamError`
+    on a stream that ends without a finish reason (langchain-anthropic 1.9.0
+    leaves it off).
+  - **langsmith 0.16.11 swapped orjson for meteorjson** (Trail of Bits'
+    temporary fork of orjson 3.13, one release on 2026-12-09, maintained to
+    2027-05-31; it fixes an out-of-bounds write when serializing NumPy arrays).
+    Checked before locking: langsmith-python's own commit (`88fd23ca`, "replace
+    orjson with meteorjson") and PyPI provenance from `trailofbits/meteorjson`'s
+    release workflow. orjson left our lock; nothing of ours imports it.
+    langsmith also moved to `langchain-ai/langsmith-python` and deprecates
+    `Client.read_run()` and friends (removal after 2027-02-15); we call only
+    `langsmith.sandbox`.
+  - A live run that hung for 18 minutes and then failed with
+    `StreamChunkTimeoutError` was the Mac asleep on battery, not the stack:
+    the agent log stops entirely (even its once-a-minute worker stats) and
+    `pmset -g log` shows a DarkWake at the second the timeout fired. Rerun
+    awake, it passed in seconds.
 - **2026-12-07 — deepagents 0.7.46 (from 0.7.44), with langchain-core 1.9.2,
   langchain-anthropic 1.9.0, langgraph 1.2.25 and langsmith 0.16.9; MDA still
   0.10.7.** 0.7.45 and 0.7.46 raised deepagents' minimums (langchain-core
