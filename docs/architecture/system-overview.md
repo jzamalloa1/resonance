@@ -4,7 +4,7 @@ How the pieces of Resonance run and talk to each other locally. Solid boxes
 exist in the code today; **dashed boxes are not built**: what would come after
 v1.0, and why. Updated on every merge to `dev`.
 
-_Last updated: 2026-12-05 — CopilotKit 1.91 (nothing in this picture moved). Before that, 2026-11-30 — MDA 0.10.7 (a conversation is bound to its sandbox; the agent server is langgraph-api 0.19.0rc11). Before that, 2026-11-27 — CopilotKit 1.90. Before that, 2026-11-19 — stack update (CopilotKit 1.89, MDA 0.10.5). Before that, 2026-11-09 — Phase 9 (what isn't built is marked "after v1.0"). Before that, 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
+_Last updated: 2026-12-11 — MDA 0.11.1 and CopilotKit 1.92 (nothing in this picture moved; the agent server is langgraph-api 0.21.0rc2). Before that, 2026-12-05 — CopilotKit 1.91. Before that, 2026-11-30 — MDA 0.10.7 (a conversation is bound to its sandbox; the agent server is langgraph-api 0.19.0rc11). Before that, 2026-11-27 — CopilotKit 1.90. Before that, 2026-11-19 — stack update (CopilotKit 1.89, MDA 0.10.5). Before that, 2026-11-09 — Phase 9 (what isn't built is marked "after v1.0"). Before that, 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
 
 ```mermaid
 flowchart LR
@@ -89,7 +89,7 @@ flowchart LR
 
 | Process | Port | Started by | What it is |
 |---|---|---|---|
-| Agent server | 2024 | `make agent` (`mda dev`, MDA 0.10.7 via uvx) | An ordinary LangGraph server MDA compiles and runs from `agent/` (a copy in `agent/.mda/dev/`) |
+| Agent server | 2024 | `make agent` (`mda dev`, MDA 0.11.1 via uvx) | An ordinary LangGraph server MDA compiles and runs from `agent/` (a copy in `agent/.mda/dev/`) |
 | Web app | 3000 | `make web` (`next dev`) | React UI **and** the CopilotKit runtime (a library in the API route); also the headless Chrome for report exports and the access inspector's browser |
 | Workspace bridge | 2025 (127.0.0.1) | `make bridge` (uvicorn) | The PHI shield for uploads, the public-data catalog, read-only access to a thread's sandbox, and map geometry and drive times |
 
