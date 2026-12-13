@@ -706,6 +706,20 @@ async function rewindChecks() {
     `history: a reopened conversation shows the rewound turn, not both branches (got ${last.map((m) => m.id).join()})`,
   );
   check(!snaps.some((s) => s.messages.length === 0), "history: the replay carries no emptied message list");
+
+  // A subagent paused on an approval in a new conversation: the state doesn't
+  // name the sandbox yet, MDA's binding in the thread's metadata does.
+  const { boundSandbox } = await import("../src/lib/server/workspace");
+  const binding = (...names: string[]) => ({
+    ls_mda_sandbox_binding: { v: 1, sandboxes: Object.fromEntries(names.map((n) => [n, { id: `id-${n}` }])) },
+  });
+  check(boundSandbox(binding("dev-a--1")) === "dev-a--1", "workspace: a thread's one bound sandbox is found by name");
+  check(
+    boundSandbox(binding("dev-a--1", "dev-a--2")) === null &&
+      boundSandbox({}) === null &&
+      boundSandbox(undefined) === null,
+    "workspace: no binding, or several, gives no sandbox",
+  );
 }
 
 main()
