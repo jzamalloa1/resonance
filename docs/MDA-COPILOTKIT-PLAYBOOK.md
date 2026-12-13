@@ -221,7 +221,7 @@ files of your own (`lib/copilotkit/react.ts`, `lib/copilotkit/runtime.ts`) so th
   generative-UI types are zod 3. If another library brings an optional `zod ^4` peer (Better
   Auth's `better-call`), point it at yours with `overrides` (`"better-call": {"zod": "$zod"}`).
 - **Run the MDA CLI with `uvx`, pinned per project**: `uvx --python 3.14 --from
-  managed-deepagents==0.10.7 mda dev .` (put it in the Makefile). A shared `uv tool install`
+  managed-deepagents==0.11.1 mda dev .` (put it in the Makefile). A shared `uv tool install`
   upgrades every project at once, and the CLI and the project dependency drift apart.
 - **Python: never `--prerelease allow`.** uv applies it globally and silently resolved langchain
   to an alpha. If a pre-release creeps in through a dependency, add `[tool.uv]
@@ -271,11 +271,11 @@ its build copies only `agent/`.
 
 ```bash
 uv python pin 3.14
-uvx --python 3.14 --from managed-deepagents==0.10.7 mda init agent
+uvx --python 3.14 --from managed-deepagents==0.11.1 mda init agent
 # mda init pins managed-deepagents==X and writes agent/.env with placeholders:
 # relax the pins, and replace agent/.env with a symlink to the root .env.
 ln -sf ../.env agent/.env
-cd agent && uv add "managed-deepagents>=0.10.7,<0.11" "copilotkit>=0.1.97" langchain-anthropic langchain-openai
+cd agent && uv add "managed-deepagents>=0.11.1,<0.12" "copilotkit>=0.1.97" langchain-anthropic langchain-openai
 ```
 
 A file's **location** decides its role in an MDA project:
@@ -331,7 +331,7 @@ def factory_context(runtime) -> dict:
 - An exception inside it surfaces only as "agent factory failed". Test it offline: call it with
   a stub runtime and inspect the definition and its middleware.
 - Cache anything expensive it builds (`@cache` the subagent specs).
-- A **static** definition (not a factory) on 0.10.2–0.10.7 needs `name=`, its prompt in
+- A **static** definition (not a factory) on 0.10.2–0.11.1 needs `name=`, its prompt in
   `instructions.md`, and no `instructions`/`sandbox` arguments; the only author fields are
   `name`, `model`, `tools`, `middleware`, `subagents`, `permissions`, `interrupt_on`,
   `response_format`, `context_schema`, `cache`, `debug`, `metadata`, `disable_memory`. Re-read
@@ -346,7 +346,7 @@ lists `myagent` (and, on 0.10, `myagent--general-purpose`: see [§4.4](#44-async
 ```bash
 npx create-next-app@latest web --ts --tailwind --app     # then pin typescript 7
 cd web
-npm i -E @copilotkit/react-core@1.91.0 @copilotkit/runtime@1.91.0 \
+npm i -E @copilotkit/react-core@1.92.1 @copilotkit/runtime@1.92.1 \
         @ag-ui/langgraph@0.0.46 @ag-ui/client@1.0.5 @ag-ui/core@1.0.5 zod@3.25.76
 npm i -D playwright-core          # zero-cost browser checks, exports, the browser agent (installed Chrome)
 ln -sf ../.env .env.local
@@ -412,7 +412,7 @@ import { CopilotKit, CopilotChat } from "@/lib/copilotkit/react";   // CopilotKi
    runner ([§7.9](#79-runners-local-vs-intelligence-and-history)).
 4. A wildcard tool renderer, `useRenderTool({ name: "*" })`, and the Inspector off behind
    `NEXT_PUBLIC_ENABLE_INSPECTOR`.
-5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.91), on
+5. The CopilotKit shims for the version you're on: `NoStateRenders` (still needed on 1.92.1), on
    ≤ 1.89 `KeepChatSurfaces`, and on ≤ 1.87 the non-virtualized message list ([§7.2](#72-the-chat),
    [§12](#12-performance)).
 6. `N_JOBS_PER_WORKER=8` in the environment of `mda dev`, or a second conversation's run waits
@@ -521,7 +521,7 @@ render of `state.todos`; a replay derives it from the last `write_todos` call up
 MDA 0.10 runs an `"async": True` subagent as **its own graph and thread**: the lead starts it with
 `start_async_task`, keeps talking, and is woken when it's done.
 
-- **Declaration (0.10.2–0.10.7):** an inline dict in `define_deep_agent(subagents=[...])` whose `name` and
+- **Declaration (0.10.2–0.11.1):** an inline dict in `define_deep_agent(subagents=[...])` whose `name` and
   `"async": True` are literals written **after** any spread, or `mda build` fails:
   `subagents=[*specialists, {**region_scanner(), "name": "region-scanner", "async": True}]`.
 - MDA builds it as `<agent>--<name>` from the **lead's** definition: `model`, `tools`,
@@ -546,9 +546,9 @@ MDA 0.10 runs an `"async": True` subagent as **its own graph and thread**: the l
   progress to the web app (an internal route), which the jobs tray polls. Detect "I'm in a job"
   from `parent_thread_id` in the run metadata.
 - **`mda dev` loses job threads on a restart**: treat a job whose thread answers 404 as lost. On
-  0.10.2 it could keep the lead's thread while losing unsaved job threads; on 0.10.5–0.10.7 a
+  0.10.2 it could keep the lead's thread while losing unsaved job threads; on 0.10.5–0.11.1 a
   restart starts with no threads at all ([§15.1](#151-what-changed-in-the-2026-11-19-update)).
-  Plain `langgraph dev` on 0.10.7's server version keeps them, so it's `mda dev`'s doing.
+  Plain `langgraph dev` on 0.10.7's server version (0.19.0rc11) keeps them, so it's `mda dev`'s doing.
 
 ### 4.5 Sandbox
 
@@ -608,6 +608,15 @@ sandbox = define_sandbox(idle_ttl_seconds=600, default_timeout=600)
 - **`define_sandbox(resolve=fn)` (0.10.7)** picks each run's sandbox from the factory's runtime,
   once per run, at its first sandbox use. Returning `None` runs it without a sandbox: MDA hides
   `execute` from the model (a middleware named `mda-sandbox-resolve`) and file tools use state.
+- **`existing_sandbox` and `recreate_if_missing` (0.11).** `define_sandbox(existing_sandbox=name)`,
+  usually on the definition `resolve` returns and on every run of the thread, opens a sandbox you
+  name instead of the thread's own; MDA binds the thread to it but never creates it. It reaches any
+  sandbox the deployment's key can, another thread's included: take the name from something the
+  agent trusts, never from a caller. `recreate_if_missing=True` accepts losing a deleted sandbox:
+  MDA creates a fresh one instead of raising `SandboxMissingError` (not with `existing_sandbox`).
+- **Async subagents open their lead's bound sandbox (0.11)** when they share its scope and name
+  none of their own; one naming a different existing sandbox, or a lead bound to several, fails
+  rather than guess.
 
 ### 4.6 Tools
 
@@ -721,7 +730,9 @@ interrupt_on={"execute": InterruptOnConfig(allowed_decisions=["approve", "edit",
   run answers 500, which only a compile through MDA's path catches
   ([agent/tests/test_mda_compile.py](../agent/tests/test_mda_compile.py)). deepagents' own
   general-purpose subagent gets it only when MDA gates MCP credentials. On MDA ≤ 0.10.2, write one
-  (Resonance v1.0.0 had `agent/middleware/tool_errors.py`).
+  (Resonance v1.0.0 had `agent/middleware/tool_errors.py`). Since 0.11 the errors that end the run
+  share a public base, `RunEndingError`: raise a subclass (`from` the original) from a tool or a
+  middleware when no retry can help, and MDA's middleware lets it end the run.
 
 ### 4.11 Context growth and summarization
 
@@ -938,8 +949,8 @@ unwrapped only by the Python AG-UI server, not MDA's.
   marker in `forwardedProps`, call `prepareRegenerateStream` yourself, and **strip the marker** (the
   adapter spreads `forwardedProps` into the run request). It fails ("Message not found") after the
   agent server lost the thread; say so in the UI.
-- **The fork point lookup never ends on langgraph-api 0.19's Go core** (0.19.0rc1 through 0.19.3,
-  and 0.20.0rc5; `mda dev` 0.10.5–0.10.7; `@ag-ui/langgraph` 0.0.46 and 0.0.47 alike). The adapter's
+- **The fork point lookup never ends on langgraph-api's Go core** (0.19.0rc1 through 0.19.3,
+  0.20.0rc5 and 0.21.0rc2; `mda dev` 0.10.5–0.11.1; `@ag-ui/langgraph` 0.0.46 and 0.0.47 alike). The adapter's
   `getCheckpointByMessage` pages back with `getHistory(thread, { checkpoint })`, which that server
   ignores (it answers with the newest state only): the walk repeats forever, the run never starts,
   and the web server asks the agent server for history several times a second until it restarts,
@@ -1129,6 +1140,14 @@ const element = useInterrupt({
   canvas and the chat take turns). Exclude those from the chat's own hook with `enabled`.
 - CopilotKit adds client-side tool results on resume only for interrupts whose `reason` is
   `tool_call`; `interrupt_on` ones arrive as `langgraph:interrupt`, so no duplicate is sent.
+- **Hold what the user sends while an interrupt is open.** The run that asked has ended, so
+  CopilotChat sends a new message at once (1.92.1 shows it as waiting, but only behind a running
+  run); the AG-UI client refuses a run that leaves `agent.pendingInterrupts` unanswered, and the
+  answer's resume then replaces the message list, so the message is lost. Check
+  `agent.pendingInterrupts` when the user sends (in your input slot's `onSubmitMessage`), keep the
+  message, show it, and send it once nothing is open and nothing runs
+  ([chat-dock.tsx](../web/src/components/explore/chat-dock.tsx),
+  [held-messages.tsx](../web/src/components/explore/held-messages.tsx)).
 
 ### 7.5 UI actions by the agent: backend tools, not frontend tools
 
@@ -1767,8 +1786,8 @@ page, and look:
 | Run dies `INVALID_CONCURRENT_GRAPH_UPDATE`; thread state unreadable | Parallel tool calls wrote one plain state key | Reducer on the key; per-thread lock (§4.6) |
 | One failing tool ends the whole run | ToolNode doesn't catch tool exceptions | MDA's `ToolErrorMiddleware` (since 0.10.5); your own before it (§4.10) |
 | Every run 500s; agent log: `GET /assistants/{id}/graph` "Please remove duplicate middleware instances." | Two middleware with one `name` (yours and one MDA adds, e.g. `ToolErrorMiddleware` on 0.10.5) | Remove or rename yours; compile through MDA's path in a test (§15) |
-| After restarting `mda dev`, rewind fails / jobs say lost / the server answers 404 for a thread | `mda dev` 0.10.5–0.10.7 starts with no threads | Expected: your history store is the record (§7.9) |
-| Every sandbox tool fails with `SandboxMissingError: Sandbox '…' no longer exists, so this thread's workspace is gone` | MDA 0.10.7 binds a thread to its sandbox and never replaces it; this one was deleted (30 days after it stopped, or by hand) | Start a new conversation; under `mda dev` a restart also clears the record (§4.5) |
+| After restarting `mda dev`, rewind fails / jobs say lost / the server answers 404 for a thread | `mda dev` 0.10.5–0.11.1 starts with no threads | Expected: your history store is the record (§7.9) |
+| Every sandbox tool fails with `SandboxMissingError: Sandbox '…' no longer exists, so this thread's workspace is gone` | Since 0.10.7 MDA binds a thread to its sandbox and never replaces it; this one was deleted (30 days after it stopped, or by hand) | Start a new conversation; under `mda dev` a restart also clears the record; on 0.11, `recreate_if_missing=True` accepts a fresh sandbox (§4.5) |
 | Run 400 "Cannot specify both configurable and context" | Adapter sends headers in `configurable` | Everything as `context` (§6.7) |
 | "agent factory failed" | Exception inside the factory | Call it offline with a stub runtime |
 | `mda build`: "must be a static string literal" | `name=` isn't a literal | Write the literal |
@@ -1799,8 +1818,9 @@ page, and look:
 | A2UI surfaces never render after upgrading to 1.84+ | Operations say `"v1.0"` | `"version":"1.0"`: regenerate the catalog, rewrite history (§7.6) |
 | "Part of this UI couldn't be shown." after returning to a chat | 1.85–1.89 delete chat surfaces on the transient empty sync | Upgrade to 1.90; on older versions `KeepChatSurfaces` (§7.6) |
 | After a regenerate or edit, the reopened chat shows the old turn, the old reply and the new one | 1.90.1's runner ends the replay with its merged history, which keeps what a rewind replaced | Drop that snapshot pair in your runner subclass (§7.9) |
-| Regenerate or edit never starts; the web server asks the agent server for history several times a second | The adapter's fork lookup pages with `checkpoint`, which langgraph-api 0.19's Go core ignores (0.19.0rc1 through 0.19.3; 0.20.0rc5 too) | Override `getCheckpointByMessage` to page with `before` (§6.6); restart the web server to stop a running loop |
+| Regenerate or edit never starts; the web server asks the agent server for history several times a second | The adapter's fork lookup pages with `checkpoint`, which langgraph-api's Go core ignores (0.19.0rc1 through 0.21.0rc2) | Override `getCheckpointByMessage` to page with `before` (§6.6); restart the web server to stop a running loop |
 | Replies drawn over each other in a long chat | ≤ 1.87's virtualizer keeps heights by position | Upgrade to 1.88+; on older versions `messageView.children`, all rows mounted (§7.2) |
+| A message sent while an approval waits shows, then vanishes when you answer | The paused run has ended, so the chat sends at once; the AG-UI client refuses a run that leaves `agent.pendingInterrupts` unanswered, and the resume replaces the message list | Hold it while an interrupt is open; send it after the resumed run (§7.4) |
 | Chat stutters while a canvas streams in a long conversation | v1 provider copies state per message per render | `NoStateRenders`, `defaultThrottleMs` (§12) |
 | No welcome screen in the chat | An explicit `threadId` hides it | Draw your own |
 | A "do once" action repeats on reopen | `onRunInitialized` fires on connect | Key on `addMessage` ids (§7.12) |
@@ -1847,7 +1867,8 @@ Inspector, when enabled.
   again. With a canvas in state and a long history, a streaming report ran at 4 fps. Shadow
   `renderCustomMessages` on the instance with an empty list
   ([web/src/lib/copilotkit/no-state-renders.tsx](../web/src/lib/copilotkit/no-state-renders.tsx));
-  re-check on every upgrade (still needed on 1.91.0).
+  re-check on every upgrade (still needed on 1.92.1: the v1 provider still registers
+  `CoAgentStateRenderBridge`, and the chat clones state per message whenever any renderer exists).
 - **`defaultThrottleMs={50}`** on the provider throttles every `useAgent` subscriber (leading and
   trailing calls): a token per redraw costs more than the eye gains.
 - **Your own redraws:** memoize per-section renders by content, keep maps passed as props stable,
