@@ -13,20 +13,21 @@ should not have to rediscover any of it.
 |---|---|---|---|
 | Intelligence Workbench ([public](https://github.com/jzamalloa1/intelligence-workbench)) | Oct 2026 | CopilotKit 1.78, MDA 0.9.0 | The core: the adapter subclass, subagent tracking, usage, keyed resumes, history, A2UI and sandboxed widgets |
 | T-Minus (private) | Oct 22–27, 2026 | CopilotKit 1.82, MDA 0.9.5 | The factory entrypoint, `context`, the shared canvas, `useComponent`, MCP Apps, Intelligence |
-| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27, 30, Dec 5, 7 and 11 | CopilotKit 1.85 → 1.92, MDA 0.10.2 → 0.11.1 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
+| Resonance (this repo, private) | Oct 29 – Nov 9, 2026; stack updates Nov 19, 27, 30, Dec 5, 7, 11 and 12 | CopilotKit 1.85 → 1.92, MDA 0.10.2 → 0.11.1 | Native generative UI, Run Theater, async subagents, a browser agent, reports and exports, memories, compliance, accounts, a full visual polish |
 
 The Workbench playbook (its `docs/MDA-COPILOTKIT-PLAYBOOK.md`) and T-Minus's addendum
 (`docs/PLAYBOOK-ADDENDUM.md`) are the earlier editions; this one supersedes both. File links
 below are relative to this repo (Resonance). Patterns that only exist in the Workbench say so.
 
-**Last verified:** 2026-12-11, on MDA 0.11.1 and CopilotKit 1.92.0, the newest stable releases
+**Last verified:** 2026-12-12, on MDA 0.11.1 and CopilotKit 1.92.1, the newest stable releases
 that day ([§2](#2-versions-and-pinning); what changed since 1.85/0.10.2 is in
 [§15.1](#151-what-changed-in-the-2026-11-19-update),
 [§15.2](#152-what-changed-in-the-2026-11-27-update),
 [§15.3](#153-what-changed-in-the-2026-11-30-update),
 [§15.4](#154-what-changed-in-the-2026-12-05-update),
-[§15.5](#155-what-changed-in-the-2026-12-07-update) and
-[§15.6](#156-what-changed-in-the-2026-12-11-update)). The whole stack is in public beta and ships weekly.
+[§15.5](#155-what-changed-in-the-2026-12-07-update),
+[§15.6](#156-what-changed-in-the-2026-12-11-update) and
+[§15.7](#157-what-changed-in-the-2026-12-12-update)). The whole stack is in public beta and ships weekly.
 Treat each claim as true on those versions, and re-check it against the **installed package
 source** when versions move. The docs run ahead of the code, and sometimes they're simply wrong.
 Every claim here was checked in source or live, and the dated evidence is in
@@ -162,17 +163,17 @@ flowchart LR
 
 ## 2. Versions and pinning
 
-Verified working together on 2026-12-11 (Resonance; newest stable releases that day):
+Verified working together on 2026-12-12 (Resonance; newest stable releases that day):
 
 | Layer | Package | Version |
 |---|---|---|
 | Agent runtime | `managed-deepagents` (project dep; CLI run with `uvx`) | 0.11.1 (its `mda dev` runs langgraph-api 0.21.0rc2 on a Go core, MDA's own pin, not in your lock) |
 | | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.49 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.2 / 0.16.12 |
-| | `langchain-anthropic` / `langchain-openai` | 1.9.0 / 1.7.4 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.3 / 0.16.12 |
+| | `langchain-anthropic` / `langchain-openai` | 1.9.1 / 1.7.4 |
 | | Python / uv | 3.14.8 (pinned `3.14`) / 0.13.4 |
-| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.92.0 (exact) |
-| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.92.0 pins) |
+| Frontend | `@copilotkit/react-core`, `@copilotkit/runtime` | 1.92.1 (exact) |
+| | `@ag-ui/langgraph` / `@ag-ui/client`, `@ag-ui/core` | 0.0.46 / 1.0.5 (exact: what runtime 1.92.1 pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `zod` | 3.25.76 (the runtime and generative UI are zod 3) |
 | | `better-auth` + `@better-auth/passkey`, `better-sqlite3`, `drizzle-orm` | 1.7.30, 13.0.3, 0.45.4 |
@@ -2081,6 +2082,26 @@ A live run that hangs for many minutes and then fails with `StreamChunkTimeoutEr
 may be the machine asleep, not the stack. If the agent log stops entirely, even its once-a-minute
 worker stats, check `pmset -g log` (macOS) for a wake at the second the timeout fired, and run the
 check again with the machine awake (`caffeinate -i`).
+
+### 15.7 What changed in the 2026-12-12 update
+
+CopilotKit 1.92.0 → 1.92.1 (pins unchanged), langgraph 1.3.2 → 1.3.3, langgraph-sdk 0.4.16 →
+0.4.17 and langchain-anthropic 1.9.0 → 1.9.1. MDA, deepagents, langchain-core and langsmith didn't
+move. Read in source, then checked live with `make live-check`.
+
+| Change | Effect | What to do |
+|---|---|---|
+| **CopilotKit 1.92.1: prototype-pollution fix** (security) | The built-in agent's state-delta normalizer drops operations whose `path` or `from` reaches a prototype (`__proto__`, `constructor/prototype`) | Upgrade. A LangGraph app doesn't use that path, but the release also carries other fixes |
+| 1.92.1: `/connect` cursor | The client's `lastSeenEventId` reaches `AgentRunner.connect` (optional; ignore it unless your runner can resume); Intelligence gets `connectReplayRunLimit` | Nothing for a runner subclass; the in-memory runner is unchanged |
+| 1.92.1: waiting messages show at once | A message sent while the chat waits (an in-flight run, a connection, an earlier submission) renders below the conversation through your `userMessage` slot until it is sent; a custom `messageView` layout gets `queuedMessageElements` to place | Check that your `userMessage` slot renders a message that isn't in `agent.messages` yet |
+| 1.92.1: `render_ui` with every operation rejected | Reports `status: "error"` with the rejections instead of `rendered` | Nothing on the markdown transport |
+| **langchain-anthropic 1.9.1: a finish signal is required on Anthropic's API** | A streamed reply that ends without a `stop_reason` raises the retryable `IncompleteStreamError` instead of passing as complete. Without `ModelRetryMiddleware` the run ends with that error | Add `ModelRetryMiddleware` if you'd rather retry; opt out with `require_finish_signal=False` |
+| langgraph 1.3.3, langgraph-sdk 0.4.17 | An async run stops once a save fails; only finalized AIMessages land in `run.messages`; v3 event streaming and `client.threads.stream()` are deprecated | Nothing, unless you call either |
+
+Found while testing, and the same on 1.92.0: in Resonance, a message sent while a code approval
+card waits is lost (it shows, then vanishes after Approve, and is never answered). Test "type
+while an approval waits" in your own app; until it's fixed, disable the composer while an
+interrupt is open, or hold the message yourself and send it after the resume.
 
 ---
 
