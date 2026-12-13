@@ -10,6 +10,8 @@
  *  3. Leave for the data room and come back: the same messages, and no loop of
  *     requests (a broken fork-point lookup keeps asking for history).
  *  4. The map canvas and its attribution render.
+ *  5. A message sent while a code approval waits is held (a "Queued" pill),
+ *     then sent once the approved run ends, and answered.
  *
  * With a conversation URL, only the read-back runs, on that conversation: use
  * it after restarting `mda dev` to check the thread kept its sandbox.
@@ -136,6 +138,26 @@ if (!reopen) {
     back.length === after.length && requests <= 6 && (await input.isEnabled()),
     `${back.length} rows, ${requests} requests in 15 s`,
   );
+
+  const word = `held-${Date.now().toString(36)}`;
+  await input.fill(
+    "Test, keep it short: have the outcomes-analyst write /workspace/scripts/probe.py containing print('probe ok') and run it with one execute call. Then reply with its output in one line.",
+  );
+  await input.press("Enter");
+  const approve = page.getByRole("button", { name: "Approve", exact: true });
+  await approve.waitFor({ timeout: 240000 });
+  await input.fill(`Test: reply with the single word ${word}.`);
+  await input.press("Enter");
+  await page.waitForTimeout(1500);
+  const queued = await page.getByText(/^Queued:/).count();
+  await approve.click();
+  let answered = false;
+  for (let i = 0; i < 80 && !answered; i++) {
+    await page.waitForTimeout(3000);
+    const now = await rows();
+    answered = !!(now.at(-2)?.includes(word) && now.at(-1)?.includes(word));
+  }
+  check("a message sent while an approval waits goes out after it", queued === 1 && answered, `${queued} queued`);
 }
 await page.screenshot({ path: new URL("live-stack.png", OUT).pathname });
 check("no page errors or failed requests", problems.length === 0, problems.join("; "));

@@ -226,7 +226,8 @@ function rejection(tool: string, findings: Finding[]): string {
 
 /** The scripts a command runs: `python3 /workspace/scripts/x.py …`. */
 export function scriptsIn(command: string): string[] {
-  return [...command.matchAll(/(\/workspace\/[\w./-]+\.(?:py|sql|sh))/g)].map((m) => m[1]);
+  // Once each: a command can name a script twice (`cat x.py && python x.py`).
+  return [...new Set([...command.matchAll(/(\/workspace\/[\w./-]+\.(?:py|sql|sh))/g)].map((m) => m[1]))];
 }
 
 /** Model-written code, as the user approves it: the command, and each script it runs, read from the sandbox. */
