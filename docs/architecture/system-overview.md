@@ -4,7 +4,7 @@ How the pieces of Resonance run and talk to each other locally. Solid boxes
 exist in the code today; **dashed boxes are not built**: what would come after
 v1.0, and why. Updated on every merge to `dev`.
 
-_Last updated: 2026-12-11 — MDA 0.11.1 and CopilotKit 1.92 (nothing in this picture moved; the agent server is langgraph-api 0.21.0rc2). Before that, 2026-12-05 — CopilotKit 1.91. Before that, 2026-11-30 — MDA 0.10.7 (a conversation is bound to its sandbox; the agent server is langgraph-api 0.19.0rc11). Before that, 2026-11-27 — CopilotKit 1.90. Before that, 2026-11-19 — stack update (CopilotKit 1.89, MDA 0.10.5). Before that, 2026-11-09 — Phase 9 (what isn't built is marked "after v1.0"). Before that, 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
+_Last updated: 2026-12-12 — the bridge's sandbox name can also come from MDA's binding in the thread's metadata. Before that, 2026-12-11 — MDA 0.11.1 and CopilotKit 1.92 (nothing in this picture moved; the agent server is langgraph-api 0.21.0rc2). Before that, 2026-12-05 — CopilotKit 1.91. Before that, 2026-11-30 — MDA 0.10.7 (a conversation is bound to its sandbox; the agent server is langgraph-api 0.19.0rc11). Before that, 2026-11-27 — CopilotKit 1.90. Before that, 2026-11-19 — stack update (CopilotKit 1.89, MDA 0.10.5). Before that, 2026-11-09 — Phase 9 (what isn't built is marked "after v1.0"). Before that, 2026-11-08 — Phase 8 (background region scans on their own threads with a jobs tray, the access inspector's recorded browser, lineage and replay, Skills and How it works)._
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ flowchart LR
   A --> DB
   A --> UP
   A -->|"scan each upload"| WB
-  A -->|"owner-checked: sandbox name from thread state"| WB
+  A -->|"owner-checked: sandbox name from thread state<br/>or its MDA binding"| WB
   A -->|"geometry, drive times, label checks"| WB
   A -->|"ratings as feedback on the run's trace"| LS
   A --> AR
@@ -120,7 +120,8 @@ flowchart LR
   the route deletes any client copy of the run headers and stamps its own. The
   agent reaches the data room only as that user (internal token + stamped id).
 - The bridge binds 127.0.0.1 and wants the internal token; the sandbox name it
-  reads comes from the thread's server-side state, never the browser, and
+  reads comes from the thread's server-side state (or, before the state names
+  it, MDA's sandbox binding in the thread's metadata), never the browser, and
   paths are confined to `/workspace`.
 - Patient identifiers never get stored: blocked files keep only the shield's
   report; redacted files are stored redacted.

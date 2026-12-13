@@ -1403,7 +1403,11 @@ cost meter.
 
 - **Index:** a `WorkspaceMiddleware` on the lead re-lists the sandbox after file-touching tools and
   each `task`, writing a `workspace` state key (path, size, mtime, which call made it) with a reducer,
-  and records the sandbox's name.
+  and records the sandbox's name. A subagent's state reaches the lead only when its `task` returns,
+  so in a new conversation a subagent paused on an approval works in a sandbox the lead's state
+  doesn't name yet: fall back to MDA's binding in the thread's metadata (`ls_mda_sandbox_binding`,
+  keyed by sandbox name, written when the sandbox boots) to read its files
+  ([web/src/lib/server/workspace.ts](../web/src/lib/server/workspace.ts)).
 - **Reading files:** a small **workspace bridge** (FastAPI, `127.0.0.1:2025`, internal token) uses
   `langsmith.sandbox` (`get_sandbox`, `ls`, `read`) and returns previews: CSV/Parquet heads as
   tables, JSON, code, PDF, images, recordings. The web app checks thread ownership first and proxies

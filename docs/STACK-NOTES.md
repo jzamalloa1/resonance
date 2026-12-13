@@ -67,12 +67,16 @@ This file stays as the dated evidence behind it.
     its own run after the resume, and answered; on a phone in light theme too.
     `make live-check` gained this case. Also fixed: the approval card listed a
     script twice (duplicate React key) when its command named it twice.
-  - Also found, not new: in a fresh conversation whose first sandbox use is a
-    subagent that then waits for approval, the card can't preview the script
-    (`/api/workspace/<id>/file` → 404 "no sandbox yet"): the lead's
-    `workspace` state gets the sandbox name only when the subagent's task
-    returns. The thread's MDA sandbox binding (`ls_mda_sandbox_binding` in its
-    metadata) would be a fallback.
+  - Also found, not new, then fixed (2026-12-12): in a fresh conversation
+    whose first sandbox use is a subagent that then waits for approval, the
+    card couldn't preview the script (`/api/workspace/<id>/file` → 404 "no
+    sandbox yet"): the lead's `workspace` state gets the sandbox name only when
+    the subagent's task returns. MDA's binding in the thread's metadata
+    (`ls_mda_sandbox_binding`: `{v: 1, sandboxes: {<name>: {id, bound_at}}}`,
+    written when the sandbox boots) already names it; on live threads its key
+    matched the state's name every time both existed. `workspaceIndex` now
+    falls back to it (one bound sandbox only; several would be per-user mounts
+    and ambiguous). Live: the card showed the script's source, no 404s.
 - **2026-12-11 — 1.92.0 (from 1.91.0).** `@ag-ui/*` pins unchanged (langgraph
   0.0.46, client/core 1.0.5), and none of the runtime's, react-core's, core's
   or shared's other dependencies moved. Its one breaking change, a security
