@@ -14,8 +14,8 @@ This file stays as the dated evidence behind it.
 |---|---|---|
 | Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.1 |
 | | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.49 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.2 / 0.16.12 |
-| | `langchain-anthropic` / `langchain-openai` | 1.9.0 / 1.7.4 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.3 / 0.16.12 |
+| | `langchain-anthropic` / `langchain-openai` | 1.9.1 / 1.7.4 |
 | | `mda dev` server | langgraph-api 0.21.0rc2 on a Go core (MDA's pin, not in our lock) |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
@@ -23,7 +23,7 @@ This file stays as the dated evidence behind it.
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.92.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.92.1 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.1 / 3.25.76 / 11.17.2 |
@@ -35,6 +35,29 @@ This file stays as the dated evidence behind it.
 
 ## CopilotKit
 
+- **2026-12-12 — 1.92.1 (from 1.92.0).** Pins unchanged. A security fix: the
+  built-in agent's state-delta normalizer drops operations whose `path` or
+  `from` reaches a prototype (`__proto__`, `constructor/prototype`); our
+  LangGraph path doesn't go through it. `/connect` passes the client's
+  `lastSeenEventId` to `AgentRunner.connect` (optional; HistoryRunner ignores
+  it) and Intelligence gets `connectReplayRunLimit`; the in-memory runner is
+  unchanged. A `render_ui` call whose every operation was rejected now reports
+  `status: "error"` with the rejections (the A2UI function-call path, not our
+  markdown transport). React: a message sent while the chat waits (an in-flight
+  run, a pending connection, an earlier submission) shows at once below the
+  conversation, through the `userMessage` slot, until it is sent; the input no
+  longer drops characters in fast bursts. Live: `make live-check` passes.
+  - **Found while testing it, and the same on 1.92.0:** a message sent while a
+    code approval waits is lost. On 1.92.0 it appears and then vanishes after
+    Approve; on 1.92.1 it shows as queued and then vanishes. Either way it is
+    never sent or answered (`queued-check.mjs` in the session scratchpad:
+    outcomes-analyst `execute` → card → second message → Approve). Not fixed.
+  - Also found, not new: in a fresh conversation whose first sandbox use is a
+    subagent that then waits for approval, the card can't preview the script
+    (`/api/workspace/<id>/file` → 404 "no sandbox yet"): the lead's
+    `workspace` state gets the sandbox name only when the subagent's task
+    returns. The thread's MDA sandbox binding (`ls_mda_sandbox_binding` in its
+    metadata) would be a fallback.
 - **2026-12-11 — 1.92.0 (from 1.91.0).** `@ag-ui/*` pins unchanged (langgraph
   0.0.46, client/core 1.0.5), and none of the runtime's, react-core's, core's
   or shared's other dependencies moved. Its one breaking change, a security
@@ -290,6 +313,19 @@ This file stays as the dated evidence behind it.
 
 ## MDA
 
+- **2026-12-12 — langgraph 1.3.3, langgraph-sdk 0.4.17 and langchain-anthropic
+  1.9.1; MDA still 0.11.1.** langgraph: an async run stops once one of its
+  saves fails; only finalized AIMessages are projected into `run.messages`; two
+  runs on one `TranscriptChannel` thread both finish; v3 event streaming and
+  `client.threads.stream()` are deprecated (neither is used here; no warnings
+  in `make check`). **langchain-anthropic 1.9.1 requires a finish signal by
+  default on Anthropic's own API**: a streamed reply that ends without a
+  `stop_reason` raises the retryable `IncompleteStreamError` instead of passing
+  as a complete answer. It applies to the lead (workers don't stream), and
+  nothing in our stack retries a model call (no `ModelRetryMiddleware`), so
+  such a run now ends with an error rather than a cut-off reply. Opt out per
+  model with `require_finish_signal=False`. `make check`, `make live-check`
+  pass.
 - **2026-12-11 — MDA 0.11.1 (from 0.10.7), with deepagents 0.7.49,
   langchain 1.6.0, langchain-core 1.9.4, langgraph 1.3.2, langgraph-sdk 0.4.16
   and langsmith 0.16.12.** 0.11.0 shipped on 12-08 and 0.11.1 on 12-10 (UTC).
