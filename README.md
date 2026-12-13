@@ -105,7 +105,8 @@ make check     # zero model calls: ruff, pytest (agent, PHI shield, map, charts,
                # parity, mark rules), plan (optimizer parity), reports (the agent's doc, markdown,
                # live preview, deck), generated files up to date, one @ag-ui/client
 make generated # rewrite generated files (the agent's UI catalog prompt, the web's source list)
-make live-check # after a stack bump: sandbox write and read-back, regenerate, leave and return
+make live-check # after a stack bump: sandbox write and read-back, regenerate, leave and return,
+               # a message sent while an approval waits
                # (a few model calls; servers running; LIVE_EMAIL and LIVE_PASSWORD set)
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build

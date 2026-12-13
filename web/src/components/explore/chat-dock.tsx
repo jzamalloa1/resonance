@@ -4,7 +4,7 @@ import type { Message } from "@ag-ui/core";
 import { ArrowUpRight, Loader2, MessageSquareText, PanelRightClose, Plus, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
-import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApprovalCard, approvalValue, readApproval } from "@/components/approvals/approval-card";
 import { useHandoffInterrupt } from "@/components/browser/browser-cards";
 import { UserMessage } from "@/components/jobs/job-notice";
@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { AssistantMessage, ChatExtrasProvider } from "./assistant-message";
 import { ReasoningCard, ToolCard } from "./chat-cards";
 import { DictationInput } from "./dictation-input";
+import { type HeldMessage, HeldMessages } from "./held-messages";
 
 const STARTERS = [
   {
@@ -57,6 +58,8 @@ const MESSAGE_VIEW = {
   assistantMessage: AssistantMessage,
   userMessage: UserMessage,
 };
+
+const NONE_HELD: HeldMessage[] = [];
 
 const LABELS = {
   chatInputPlaceholder: "Ask where to focus outreach…",
@@ -102,17 +105,53 @@ export function ChatDock() {
   const box = useRef<HTMLDivElement>(null);
   const inputHeight = useInputHeight(box);
 
-  // Sends a prompt as if typed (⌘K "Ask", ?ask= links).
+  // Messages sent while the agent waits on the user, per conversation
+  // (held-messages.tsx).
+  const [held, setHeld] = useState<{ threadId: string; items: HeldMessage[] }>({
+    threadId: shell.threadId,
+    items: [],
+  });
+  const heldItems = held.threadId === shell.threadId ? held.items : NONE_HELD;
+  const hold = useCallback(
+    (text: string) =>
+      setHeld((h) => ({
+        threadId: shell.threadId,
+        items: [...(h.threadId === shell.threadId ? h.items : []), { id: crypto.randomUUID(), text }],
+      })),
+    [shell.threadId],
+  );
+  const dropHeld = useCallback(
+    (id: string) => setHeld((h) => ({ ...h, items: h.items.filter((i) => i.id !== id) })),
+    [],
+  );
+  const blocked = useCallback(() => (agent?.pendingInterrupts.length ?? 0) > 0, [agent]);
+  const holdValue = useMemo(
+    () => ({ blocked, hold, items: heldItems, drop: dropHeld }),
+    [blocked, hold, heldItems, dropHeld],
+  );
+
+  // Sends a prompt as if typed (⌘K "Ask", ?ask= links, held messages).
   const send = useCallback(
-    (content: string) => {
-      if (!agent || agent.isRunning) return;
+    async (content: string) => {
+      if (!agent) return;
+      if (agent.pendingInterrupts.length > 0 || agent.isRunning) return hold(content);
       const id = crypto.randomUUID();
       markLive(id);
       agent.setMessages([...agent.messages, { id, role: "user", content } as Message]);
-      void copilotkit.runAgent({ agent: agent as never });
+      await copilotkit.runAgent({ agent: agent as never });
     },
-    [agent, copilotkit],
+    [agent, copilotkit, hold],
   );
+  // Held messages go out one per run, once nothing is open and nothing runs.
+  const nextHeld = heldItems[0];
+  const [releasing, setReleasing] = useState(false);
+  useEffect(() => {
+    // `running` re-runs this when a run ends; the agent's own flag is the live one.
+    if (!nextHeld || releasing || running || !agent || agent.isRunning || blocked()) return;
+    setReleasing(true);
+    dropHeld(nextHeld.id);
+    void send(nextHeld.text).finally(() => setReleasing(false));
+  }, [nextHeld, releasing, running, agent, blocked, dropHeld, send]);
   useEffect(() => {
     shell.registerAsk(send);
     return () => shell.registerAsk(null);
@@ -200,7 +239,9 @@ export function ChatDock() {
             </header>
             <div ref={box} className="relative min-h-0 flex-1">
               <ChatExtrasProvider threadId={shell.threadId} onRegenerate={onRegenerate}>
-                <CopilotChat agentId={AGENT_ID} messageView={MESSAGE_VIEW} input={DictationInput} labels={LABELS} />
+                <HeldMessages.Provider value={holdValue}>
+                  <CopilotChat agentId={AGENT_ID} messageView={MESSAGE_VIEW} input={DictationInput} labels={LABELS} />
+                </HeldMessages.Provider>
               </ChatExtrasProvider>
               {waking ? (
                 <div

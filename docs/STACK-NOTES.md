@@ -47,11 +47,26 @@ This file stays as the dated evidence behind it.
   run, a pending connection, an earlier submission) shows at once below the
   conversation, through the `userMessage` slot, until it is sent; the input no
   longer drops characters in fast bursts. Live: `make live-check` passes.
-  - **Found while testing it, and the same on 1.92.0:** a message sent while a
-    code approval waits is lost. On 1.92.0 it appears and then vanishes after
-    Approve; on 1.92.1 it shows as queued and then vanishes. Either way it is
-    never sent or answered (`queued-check.mjs` in the session scratchpad:
-    outcomes-analyst `execute` → card → second message → Approve). Not fixed.
+  - **Found while testing it, and the same on 1.92.0, then fixed (2026-12-12):**
+    a message sent while a code approval waited was lost. On 1.92.0 it
+    appeared and then vanished after Approve; on 1.92.1 it showed as queued and
+    then vanished. A traced run showed why: the run that asked for approval had
+    ended (paused on its interrupt), so CopilotChat sent the message at once;
+    the AG-UI client refused the run ("Thread has 1 pending interrupt(s) not
+    addressed by resume", from `agent.pendingInterrupts`); the message stayed
+    in the list, rode along on the Approve resume, and the resume's snapshot
+    replaced it. CopilotChat counts an in-flight run as something to wait for,
+    not an open interrupt. Fix: `DictationInput` checks
+    `agent.pendingInterrupts` at send time and holds the message as a "Queued"
+    pill inside the input slot (the input overlay is `pointer-events-none`;
+    the pills opt back in, and the overlay's measured height pads the
+    conversation so they don't cover the card); `ChatDock` sends held
+    messages one per run once nothing is open and nothing runs, and its ⌘K and
+    link path holds the same way (it ignored a prompt during a run before).
+    Live: two queued, one removed with its ×, Approve → only the other sent, as
+    its own run after the resume, and answered; on a phone in light theme too.
+    `make live-check` gained this case. Also fixed: the approval card listed a
+    script twice (duplicate React key) when its command named it twice.
   - Also found, not new: in a fresh conversation whose first sandbox use is a
     subagent that then waits for approval, the card can't preview the script
     (`/api/workspace/<id>/file` → 404 "no sandbox yet"): the lead's

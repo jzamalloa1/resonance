@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Everything here is in the code today.
 
-_Last updated: 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
+_Last updated: 2026-12-12 — a message sent while the agent waits on the user is held and sent after (DictationInput, ChatDock). Before that, 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 
 ```mermaid
 flowchart TB
@@ -164,7 +164,7 @@ flowchart TB
   RPL["Replay (Mission Control)<br/>pick a turn, scrub or play: useRun(upTo) derives<br/>lanes, graph, plan, console, reasoning from a prefix"]
   RUNH --> HOWM
   RUNH --> RPL
-  DICT["DictationInput (CopilotChat input slot)<br/>CopilotKit's voice button, the browser's speech recognition"]
+  DICT["DictationInput (CopilotChat input slot)<br/>CopilotKit's voice button, the browser's speech recognition;<br/>while an interrupt is open, a send is held (Queued pills),<br/>then sent by ChatDock once nothing is open or running"]
   EX --> DICT
 ```
 
@@ -177,7 +177,10 @@ flowchart TB
   reopening as the rewound conversation (the runner's retained-history
   snapshot is dropped from the replay). Long conversations use CopilotKit's virtualized list
   (1.88 keys rows by message id; on 1.85 it overlapped rows and v1.0 mounted
-  every message instead).
+  every message instead). A message sent while the agent waits on the user (an
+  approval, focus areas, a browser hand-off) is held as a Queued pill above the
+  input and sent once nothing is open or running: sent at once, the AG-UI
+  client refused the run and the answer's resume wiped the message.
 - **Drop target**: files dropped anywhere on Explore are uploaded to the data
   room (PHI shield first), a toast says what happened to each, and the agent
   is told which files arrived and which were blocked.
