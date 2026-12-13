@@ -141,6 +141,8 @@ v1.0.4: CopilotKit 1.91, deepagents 0.7.44, MapLibre 5.24.1 (a critical XSS fix)
 `make live-check` for the live pass after a stack bump (playbook §15.4).
 v1.0.5: deepagents 0.7.46 with langchain-core 1.9; Better Auth 1.7.30 and security patches
 under CopilotKit's runtime (playbook §15.5).
+v1.0.6: MDA 0.11.1, CopilotKit 1.92.1, deepagents 0.7.49 with langchain 1.6 and langgraph 1.3;
+a message sent while an approval waits is held and sent after it (playbook §15.6–15.7).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
