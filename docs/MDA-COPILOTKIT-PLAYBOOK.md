@@ -1738,7 +1738,8 @@ page, and look:
   replaying rewound turns (CopilotKit 1.90.1) ([§15.2](#152-what-changed-in-the-2026-11-27-update)).
   Resonance scripts the whole pass: `LIVE_EMAIL=… LIVE_PASSWORD=… make live-check`
   ([web/scripts/live-stack.mjs](../web/scripts/live-stack.mjs): a subagent writes to the sandbox
-  and the next turn reads it back, then a regenerate, leave and return, and the map), and
+  and the next turn reads it back, then a regenerate, leave and return, the map, and a message sent
+  while a code approval waits), and
   `npm run live:stack -- <conversation URL>` repeats the read-back after restarting `mda dev`.
 - **Bound every wait in a live script.** A run that never ends holds `response.finished()`, and a
   stuck page holds `page.evaluate` (it has no timeout): race them against a timer, and read the
@@ -2098,10 +2099,16 @@ move. Read in source, then checked live with `make live-check`.
 | **langchain-anthropic 1.9.1: a finish signal is required on Anthropic's API** | A streamed reply that ends without a `stop_reason` raises the retryable `IncompleteStreamError` instead of passing as complete. Without `ModelRetryMiddleware` the run ends with that error | Add `ModelRetryMiddleware` if you'd rather retry; opt out with `require_finish_signal=False` |
 | langgraph 1.3.3, langgraph-sdk 0.4.17 | An async run stops once a save fails; only finalized AIMessages land in `run.messages`; v3 event streaming and `client.threads.stream()` are deprecated | Nothing, unless you call either |
 
-Found while testing, and the same on 1.92.0: in Resonance, a message sent while a code approval
-card waits is lost (it shows, then vanishes after Approve, and is never answered). Test "type
-while an approval waits" in your own app; until it's fixed, disable the composer while an
-interrupt is open, or hold the message yourself and send it after the resume.
+Found while testing, and the same on 1.92.0: **a message sent while an approval waits was lost.**
+The run that asked has ended (paused on its interrupt), so CopilotChat sends at once; the AG-UI
+client refuses a run that leaves `agent.pendingInterrupts` unanswered ("Thread has 1 pending
+interrupt(s) not addressed by resume"), and the answer's resume then replaces the message list.
+Resonance now holds such a message: its input slot checks `agent.pendingInterrupts` when the user
+sends, shows the message as a "Queued" pill inside the slot (CopilotKit's input overlay ignores the
+pointer, so opt back in with `pointer-events-auto`; the overlay's height pads the conversation),
+and the dock sends it once nothing is open and nothing runs
+([chat-dock.tsx](../web/src/components/explore/chat-dock.tsx),
+[held-messages.tsx](../web/src/components/explore/held-messages.tsx)). `make live-check` covers it.
 
 ---
 
