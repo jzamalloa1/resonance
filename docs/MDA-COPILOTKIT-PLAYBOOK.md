@@ -1371,6 +1371,13 @@ the `input` slot and supply `onStartTranscribe` / `onFinishTranscribe` yourself 
 - **Cache Components (on by default in 16.4):** reading `headers()`, the session, `params` or
   `searchParams` must sit inside `<Suspense>`, or the build fails ("encountered URL data during
   prerendering"). A server page can't call a function exported from a `"use client"` module.
+- **Partial Prefetching (16.5): `await io()` before the session read.** A prefetch's prerender can
+  resolve `headers()`, and Better Auth's `getSession` then reads `Date.now()` (session expiry):
+  "encountered the unstable value `Date.now()` while prerendering", even inside `<Suspense>`. The
+  page still works and `next build` passes; only the dev overlay ("1 Issue") and the dev server log
+  show it. Call `io()` (from `next/cache`) first in the helper every server component uses
+  (Resonance's `requireUser`) and in the sign-in pages' redirect; it also covers a
+  `crypto.randomUUID()` rendered after the read.
 - **Navigating away keeps the page in a hidden React `<Activity>`**: its effects are cleaned up and
   run again when the user comes back, its state and refs stay. Anything an effect creates (a map, a
   socket) must reset, in its cleanup, the state that described it (ready flags, revisions), or the
@@ -1768,7 +1775,8 @@ page, and look:
   ([web/scripts/live-stack.mjs](../web/scripts/live-stack.mjs): a subagent writes to the sandbox
   and the next turn reads it back, then a regenerate, leave and return, the map, a message sent
   while a code approval waits, a generative UI card through the next turn, and a background scan
-  with its wake-up and `check_async_task`), and
+  with its wake-up and `check_async_task`; it fails on any issue in Next's dev overlay too, since a
+  server render error leaves the page working and raises no page error), and
   `npm run live:stack -- <conversation URL>` repeats the read-back after restarting `mda dev`.
 - **Bound every wait in a live script.** A run that never ends holds `response.finished()`, and a
   stuck page holds `page.evaluate` (it has no timeout): race them against a timer, and read the
@@ -1842,6 +1850,7 @@ page, and look:
 | Usage meter far below the bill | `RUN_FINISHED.usage` ignores non-streaming subagents | Read `on_chat_model_end` RAW events |
 | Build fails: `crypto.randomUUID()` while prerendering | `CopilotChat` outside `<Suspense>` (Cache Components) | Wrap it |
 | "encountered URL data during prerendering" | `params`/`searchParams`/session read outside `<Suspense>` | Read inside a boundary |
+| Dev overlay "Blocking Route": unstable value `Date.now()` while prerendering, at `getSession` | Next 16.5 Partial Prefetching resolved `headers()` in a prefetch prerender; the session read uses the clock | `await io()` before the session read (§7.14) |
 | Black map / "Style is not done loading" after navigating back | Hidden `<Activity>` kept state for a removed map | Reset map state in the effect's cleanup (§7.14) |
 | A page crashes with `reading 'getSource'` of undefined | An effect used a map removed in the same commit | Check against a ref of the live map (§8.3) |
 | Headless print page renders but never hydrates | Next dev refuses other origins | `allowedDevOrigins: ["127.0.0.1"]` |
@@ -2153,6 +2162,7 @@ didn't move. Checked live with `make live-check` (nine checks), the read-back af
 | Change | Effect | What to do |
 |---|---|---|
 | **Next.js 16.5.2: eight advisories, five high** (16.4 got no backport) | Among them: an unauthenticated DoS through automatic HEAD handling of streaming route handlers (a CopilotKit route is one), credential disclosure through Server Action redirect chains, build artifacts and Server Action keys exposed by an unsafe `distDir`, two image-optimization DoS, an XSS through cross-origin link prefetch, and a middleware (proxy) auth bypass through duplicate query parameters | Move to 16.5.2 or later (16.5.3 adds only a test); remove `experimental.lockDistDir` if you set it. `next dev` now also keeps an "upgrade reminders" block in `AGENTS.md`: commit it |
+| **Next.js 16.5: the clock after `headers()` in a prefetch prerender is an error** (found after the release, on sign-in) | With Partial Prefetching, `headers()` can resolve while a prefetch prerenders, and Better Auth's `getSession` reads `Date.now()`: a "Blocking Route" issue in the dev overlay on every signed-in load. The page works, the build passes, and no page error fires, so neither `make build` nor the live pass saw it | `await io()` before the session read ([§7.14](#714-nextjs-16)). `make live-check` now fails on dev overlay issues |
 | CopilotKit 1.93.0: the MCP Apps sandbox (security, marked breaking) | The widget relay accepted messages from any document in the widget frame, so a page the widget navigated to could call MCP tools with the user's session. The sandbox CSP now blocks requests, frames and remote assets the UI resource doesn't list in `_meta.ui.csp` | With MCP Apps, list `connectDomains`, `frameDomains` and `resourceDomains`, and replace form posts with bridge tool calls ([§7.10](#710-mcp-apps)). Without them, nothing |
 | **`mda dev` doesn't install your lock** (found now; true since at least 0.10) | It copies `agent/` into `.mda/dev`, rewrites the `pyproject.toml` (its own runtime as a local path, plus its own dependencies) and resolves a fresh `uv.lock` there on every start, so the agent server runs the newest versions your ranges allow. In a uv workspace your lock sits at the root, which it never reads. Here the server ran langsmith 0.18.0, langgraph 1.3.5 and anthropic 2.22 while the lock said 0.16.12, 1.3.4 and 2.6 | After a restart, compare `.mda/dev/.venv`'s `dist-info` with your lock. Hold a version back with a cap in `agent/pyproject.toml`, not in the lock. Keep the stack packages in your lock at what the server runs, so tests and server agree |
 | **langsmith 0.18 deprecates `langsmith.sandbox`'s clients** (`SandboxClient`, `AsyncSandboxClient`) | They still work, with a `LangSmithDeprecationWarning` per client, until a future major. `langsmith.AsyncClient().sandboxes` (or `Client().sandboxes`; async on both) has the same methods (`get_sandbox`, `list_snapshots`, …) through the main client's endpoint and key | Move to `AsyncClient().sandboxes` and require langsmith ≥ 0.18. MDA 0.11.4 still uses the old client (one warning at startup) |

@@ -65,6 +65,13 @@ const rows = () =>
       .filter((e) => e.checkVisibility())
       .map((e) => e.innerText.replace(/\s+/g, " ").trim().slice(0, 300)),
   );
+// A server render error (a Next prerender rule, say) leaves the page working; only the dev overlay counts it.
+const overlayIssues = async (where) => {
+  const count = await page.evaluate(
+    () => document.querySelector("nextjs-portal")?.shadowRoot?.querySelector("[data-issues-count]")?.textContent,
+  );
+  if (count) problems.push(`${count} Next dev overlay issue(s) on ${where}`);
+};
 
 await page.goto(`${BASE}/login`);
 await page.fill("#email", email);
@@ -77,6 +84,7 @@ const input = page.getByPlaceholder("Ask where to focus outreach…");
 await input.waitFor({ timeout: 60000 });
 // Right after a `next dev` restart the first submit can be swallowed while routes compile.
 await page.waitForTimeout(6000);
+await overlayIssues("the first load");
 
 async function ask(text) {
   await input.fill(text);
@@ -199,8 +207,9 @@ if (!reopen) {
     `${woke ? `woke after ${woke} s` : "no wake-up in 4 min"}; ${status.slice(0, 80)}`,
   );
 }
+await overlayIssues("the last page");
 await page.screenshot({ path: new URL("live-stack.png", OUT).pathname });
-check("no page errors or failed requests", problems.length === 0, problems.join("; "));
+check("no page errors, failed requests or dev overlay issues", problems.length === 0, problems.join("; "));
 await browser.close();
 
 for (const c of checks) console.log(`${c.ok ? "PASS" : "FAIL"} — ${c.name}${c.detail ? ` (${c.detail})` : ""}`);
