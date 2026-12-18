@@ -143,6 +143,8 @@ v1.0.5: deepagents 0.7.46 with langchain-core 1.9; Better Auth 1.7.30 and securi
 under CopilotKit's runtime (playbook §15.5).
 v1.0.6: MDA 0.11.1, CopilotKit 1.92.1, deepagents 0.7.49 with langchain 1.6 and langgraph 1.3;
 a message sent while an approval waits is held and sent after it (playbook §15.6–15.7).
+v1.0.7: Next.js 16.5.3 and other security patches, CopilotKit 1.93, MDA 0.11.4, langsmith 0.18;
+`make live-check` also covers a generated card and a background scan (playbook §15.8).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one
