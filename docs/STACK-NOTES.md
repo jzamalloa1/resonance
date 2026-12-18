@@ -1166,6 +1166,20 @@ This file stays as the dated evidence behind it.
 
 ## Next.js
 
+- **2026-12-18 — 16.5 flags the session read during a prefetch prerender.**
+  Signing in showed a "Blocking Route" issue in the dev overlay: "encountered
+  the unstable value `Date.now()` while prerendering" at Better Auth's
+  `getSession`, from the `(app)` layout's `requireUser`. With Partial
+  Prefetching, `headers()` can resolve during a runtime prerender (Next's
+  `io()` docs, "Synchronous IO after request data"), so the clock read that
+  follows is an error even inside `<Suspense>`. 16.4.6 didn't flag it. The
+  page worked, `next build` passed, and the browser raised no page error, so
+  the update's checks missed it. Fix: `await io()` (from `next/cache`) before
+  the session read in `requireUser` and in the sign-in pages' redirect; the
+  layout's `crypto.randomUUID()` then also runs at request time. All ten
+  signed-in pages and the signed-in `/login` redirect load with no server
+  error. `make live-check` now also fails on a dev overlay issue (the count in
+  `nextjs-portal`'s shadow root, `[data-issues-count]`).
 - **2026-12-18 — 16.5.3 (from 16.4.6).** 16.5.2 fixed eight advisories
   published 12-15, five high, and 16.4 got no backport: an unauthenticated DoS
   through automatic HEAD handling of streaming route handlers (our CopilotKit

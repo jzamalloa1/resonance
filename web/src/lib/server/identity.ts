@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
@@ -25,8 +26,14 @@ export async function currentUser(requestHeaders: Headers): Promise<SessionUser 
 /**
  * For server components: the signed-in user, or a redirect to sign in. Reads
  * the request, so it must render behind a <Suspense> boundary.
+ *
+ * With Partial Prefetching, `headers()` can resolve during a prefetch's
+ * prerender, and Better Auth then reads the clock (session expiry), which Next
+ * 16.5 rejects there. `io()` keeps the session read, and whatever the caller
+ * renders after it, at request time.
  */
 export async function requireUser(): Promise<SessionUser> {
+  await io();
   const user = await currentUser(await headers());
   if (!user) redirect("/login");
   return user;

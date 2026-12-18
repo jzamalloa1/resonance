@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Everything here is in the code today.
 
-_Last updated: 2026-12-12 — a message sent while the agent waits on the user is held and sent after (DictationInput, ChatDock). Before that, 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
+_Last updated: 2026-12-18 — the session read waits for the request (`io()`), so a prefetch never prerenders it (Next 16.5). Before that, 2026-12-12 — a message sent while the agent waits on the user is held and sent after (DictationInput, ChatDock). Before that, 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 
 ```mermaid
 flowchart TB
@@ -14,7 +14,7 @@ flowchart TB
     SU["/signup<br/>account, then 'add a passkey'"]
   end
 
-  subgraph APP["(app) layout — session read behind Suspense"]
+  subgraph APP["(app) layout — session read behind Suspense, at request time"]
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
     CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent<br/>(reopened threads keep their gen UI: CopilotKit 1.90)"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, jobs tray, run meter, demo mask, theme, account ·<br/>⌘K: ask (background scans, a formulary check), jobs, pages"]
