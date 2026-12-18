@@ -12,6 +12,11 @@
  *  4. The map canvas and its attribution render.
  *  5. A message sent while a code approval waits is held (a "Queued" pill),
  *     then sent once the approved run ends, and answered.
+ *  6. A generative UI card over the markdown transport renders and stays
+ *     through the next turn.
+ *  7. A background region scan wakes the lead, and `check_async_task` reads
+ *     its status (an async subagent on its own thread, trusted scripts in the
+ *     sandbox).
  *
  * With a conversation URL, only the read-back runs, on that conversation: use
  * it after restarting `mda dev` to check the thread kept its sandbox.
@@ -158,6 +163,41 @@ if (!reopen) {
     answered = !!(now.at(-2)?.includes(word) && now.at(-1)?.includes(word));
   }
   check("a message sent while an approval waits goes out after it", queued === 1 && answered, `${queued} queued`);
+
+  const surfaces = () => page.evaluate(() => document.querySelectorAll("[data-a2ui-markdown-surface]").length);
+  const cardsBefore = await surfaces();
+  await ask(
+    "Test, no tools: reply with one small generative UI card (an a2ui fence from your catalog) titled 'Probe card' with two stat rows of made-up numbers, and one line of text.",
+  );
+  const cardsAfter = await surfaces();
+  await ask("Test, no tools: reply with the single word 'ok'.");
+  check(
+    "a generative UI card renders and stays through the next turn",
+    cardsAfter > cardsBefore && (await surfaces()) === cardsAfter && /\bok\b/i.test((await rows()).at(-1) ?? ""),
+    `${cardsBefore} → ${cardsAfter} surfaces`,
+  );
+
+  await ask(
+    "Test, keep it short, no approvals needed: scan Florida in the background with one region-scanner job (no home-state driver model to match). Reply in one line once it's started.",
+  );
+  const started = (await rows()).length;
+  const t0 = Date.now();
+  let woke = 0;
+  // The wake-up is a new reply with no user message.
+  for (let i = 0; i < 48 && !woke; i++) {
+    await page.waitForTimeout(5000);
+    if ((await rows()).length > started) woke = Math.round((Date.now() - t0) / 1000);
+  }
+  await page.waitForTimeout(5000);
+  await ask(
+    "Test: call check_async_task on the Florida scan and reply with the status it returns, in one line. Use no other tools.",
+  );
+  const status = (await rows()).at(-1) ?? "";
+  check(
+    "a background scan wakes the lead and check_async_task reads it",
+    woke > 0 && /success/i.test(status),
+    `${woke ? `woke after ${woke} s` : "no wake-up in 4 min"}; ${status.slice(0, 80)}`,
+  );
 }
 await page.screenshot({ path: new URL("live-stack.png", OUT).pathname });
 check("no page errors or failed requests", problems.length === 0, problems.join("; "));

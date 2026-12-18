@@ -6,8 +6,8 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "fastapi>=0.162",
     "uvicorn>=0.38",
-    # The sandbox client (langsmith.sandbox); same pin as the agent.
-    "langsmith>=0.14.16",
+    # The sandbox client (AsyncClient().sandboxes); same pin as the agent.
+    "langsmith>=0.18.0",
     # Previews: CSV/Parquet/XLSX heads.
     "pandas>=3",
     "pyarrow>=22",
