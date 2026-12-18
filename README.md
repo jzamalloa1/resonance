@@ -7,7 +7,7 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.11.1** (LangChain) and **CopilotKit 1.92**
+Built on **Managed Deep Agents 0.11.4** (LangChain) and **CopilotKit 1.93**
 (its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
 ("Velarin") with synthetic brand data built from real public data (CMS, CDC,
 Census). Not medical advice.
@@ -106,7 +106,7 @@ make check     # zero model calls: ruff, pytest (agent, PHI shield, map, charts,
                # live preview, deck), generated files up to date, one @ag-ui/client
 make generated # rewrite generated files (the agent's UI catalog prompt, the web's source list)
 make live-check # after a stack bump: sandbox write and read-back, regenerate, leave and return,
-               # a message sent while an approval waits
+               # a message sent while an approval waits, a generative UI card, a background scan
                # (a few model calls; servers running; LIVE_EMAIL and LIVE_PASSWORD set)
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build
@@ -143,6 +143,8 @@ v1.0.5: deepagents 0.7.46 with langchain-core 1.9; Better Auth 1.7.30 and securi
 under CopilotKit's runtime (playbook §15.5).
 v1.0.6: MDA 0.11.1, CopilotKit 1.92.1, deepagents 0.7.49 with langchain 1.6 and langgraph 1.3;
 a message sent while an approval waits is held and sent after it (playbook §15.6–15.7).
+v1.0.7: Next.js 16.5.3 and other security patches, CopilotKit 1.93, MDA 0.11.4, langsmith 0.18;
+`make live-check` also covers a generated card and a background scan (playbook §15.8).
 
 After v1.0: NPPES specialties, Open Payments and Overture venues in the
 prescriber and area views; the MDA hosted browser in place of the local one

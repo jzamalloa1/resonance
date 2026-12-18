@@ -12,21 +12,21 @@ This file stays as the dated evidence behind it.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.1 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.49 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.6.0 / 1.9.4 / 1.3.3 / 0.16.12 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.4 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.53 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.7.0 / 1.9.5 / 1.3.5 / 0.18.0 |
 | | `langchain-anthropic` / `langchain-openai` | 1.9.1 / 1.7.4 |
-| | `mda dev` server | langgraph-api 0.21.0rc2 on a Go core (MDA's pin, not in our lock) |
+| | `mda dev` server | langgraph-api 0.21.0rc2 on a Go core (MDA's pin); resolves the agent's packages itself, not from our lock |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
 | Bridge | `fastapi` / `uvicorn` | 0.162.2 / 0.54.0 |
 | | `shapely` (GEOS 3.14) / `pyshp` (map shapes, no GDAL) | 2.2.0 / 3.1.7 |
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.92.1 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.93.0 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
-| | `next` / `react` / `typescript` | 16.4.6 / 19.3.1 / 7.0.2 |
-| | `maplibre-gl` / `zod` / `mermaid` | 5.24.1 / 3.25.76 / 11.17.2 |
+| | `next` / `react` / `typescript` | 16.5.3 / 19.3.1 / 7.0.2 |
+| | `maplibre-gl` / `zod` / `mermaid` | 5.24.2 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
 | | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.30 / 1.7.30 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
@@ -35,6 +35,21 @@ This file stays as the dated evidence behind it.
 
 ## CopilotKit
 
+- **2026-12-18 — 1.93.0 (from 1.92.1), and security patches under the
+  runtime.** Pins unchanged. 1.93.0 only changes the MCP Apps widget sandbox
+  (GHSA-5j2v-2w22-xrm3, medium: the relay accepted messages from any document
+  in the widget frame and sent host messages with target origin `*`, so a page
+  the widget navigated to could call MCP tools with the user's session; the
+  sandbox CSP now blocks what `_meta.ui.csp` doesn't list). Resonance has no
+  MCP Apps. The runner and the chat are unchanged; the v1 provider still
+  registers `CoAgentStateRenderBridge`, so `NoStateRenders` stays. In range:
+  hono 4.13.24 → 4.13.27 (five advisories of 12-12 and 12-14: TrieRouter
+  middleware bypasses, `app.mount()` with `/*`, `validator()` with a
+  multi-type `Content-Type`), ws 8.23.1 → 8.23.3 (two DoS of 12-09; two more
+  published 12-18 are fixed in 8.23.4, which shipped later that day and went
+  into v1.0.7), semver
+  6.3.1 → 6.3.2 (ReDoS), @hono/node-server 1.19.20. `npm audit` is back to the
+  38 known entries. `make live-check` 9/9.
 - **2026-12-12 — 1.92.1 (from 1.92.0).** Pins unchanged. A security fix: the
   built-in agent's state-delta normalizer drops operations whose `path` or
   `from` reaches a prototype (`__proto__`, `constructor/prototype`); our
@@ -332,6 +347,46 @@ This file stays as the dated evidence behind it.
 
 ## MDA
 
+- **2026-12-18 — MDA 0.11.4 (from 0.11.1), deepagents 0.7.53, langchain
+  1.7.0, langchain-core 1.9.5, langgraph 1.3.5, langgraph-prebuilt 1.2.0,
+  langgraph-checkpoint 4.4.1, langsmith 0.18.0.** `mda dev` still runs
+  langgraph-api 0.21.0rc2 and still starts with no threads; a restarted
+  server re-adopted the thread's sandbox and read the stamp back.
+  - **`mda dev` doesn't use our lock.** It copies `agent/` into `.mda/dev`,
+    rewrites `pyproject.toml` (its runtime as a `file://` path, plus
+    deepagents, langchain[mcp], langgraph, langgraph-cli, langgraph-api,
+    fastmcp and others) and runs `uv sync` there, which resolves a fresh
+    `uv.lock` each start: the newest versions `agent/pyproject.toml` allows.
+    Our lock is at the workspace root, so it never sees it. Found when the
+    lock held langsmith at 0.16.12 and langgraph at 1.3.4 while the server ran
+    0.18.0 and 1.3.5 (and the anthropic SDK 2.22 against the lock's 2.6). The
+    earlier "mda dev syncs our lock" was wrong; it only looked right because
+    the lock always had the newest. The lock now matches the server for the
+    stack packages; holding one back would take a cap in `agent/pyproject.toml`.
+  - **langsmith 0.18 deprecates `langsmith.sandbox`'s `SandboxClient` and
+    `AsyncSandboxClient`** (a `LangSmithDeprecationWarning` per client; gone in
+    a future major). `langsmith.AsyncClient().sandboxes` has the same
+    `get_sandbox` (same signature and return type) through the main client.
+    The agent's trusted scripts (`agent_core/sandbox.py`) and the bridge use it
+    now, with `langsmith>=0.18.0`; no warning from our code. MDA 0.11.4's own
+    runtime still constructs the old client (one warning at startup). Live: the
+    bridge served the approval card's script and the Florida scan's trusted
+    scripts ran (the lead woke after 10 s; `check_async_task` returned
+    `success`).
+  - 0.11.2–0.11.4 otherwise: a sandbox-deployment mode (each thread as its own
+    program, `managed_deepagents.program` and `server`), app installation
+    tokens in sandbox proxy headers, static definitions may set `skills` (one
+    skill or a folder; a subagent loads only what its own `skills` names, and
+    our `["/skills/"]` is all of them), and `mda dev` falls back to a browser
+    sign-in token when no `LANGSMITH_API_KEY` is set (ours is). No new
+    middleware; `test_mda_compile.py` and `mda build` pass.
+  - deepagents 0.7.50–0.7.53: summaries reuse the agent's cached prompt, no
+    empty system message, Gateway prompt caching. langgraph 1.3.4 deprecates
+    `step_timeout`; checkpoint 4.4.1 applies `allowed_json_modules` to legacy
+    `lc=1` constructors; langchain-core 1.9.5 ends a failed run with an error
+    event in `astream_events` v2.
+  - The scratch scripts for the generative UI card and the background scan
+    were purged with /tmp, so both are now checks 6 and 7 of `make live-check`.
 - **2026-12-12 — langgraph 1.3.3, langgraph-sdk 0.4.17 and langchain-anthropic
   1.9.1; MDA still 0.11.1.** langgraph: an async run stops once one of its
   saves fails; only finalized AIMessages are projected into `run.messages`; two
@@ -1047,6 +1102,9 @@ This file stays as the dated evidence behind it.
 
 ## Map (MapLibre)
 
+- **2026-12-18 — 5.24.2 (from 5.24.1)** hardens attribution sanitizing,
+  TileJSON validation and `__proto__` handling against untrusted styles
+  (#9330; no advisory). The map and its attribution render (`make live-check`).
 - **2026-12-05 — 5.24.1 (from 5.24.0) fixes the `DOM.sanitize` XSS**
   (GHSA-jrc7-96c5-q579, critical: removing an attribute from a live
   `NamedNodeMap` skipped the next one, so attribution HTML could keep an
@@ -1108,6 +1166,18 @@ This file stays as the dated evidence behind it.
 
 ## Next.js
 
+- **2026-12-18 — 16.5.3 (from 16.4.6).** 16.5.2 fixed eight advisories
+  published 12-15, five high, and 16.4 got no backport: an unauthenticated DoS
+  through automatic HEAD handling of streaming route handlers (our CopilotKit
+  route is one), credential disclosure through Server Action redirect chains,
+  build artifacts and Server Action keys exposed by an unsafe `distDir`, two
+  image-optimization DoS, an XSS through cross-origin link prefetch, a
+  middleware (proxy) auth bypass through duplicate query parameters, and
+  Turbopack font fetching trusting compromised CAs. 16.5.3 only backports a
+  test. Our `next.config.ts` sets none of the flags 16.5 removed
+  (`experimental.lockDistDir`). `next dev` now keeps a second managed block in
+  `web/AGENTS.md` (upgrade reminders); committed. A production build from a
+  fresh install passed; the run stream still streams (`make live-check`).
 - **2026-11-27 — 16.4.6 (from 16.4.3).** 16.4.3 fell under seven moderate
   advisories (16.4.5's security release: `use cache` leaks and poisoning,
   fallback-shell poisoning, response injection when forwarding fetched
