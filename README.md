@@ -7,7 +7,7 @@ then finds high-need places and doctors where it doesn't yet — and turns that
 into an approved, costed outreach plan. Every step is visible while it runs:
 subagents, progress, the files the agent writes in its sandbox, its commands.
 
-Built on **Managed Deep Agents 0.11.1** (LangChain) and **CopilotKit 1.92**
+Built on **Managed Deep Agents 0.11.4** (LangChain) and **CopilotKit 1.93**
 (its v2 API), local first. Demo data: type 2 diabetes, a fictional brand
 ("Velarin") with synthetic brand data built from real public data (CMS, CDC,
 Census). Not medical advice.
@@ -106,7 +106,7 @@ make check     # zero model calls: ruff, pytest (agent, PHI shield, map, charts,
                # live preview, deck), generated files up to date, one @ag-ui/client
 make generated # rewrite generated files (the agent's UI catalog prompt, the web's source list)
 make live-check # after a stack bump: sandbox write and read-back, regenerate, leave and return,
-               # a message sent while an approval waits
+               # a message sent while an approval waits, a generative UI card, a background scan
                # (a few model calls; servers running; LIVE_EMAIL and LIVE_PASSWORD set)
 make demo-pack # regenerate the synthetic Velarin pack
 make build     # production Next build
