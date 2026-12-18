@@ -46,7 +46,8 @@ This file stays as the dated evidence behind it.
   hono 4.13.24 → 4.13.27 (five advisories of 12-12 and 12-14: TrieRouter
   middleware bypasses, `app.mount()` with `/*`, `validator()` with a
   multi-type `Content-Type`), ws 8.23.1 → 8.23.3 (two DoS of 12-09; two more
-  published 12-18 are fixed in 8.23.4, which wasn't on npm that day), semver
+  published 12-18 are fixed in 8.23.4, which shipped later that day and went
+  into v1.0.7), semver
   6.3.1 → 6.3.2 (ReDoS), @hono/node-server 1.19.20. `npm audit` is back to the
   38 known entries. `make live-check` 9/9.
 - **2026-12-12 — 1.92.1 (from 1.92.0).** Pins unchanged. A security fix: the
