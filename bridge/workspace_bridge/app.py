@@ -73,12 +73,15 @@ class Sandboxes(Protocol):
 
 
 class LangSmithSandboxes:
-    """The real thing: LangSmith's async sandbox client (LANGSMITH_API_KEY)."""
+    """The real thing: LangSmith's async client's sandboxes (LANGSMITH_API_KEY).
+
+    `langsmith.sandbox.AsyncSandboxClient` is deprecated since langsmith 0.18.
+    """
 
     def __init__(self) -> None:
-        from langsmith.sandbox import AsyncSandboxClient  # noqa: PLC0415
+        from langsmith import AsyncClient  # noqa: PLC0415
 
-        self.client = AsyncSandboxClient()
+        self.client = AsyncClient().sandboxes
 
     async def get(self, name: str) -> Sandbox:
         return await self.client.get_sandbox(name)

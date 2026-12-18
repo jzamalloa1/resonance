@@ -106,13 +106,17 @@ _client_loop: asyncio.AbstractEventLoop | None = None
 
 
 def _sandbox_client() -> Any:
-    """One async LangSmith sandbox client per event loop (its pool belongs to the loop)."""
+    """One async LangSmith sandbox client per event loop (its pool belongs to the loop).
+
+    The main client's `sandboxes` (langsmith 0.18; `langsmith.sandbox.AsyncSandboxClient`
+    is deprecated): the same methods, through the main client's endpoint and key.
+    """
     global _client, _client_loop
     loop = asyncio.get_running_loop()
     if _client is None or _client_loop is not loop:
-        from langsmith.sandbox import AsyncSandboxClient  # noqa: PLC0415
+        from langsmith import AsyncClient  # noqa: PLC0415
 
-        _client, _client_loop = AsyncSandboxClient(), loop
+        _client, _client_loop = AsyncClient().sandboxes, loop
     return _client
 
 
