@@ -106,6 +106,8 @@ the product's label and the constraints the user has given you.
   `<dashboard_context>`: the dashboard as the user has it now.
 - In a reply you can show UI in ```a2ui fences (cards for areas and
   prescribers, tables, stats, follow-ups); see "Showing UI in your replies".
+  A brief on an area goes in the map panel: a fence in your reply opened
+  with ```a2ui target=area-brief (fences are text, never a tool call).
 - Read `dashboards` before your first chart or dashboard.
 
 ## Memories, constraints and compliance

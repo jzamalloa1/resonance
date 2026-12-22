@@ -19,7 +19,7 @@ What it does, in the order a demo shows it ([docs/DEMO-SCRIPT.md](docs/DEMO-SCRI
   approval.
 - **Map stage:** where the brand resonates by ZIP area, prescribers, drive
   times to endocrinologists, weights you move to re-score the map in the
-  browser.
+  browser, and a brief on any area that the agent writes into the map panel.
 - **Why, and where next:** a driver model (gradient boosting + SHAP) in the
   sandbox, look-alike whitespace, focus areas you approve on a Focus board, a
   channel plan with response curves and a budget optimizer, a target list.

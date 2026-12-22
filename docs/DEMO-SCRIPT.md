@@ -77,6 +77,11 @@ in the top bar).
   uninsured, Medicaid), access with real drive times to the nearest
   endocrinologists (drawn on the map), and the GLP-1 prescribers within
   10 miles.
+- **Then ask:** "Give me a brief on this area."
+- **You'll see:** the brief lands above the inspector, in the same tab, while
+  the chat answers in a few lines with a link to it: the area card (it follows
+  your weights), what drives its expected resonance, the label scope and the
+  sources. Ask for another area and its brief replaces this one.
 
 ### 5. The rules (Memories)
 

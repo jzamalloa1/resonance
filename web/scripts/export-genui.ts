@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildGenerativeUIMarkdownGuidelines, generativeUIGuideFeatures } from "@copilotkit/shared";
 import { exportA2UICatalog } from "../src/lib/copilotkit/genui";
-import { buildResonanceUI, CATALOG_ID, type Implementations, PROPS } from "../src/lib/genui/definition";
+import { buildResonanceUI, CATALOG_ID, type Implementations, PROPS, TARGETS } from "../src/lib/genui/definition";
 
 const OUT = path.resolve(import.meta.dirname, "../../agent/genui/catalog.md");
 
@@ -118,6 +118,10 @@ const functions = Object.entries(catalog.functions).map(([name, fn]) => {
   }`;
 });
 
+const targets = Object.entries(TARGETS).map(
+  ([id, target]) => `- **${id}**: ${target.where} ${target.use}\n  Components: ${target.components.join(", ")}.`,
+);
+
 const features = generativeUIGuideFeatures({
   components: ui.manifestComponents,
   functions: Object.fromEntries([...ui.functions.keys()].map((k) => [k, { parameters: {} }])),
@@ -130,7 +134,13 @@ ${buildGenerativeUIMarkdownGuidelines(features).trim()}
 
 ## In Resonance
 
-- The only target is the chat: open fences with \`\`\`a2ui and no target. Put "catalogId":"${CATALOG_ID}" in createSurface.
+- A fence with no target shows in the chat. The one page target is area-brief (see Targets). Put
+  "catalogId":"${CATALOG_ID}" in createSurface.
+- A brief on an area goes to area-brief. Write it in your reply like any fence (there is no a2ui tool): open it with
+  \`\`\`a2ui target=area-brief and give each brief a new surfaceId (brief-<zcta>). Lead with AreaCard; then what drives
+  the area (DriverBreakdown with its zcta once the driver model is fit, ChannelMix once there is a plan, Stat for a number
+  you computed); end with ComplianceFlag if a rule applies, and Sources. In the chat, say in a sentence or two what stands
+  out and that the brief is in the map panel; don't repeat the brief there.
 - Places and prescribers: use AreaCard (one area), AreaTable (a ranked list, up to 25) and HcpCard. Give only the ids; the
   values come from the map in the browser and follow the user's weights. Never type those numbers into a fence.
 - Charts of data in the sandbox go through the render_chart tool, not a fence. An inline Chart is for a handful of numbers
@@ -140,6 +150,10 @@ ${buildGenerativeUIMarkdownGuidelines(features).trim()}
   counts, label scope), ThemeQuote for a verbatim field quote, Sources for provenance.
 - A Button can call showOnMap({zctas}) or openDashboard() with {"functionCall": …}; ask for a next step with FollowUp.
 - Keep surfaces small and purposeful: one or two per reply, next to the prose that explains them.
+
+## Targets
+
+${targets.join("\n")}
 
 ## Components (catalog ${CATALOG_ID})
 
@@ -164,6 +178,6 @@ if (process.argv.includes("--check")) {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, text);
   console.log(
-    `wrote ${path.relative(process.cwd(), OUT)}: ${components.length} components, ${functions.length} functions, ${text.length.toLocaleString()} chars`,
+    `wrote ${path.relative(process.cwd(), OUT)}: ${components.length} components, ${functions.length} functions, ${targets.length} target(s), ${text.length.toLocaleString()} chars`,
   );
 }

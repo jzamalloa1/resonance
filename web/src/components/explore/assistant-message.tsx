@@ -4,14 +4,16 @@ import type { Message } from "@ag-ui/core";
 import { type ComponentProps, createContext, type ReactNode, useContext, useMemo } from "react";
 import { ComplianceFlagCard } from "@/components/compliance/compliance-flag";
 import { RateButtons } from "@/components/feedback/rate";
+import { AreaBriefLink } from "@/components/map/area-brief";
 import { type ComplianceFlag, readFlags } from "@/lib/compliance/types";
 import { CopilotChatAssistantMessage, UseAgentUpdate, useAgent } from "@/lib/copilotkit/react";
 import { AGENT_ID } from "@/lib/shell";
 
 /**
  * Each reply in the chat: CopilotKit's assistant message plus our thumbs (a
- * rating with a reason and comment, sent to LangSmith on the run's trace) and,
- * when LabelGuard flagged the reply, the flag under it. What the replies need
+ * rating with a reason and comment, sent to LangSmith on the run's trace), a
+ * link to the map panel when the reply wrote an area brief there and, when
+ * LabelGuard flagged the reply, the flag under it. What the replies need
  * from the dock comes through context, so the slot stays one stable component.
  */
 
@@ -72,6 +74,7 @@ function AssistantMessageView(props: ComponentProps<typeof CopilotChatAssistantM
           )
         }
       />
+      <AreaBriefLink content={text(message)} />
       {flag ? <ComplianceFlagCard flag={flag} /> : null}
     </>
   );

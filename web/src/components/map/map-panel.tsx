@@ -13,6 +13,7 @@ import { hasColumn } from "@/lib/geo/types";
 import { useFocusStage } from "@/lib/plan/stage";
 import { useShell } from "@/lib/shell";
 import { cn } from "@/lib/utils";
+import { AreaBrief } from "./area-brief";
 import { Inspector } from "./inspector";
 import { Legend } from "./legend";
 import { Weights } from "./weights";
@@ -206,7 +207,7 @@ function ConstraintsNote() {
 
 /**
  * The map's glass panel: Layers (what's colored, the legend, the weights),
- * Area (the inspector) and Focus (the Focus board: proposals to approve, the
+ * Area (the agent's brief, if it wrote one, and the inspector) and Focus (the Focus board: proposals to approve, the
  * approved focus and its plan). A column on the left from md up; a bottom
  * sheet on phones. Folds to a button.
  */
@@ -278,14 +279,17 @@ export function MapPanel({ bottom }: { bottom: number }) {
                 <ChevronLeft className="size-4 max-md:rotate-[-90deg]" />
               </button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            <div data-panel-body className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
               {stage.error ? (
                 <p className="mb-3 text-[12px] text-danger">Couldn’t load the map data: {stage.error}</p>
               ) : null}
               {!hasMap ? (
                 <EmptyState />
               ) : stage.tab === "area" ? (
-                <Inspector />
+                <>
+                  <AreaBrief />
+                  <Inspector />
+                </>
               ) : stage.tab === "focus" ? (
                 <FocusBoard />
               ) : (

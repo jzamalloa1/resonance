@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Chart } from "@/components/charts/chart";
+import { ordinal } from "@/lib/charts/format";
 import type { ChartData, ChartSpec } from "@/lib/charts/spec";
 import { useMapStage } from "@/lib/geo/stage";
 import { cell, numbers } from "@/lib/geo/types";
@@ -85,7 +86,7 @@ export function WhyHere({ zcta }: { zcta: string }) {
       typeof actual === "number" ? "index" : "",
     ],
     ["Untapped NBRx", typeof untapped === "number" ? String(Math.round(untapped)) : "—", "/yr"],
-    ["Look-alike", typeof lookalike === "number" ? `${Math.round(lookalike)}th` : "—", "pctl"],
+    ["Look-alike", typeof lookalike === "number" ? ordinal(lookalike) : "—", "pctl"],
   ];
   return (
     <section className="space-y-2" aria-label="Why here: the driver model">

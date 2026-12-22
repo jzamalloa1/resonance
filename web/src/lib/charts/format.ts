@@ -19,6 +19,14 @@ function trim(text: string): string {
   return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
 }
 
+/** 1st, 2nd, 3rd, 11th, 52nd: a percentile's rank. */
+export function ordinal(value: number): string {
+  const n = Math.round(value);
+  const abs = Math.abs(n);
+  const suffix = abs % 100 >= 11 && abs % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][abs % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
 /** 1.2K, 34K, 1.2M: axis ticks and tile values. */
 export function compact(value: number): string {
   const abs = Math.abs(value);

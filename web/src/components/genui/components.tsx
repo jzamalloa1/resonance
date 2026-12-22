@@ -9,7 +9,7 @@ import { StatBody } from "@/components/dashboards/tile-bodies";
 import { MixBars, mixRows } from "@/components/focus/channel-mix";
 import { AreaWhy, DriverBreakdownBody } from "@/components/focus/driver-breakdown";
 import { Badge } from "@/components/ui/badge";
-import { columnLabel, formatValue, num } from "@/lib/charts/format";
+import { columnLabel, formatValue, num, ordinal } from "@/lib/charts/format";
 import { normalizeData, parseSpec } from "@/lib/charts/spec";
 import type { PROPS } from "@/lib/genui/definition";
 import { useOptionalMapStage } from "@/lib/geo/stage";
@@ -45,7 +45,7 @@ function display(value: unknown, unit: string): string {
   if (num(value) === null) return "—";
   if (unit.startsWith("%")) return formatValue(value, "%");
   if (unit === "$") return formatValue(value, "$");
-  if (unit === "percentile") return `${Math.round(num(value) ?? 0)}th`;
+  if (unit === "percentile") return ordinal(num(value) ?? 0);
   if (unit === "flag") return value ? "Yes" : "No";
   if (unit === "miles") return `${formatValue(value)} mi`;
   return formatValue(value);
@@ -85,7 +85,7 @@ export function AreaCard({ zcta, note }: Props<"AreaCard">) {
         </div>
         {pct !== undefined ? (
           <Badge tone={pct >= 80 ? "accent" : "neutral"} title="Opportunity percentile under the current weights">
-            {Math.round(pct)}th pct
+            {ordinal(pct)} pct
           </Badge>
         ) : null}
       </header>

@@ -4,6 +4,7 @@ import { Check, Crosshair, Download, Loader2, Sparkles, Target, X } from "lucide
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ordinal } from "@/lib/charts/format";
 import { useMapStage } from "@/lib/geo/stage";
 import { type Artifact, cell } from "@/lib/geo/types";
 import { maskName } from "@/lib/mask";
@@ -70,8 +71,8 @@ function Facts({ zcta }: { zcta: string }) {
       "Expected vs actual",
       `${Math.round(facts.expected)} vs ${typeof facts.resonance === "number" ? Math.round(facts.resonance) : "<11"}`,
     ]);
-  if (typeof facts.lookalike === "number") items.push(["Look-alike", `${Math.round(facts.lookalike)}th`]);
-  if (facts.opportunity !== undefined) items.push(["Opportunity", `${Math.round(facts.opportunity)}th`]);
+  if (typeof facts.lookalike === "number") items.push(["Look-alike", ordinal(facts.lookalike)]);
+  if (facts.opportunity !== undefined) items.push(["Opportunity", ordinal(facts.opportunity)]);
   if (typeof facts.diabetic === "number")
     items.push(["Adults w/ diabetes", Math.round(facts.diabetic).toLocaleString()]);
   return (

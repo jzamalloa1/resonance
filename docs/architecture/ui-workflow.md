@@ -3,7 +3,7 @@
 Pages, providers, hooks and how data flows from the agent stream into the
 screen. Everything here is in the code today.
 
-_Last updated: 2026-12-18 — the session read waits for the request (`io()`), so a prefetch never prerenders it (Next 16.5). Before that, 2026-12-12 — a message sent while the agent waits on the user is held and sent after (DictationInput, ChatDock). Before that, 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
+_Last updated: 2026-12-22 — the area brief: generated UI the agent puts in the map panel's Area tab (a CopilotKit page target), opened while it streams, with a link under the reply. Before that, 2026-12-18 — the session read waits for the request (`io()`), so a prefetch never prerenders it (Next 16.5). Before that, 2026-12-12 — a message sent while the agent waits on the user is held and sent after (DictationInput, ChatDock). Before that, 2026-11-27 — CopilotKit 1.90 (no KeepChatSurfaces; rewinds fixed). Before that, 2026-11-19 — stack update (CopilotKit 1.89: the chat is virtualized again). Before that, 2026-11-09 — Phase 9 (reopened threads keep their gen UI, the chat mounts every message, inline form errors, phone grids). Before that, 2026-11-08 — Phase 8 (the jobs tray and catch-up, the inspector's browser cards and hand-off, How this was made, replay, Skills, How it works, dictation)._
 
 ```mermaid
 flowchart TB
@@ -18,7 +18,7 @@ flowchart TB
     SH["AppShell<br/>thread id, depth, engine, provider, demo mask,<br/>chat + Mission Control open state, ask()"]
     CKP["CopilotKit provider<br/>key = engine:user · threadId · headers() per request ·<br/>generativeUI: our catalog, markdown transport, no context sent<br/>(reopened threads keep their gen UI: CopilotKit 1.90)"]
     RAIL["Rail · TopBar · ⌘K palette<br/>thread switcher, Quick/Deep, jobs tray, run meter, demo mask, theme, account ·<br/>⌘K: ask (background scans, a formulary check), jobs, pages"]
-    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage + ReportStage: MapCanvas,<br/>MapPanel (Layers · Area · Focus), quadrant lens, Map ⇄ Dashboard ⇄ Report switch,<br/>dashboard canvas, report · ChatDock · MissionControl · DropTarget"]
+    EX["/explore/[[threadId]]<br/>MapStage + DashboardStage + FocusStage + ReportStage: MapCanvas,<br/>MapPanel (Layers · Area + the agent's brief · Focus), quadrant lens, Map ⇄ Dashboard ⇄ Report switch,<br/>dashboard canvas, report · ChatDock · MissionControl · DropTarget"]
     DR["/data — data room<br/>drop zone, demo pack, PHI reports,<br/>profiles, approved mappings, public sources"]
     PG["/settings · /styleboard (incl. the chart gallery)"]
     MEMP["/memories<br/>facts and hard constraints: add, edit, switch off, forget ·<br/>LabelGuard status · what the agent reads"]
@@ -49,7 +49,8 @@ flowchart TB
   CHECK["/api/compliance/check<br/>the user's label → bridge /label-check"]
   FAPI["/api/feedback · /api/memories"]
   CARDS["Tool cards<br/>live progress bar · fetch summaries · delegation ·<br/>theme cards · chart cards (render_chart, pin) ·<br/>dashboard card (streams draft tiles) · driver model ·<br/>focus proposal (mirrors the board) · channel plan · XLSX download ·<br/>report card (streams the draft, names the part being written) · PDF/PPTX downloads"]
-  GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources, DriverBreakdown, ChannelMix ·<br/>functions showOnMap, openDashboard"]
+  GENUI["Generated UI (a2ui fences in replies)<br/>CopilotKit renders our catalog: standard layout, text, inputs +<br/>AreaCard, AreaTable, HcpCard, Stat, Chart, ThemeQuote,<br/>ComplianceFlag, Sources, DriverBreakdown, ChannelMix ·<br/>functions showOnMap, openDashboard · in the chat, or in a page target"]
+  BRIEF["Area brief (MapPanel, Area tab)<br/>GenerativeUISurface target=area-brief: the thread's newest brief,<br/>rebuilt from the messages · AreaBriefWatcher opens the tab while one streams ·<br/>a link under the reply that wrote it"]
   RT["/api/copilotkit<br/>ownership + stamped headers"]
   TH["/api/threads"]
   DS["/api/datasets<br/>PHI shield via the bridge"]
@@ -109,6 +110,8 @@ flowchart TB
   BOARD --> CTX
   RT -->|"assistant text with a2ui fences"| GENUI
   GENUI --> STAGE
+  GENUI -->|"target=area-brief"| BRIEF
+  BRIEF --> STAGE
   CARDS --> XF
   XF --> STAGE
 
@@ -204,7 +207,7 @@ flowchart TB
 - **MapPanel** (left column; a bottom sheet on phones): **Layers** (one
   choropleth at a time, prescribers on/off, legend, and on Opportunity the
   **Weights** sliders, grouped need / receptivity / barriers / today) and
-  **Area** (the inspector: opportunity percentile, resonance index, need,
+  **Area** (the agent's brief on an area, when it wrote one, above the inspector: opportunity percentile, resonance index, need,
   people and access against the state median, drive times and the nearest
   endocrinologist by car, prescribers within 10 miles with an "untapped"
   flag, ask-about-this-area, provenance chips).
@@ -230,7 +233,10 @@ flowchart TB
   agent sees the layout as app context and keeps it.
 - **Generated UI**: the agent's replies can carry ```a2ui fences, rendered
   in place by CopilotKit from our catalog (`web/src/lib/genui`). Our
-  components take ids and read the values from the map stage.
+  components take ids and read the values from the map stage. A brief on an
+  area goes to the **area brief** instead (```` ```a2ui target=area-brief ````):
+  the Area tab opens while it streams, the newest brief replaces the last, and
+  the reply carries a link to it.
 
 ## Data room
 

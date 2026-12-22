@@ -164,6 +164,42 @@ export const FUNCTIONS = {
   },
 };
 
+type ComponentName = keyof typeof PROPS | (typeof STANDARD_KEPT)[number];
+
+/**
+ * Named places outside the chat where the agent can put a surface
+ * (```a2ui target=<id>). The browser sends no manifest, so the agent learns
+ * them, and what each allows, from agent/genui/catalog.md.
+ */
+export const TARGETS = {
+  "area-brief": {
+    where: "The Area tab of the map panel, above the area inspector. About 300 px wide.",
+    use: "A brief on one ZIP area, or two or three to compare, when the user asks for a brief, profile or rundown. It stays beside the map while the user works, and the newest brief replaces the one shown.",
+    components: [
+      "Column",
+      "Row",
+      "Box",
+      "Card",
+      "Divider",
+      "Title",
+      "Text",
+      "Caption",
+      "Badge",
+      "List",
+      "ListItem",
+      "Button",
+      "AreaCard",
+      "HcpCard",
+      "Stat",
+      "DriverBreakdown",
+      "ChannelMix",
+      "ThemeQuote",
+      "ComplianceFlag",
+      "Sources",
+    ] satisfies readonly ComponentName[],
+  },
+} as const;
+
 export type Implementations = { [K in keyof typeof PROPS]: ComponentType<z.infer<(typeof PROPS)[K]>> };
 
 /** The catalog with these components (real ones in the app, stubs in the export script). */

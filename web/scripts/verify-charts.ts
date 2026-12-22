@@ -6,19 +6,20 @@
  *   mark rules (bars ≤ 24px, 2px lines, one value axis, a legend only for two
  *   or more series), and tooltips escape the labels they show;
  * - number formats, tile placement and the tile schema;
- * - the generative UI catalog builds and its components parse their props.
+ * - the generative UI catalog builds, its components parse their props, and
+ *   each page target lists only catalog components.
  *
  *   npm run verify:charts
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { compact, formatCategory, formatValue } from "../src/lib/charts/format";
+import { compact, formatCategory, formatValue, ordinal } from "../src/lib/charts/format";
 import { buildOption, keysInAreas } from "../src/lib/charts/option";
 import { SAMPLES } from "../src/lib/charts/samples";
 import { checkSpec, normalizeData, parseSpec } from "../src/lib/charts/spec";
 import { fallbackTheme } from "../src/lib/charts/theme";
 import { place, TilesSchema } from "../src/lib/dashboards/types";
-import { buildResonanceUI, type Implementations, PROPS } from "../src/lib/genui/definition";
+import { buildResonanceUI, type Implementations, PROPS, TARGETS } from "../src/lib/genui/definition";
 
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -188,6 +189,11 @@ for (const mode of ["dark", "light"] as const) {
 
 // ---------------------------------------------------------------- formats
 check(compact(1284) === "1.3K" && compact(12900) === "13K" && compact(4_200_000) === "4.2M", "format: compact");
+check(
+  [1, 2, 3, 4, 11, 12, 13, 21, 52, 63, 100, 101, 111, 99.6].map(ordinal).join(" ") ===
+    "1st 2nd 3rd 4th 11th 12th 13th 21st 52nd 63rd 100th 101st 111th 100th",
+  "format: ordinal",
+);
 check(formatValue(0.186, "share") === "19%" && formatValue(12.34, "%") === "12.3%", "format: shares and percents");
 check(formatValue(null) === "—" && formatValue(-1200, "$", "compact") === "−$1.2K", "format: missing and money");
 check(
@@ -232,6 +238,13 @@ check(
   );
   check(names.filter((n) => n === "Chart").length === 1, "genui: one Chart (ours)");
   check([...ui.functions.keys()].includes("showOnMap"), "genui: showOnMap is declared");
+  for (const [id, target] of Object.entries(TARGETS)) {
+    const missing = target.components.filter((c) => !names.includes(c));
+    check(
+      missing.length === 0 && target.components.includes("AreaCard"),
+      `genui: target ${id} lists catalog components only${missing.length ? ` (not ${missing.join(", ")})` : ""}`,
+    );
+  }
   check(
     PROPS.AreaTable.safeParse({ zctas: ["78501"], columns: ["opportunity"] }).success,
     "genui: AreaTable props parse",

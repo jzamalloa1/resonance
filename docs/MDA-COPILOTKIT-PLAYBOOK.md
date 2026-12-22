@@ -1229,6 +1229,35 @@ const GENERATIVE_UI = { ui: myUI, transport: "markdown", sendContext: false, inc
 - **Interactive components** (a table whose rows fly the map, a "show on map" button) call app
   functions you declare in `functions`, through user events only.
 
+**Page targets: generated UI outside the chat** (experimental; verified on 1.93.1). Resonance's
+**area brief** ([web/src/components/map/area-brief.tsx](../web/src/components/map/area-brief.tsx))
+puts a brief on an area in the map panel's Area tab, where it stays beside the map:
+
+```tsx
+// Where the surface shows. The model writes ```a2ui target=area-brief; the chat renders nothing for that fence.
+<GenerativeUISurface id="area-brief" ui={UI} description={DESCRIPTION} components={COMPONENTS} autoScroll={false} />
+```
+
+- **Kept per thread, newest wins.** Surfaces are rebuilt from the messages, so a brief survives a
+  reopen. `manager.getSurfaceForTarget(id)` returns the newest (a creation counter, no ties); a
+  later reply can also revise a target's surface with its surfaceId.
+- **With `sendContext: false` the model never sees mounted targets.** List them in the generated
+  prompt (`TARGETS` in `definition.ts` → a "Targets" section of `catalog.md`), and say that a brief
+  is a fence in the reply. On the first live try Quick mode called a tool named `a2ui` before
+  writing the fence; "there is no a2ui tool" in the rule stopped it.
+- **`components` limits what a target takes**, and only while something registers it. A refused
+  component is dropped, with a console error (`"AreaTable" is not allowed in target "area-brief"`).
+  If the surface mounts only in one tab, also register the target from an always-mounted component
+  (`runtime.manager.registerTarget(id, {description, components})`).
+- **Bring the place forward while a brief streams**: watch `getSurfaceForTarget(id)?.status ===
+  "streaming"` (re-render with `useManagerVersion` from `v2/generative-ui/native`), only while
+  `agent.isRunning`, so a reopened thread opens nothing. A reply that wrote only to a target needs
+  a pointer: a link under the reply, found by matching the fence in `message.content`.
+- **`autoScroll` uses `scrollIntoView`**, which also scrolls an `overflow: hidden` app frame. Turn
+  it off and scroll your own panel.
+- A catalog whose components are cast (`as never`) types their names as `never`: widen the `ui`
+  prop (`as GenerativeUI`). The runtime checks the names against the provider's UI anyway.
+
 **Charts:** let the agent send **structured data**, not images: a `render_chart` backend tool whose
 argument is a validated `ChartSpec` (kind, encodings, units, sources), with the data as an artifact
 id; the browser draws it (ECharts 6 here), interactive and themed, and it survives reopening. Keep

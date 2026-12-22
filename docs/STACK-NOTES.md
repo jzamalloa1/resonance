@@ -35,6 +35,16 @@ This file stays as the dated evidence behind it.
 
 ## CopilotKit
 
+- **2026-12-22 — the area brief: a page target (`GenerativeUISurface`).**
+  A brief on an area goes to the map panel's Area tab (```` ```a2ui
+  target=area-brief ````), not the chat. The model learns the target from
+  `catalog.md` (we send no context); an always-mounted watcher registers it
+  (so its component list holds while the tab is closed) and opens the tab
+  while a brief streams in a live run; the reply gets a link to it. Checked
+  with a stubbed stream (18/18: opens mid-stream, newest brief wins, AreaTable
+  refused, folds) and two live Quick turns (23 s and 10 s, both rebuilt on a
+  reopen). The first live turn called a tool named `a2ui` once; the rule now
+  says there is none (playbook §7.6). Also fixed: percentiles read "52th".
 - **2026-12-22 — 1.93.1 (from 1.93.0).** Pins unchanged (`@ag-ui/*` 1.0.5,
   `@ag-ui/langgraph` 0.0.46, though `@ag-ui/client` 1.0.6 and
   `@ag-ui/langgraph` 0.0.50 are out). The source maps show five changed files

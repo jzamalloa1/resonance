@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ExploreDashboard, StageSwitch } from "@/components/dashboards/explore-dashboard";
+import { AreaBriefWatcher } from "@/components/map/area-brief";
 import { MapCanvas } from "@/components/map/map-canvas";
 import { MapPanel, PANEL_WIDTH } from "@/components/map/map-panel";
 import { QuadrantLens, SelectionChip } from "@/components/map/quadrant-lens";
@@ -36,6 +37,7 @@ export function ExploreView() {
           <FocusStageProvider>
             <ReportStageProvider>
               <GenUIFunctions />
+              <AreaBriefWatcher />
               <Stage />
               <Suspense fallback={null}>
                 <ChatDock />
