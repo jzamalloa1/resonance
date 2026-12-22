@@ -12,9 +12,9 @@ This file stays as the dated evidence behind it.
 
 | Layer | Package | Version |
 |---|---|---|
-| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.4 |
-| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.53 / 0.1.97 / 0.1.0 |
-| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.7.0 / 1.9.5 / 1.3.5 / 0.18.0 |
+| Agent | `managed-deepagents` (project dep **and** CLI via `uvx`, see Makefile) | 0.11.6 |
+| | `deepagents` / `copilotkit` (Python) / `ag-ui-langgraph` | 0.7.54 / 0.1.97 / 0.1.0 |
+| | `langchain` / `langchain-core` / `langgraph` / `langsmith` | 1.7.1 / 1.9.6 / 1.3.5 / 0.18.2 |
 | | `langchain-anthropic` / `langchain-openai` | 1.9.1 / 1.7.4 |
 | | `mda dev` server | langgraph-api 0.21.0rc2 on a Go core (MDA's pin); resolves the agent's packages itself, not from our lock |
 | | `pandas` / `pyarrow` / `openpyxl` / `pypdf` (agent process, bridge) | 3.1.1 / 26.0.1 / 3.1.5 / 7.0.0 |
@@ -23,18 +23,25 @@ This file stays as the dated evidence behind it.
 | Dev | `fpdf2` (demo-pack PDF) | 2.9.0 |
 | Sandbox | Python 3.14.4 + pandas, pyarrow, duckdb, scipy, scikit-learn, statsmodels, shap, geopandas, h3, python-pptx | via `sandbox/setup.sh` |
 | | Python / uv | 3.14.8 / 0.13.4 |
-| Web | `@copilotkit/react-core`, `runtime` | 1.93.0 (exact) |
+| Web | `@copilotkit/react-core`, `runtime` | 1.93.1 (exact) |
 | | `@ag-ui/langgraph` / `client`, `core` | 0.0.46 / 1.0.5 (exact; the runtime's pins) |
 | | `next` / `react` / `typescript` | 16.5.3 / 19.3.1 / 7.0.2 |
 | | `maplibre-gl` / `zod` / `mermaid` | 5.24.2 / 3.25.76 / 11.17.2 |
 | | `echarts` / `react-grid-layout` | 6.1.0 / 2.3.0 |
-| | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.30 / 1.7.30 |
+| | `better-auth` + `@better-auth/passkey` / `auth` (CLI) | 1.7.31 / 1.7.31 |
 | | `better-sqlite3` / `drizzle-orm` / `drizzle-kit` | 13.0.3 / 0.45.4 / 0.31.11 |
 | | `@xyflow/react` / `motion` / `radix-ui` / `cmdk` / `sonner` | 12.12.0 / 14.9.0 / 1.8.1 / 1.1.1 / 2.0.8 |
 | | `tailwindcss` / `@biomejs/biome` | 4 / 2.4.2 |
 
 ## CopilotKit
 
+- **2026-12-22 — 1.93.1 (from 1.93.0).** Pins unchanged (`@ag-ui/*` 1.0.5,
+  `@ag-ui/langgraph` 0.0.46, though `@ag-ui/client` 1.0.6 and
+  `@ag-ui/langgraph` 0.0.50 are out). The source maps show five changed files
+  in `core` (intelligence-agent, memory, threads, join-token refresh, the
+  Phoenix observable) and one in `react-core` (`use-memories`): Intelligence's
+  realtime reconnects only. The runtime's sources and the in-memory runner
+  are byte-identical. `make live-check` 9/9.
 - **2026-12-18 — 1.93.0 (from 1.92.1), and security patches under the
   runtime.** Pins unchanged. 1.93.0 only changes the MCP Apps widget sandbox
   (GHSA-5j2v-2w22-xrm3, medium: the relay accepted messages from any document
@@ -347,6 +354,22 @@ This file stays as the dated evidence behind it.
 
 ## MDA
 
+- **2026-12-22 — MDA 0.11.6 (from 0.11.4), deepagents 0.7.54, langchain
+  1.7.1, langchain-core 1.9.6, langchain-anthropic 1.9.2, langsmith 0.18.2.**
+  `mda dev` still runs langgraph-api 0.21.0rc2 (the binary's
+  `MDA_LANGGRAPH_API_VERSION`) and still starts with no threads (2 before a
+  restart, 0 after); the conversation re-adopted its sandbox and read the
+  stamp back. Its environment matched the lock for every stack package but
+  the anthropic SDK (2.24.0 against the lock's 2.6.0): `uv lock
+  --upgrade-package anthropic` moved only that. New in MDA: opt-in
+  `schedule_tools()` (the agent creates, lists, updates and deletes its own
+  schedules through the server's `/runs/crons`; each belongs to the signed-in
+  person behind the run, and `mda dev` logs "Starting cron scheduler"), a
+  `tool_gateway` namespace for `define_mcp`, Slack Channel Service browser
+  handoffs sent privately to the sender, and agent memory read through
+  Context Hub. No dependency or `define_deep_agent` parameter changed. deepagents
+  0.7.54 turns off its argument shortening for old file writes before a
+  summary (`truncate_args_settings: {"trigger": None}`; both ran at 85%).
 - **2026-12-18 — MDA 0.11.4 (from 0.11.1), deepagents 0.7.53, langchain
   1.7.0, langchain-core 1.9.5, langgraph 1.3.5, langgraph-prebuilt 1.2.0,
   langgraph-checkpoint 4.4.1, langsmith 0.18.0.** `mda dev` still runs
@@ -739,6 +762,12 @@ This file stays as the dated evidence behind it.
 
 ## Accounts (Better Auth)
 
+- **2026-12-22 — Better Auth 1.7.31 (from 1.7.30).** No advisory. The
+  compact cookie cache, which is on here (5 minutes), is now read only when
+  its text exactly matches what the server signed; API-key sessions (unused)
+  end with their key. Updating `better-auth` alone left the `auth` CLI
+  (a dev dependency, pinned 1.7.30) with its own nested `better-auth` 1.7.30:
+  move both together. Sign-in passed in the live checks.
 - **2026-12-07 — Better Auth 1.7.30 (from 1.7.14).** Better Auth published
   twelve advisories on its own repository on 2026-11-03, fixed in 1.7.16.
   `npm audit` never listed them: the ones that touch us return 404 from the
