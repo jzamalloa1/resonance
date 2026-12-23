@@ -3,6 +3,7 @@
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, StyleSpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { toast } from "@/components/ui/toaster";
 import { boundsById, COUNTIES_URL, type Shapes, union, useResource, zctaUrl } from "@/lib/geo/data";
 import {
   classOf,
@@ -675,6 +676,14 @@ export function MapCanvas({ padding, className }: { padding: Padding; className?
     };
     const onClick = (e: MapMouseEvent) => {
       const s = stageRef.current;
+      // The county backdrop isn't selectable: say why a click does nothing.
+      if (!s.map?.features) {
+        toast("Nothing to select yet", {
+          id: "map-nothing-to-select",
+          description: "ZIP areas appear once the agent maps a state. Ask about one, or start from the map panel.",
+        });
+        return;
+      }
       const hits = m.queryRenderedFeatures(e.point, { layers: ["prescribers", "zcta-fill"] });
       const dot = hits.find((h) => h.layer.id === "prescribers");
       if (dot && s.points) {

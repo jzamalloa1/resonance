@@ -3,9 +3,12 @@
 import { ChevronLeft, Layers, Loader2, MapPin, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useState } from "react";
+import { type DatasetView, loadDemoPack, summarize } from "@/components/data-room/upload";
 import { FocusBoard } from "@/components/focus/focus-board";
 import { HowMade } from "@/components/mission/how-made";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toaster";
 import { useResource } from "@/lib/geo/data";
 import { percentileClasses, sequentialClasses } from "@/lib/geo/ramps";
 import { useMapStage } from "@/lib/geo/stage";
@@ -39,24 +42,48 @@ function Backdrop() {
   );
 }
 
+/** The demo pack in the user's data room (loaded through the PHI shield if it isn't yet), then the first ask. */
+async function startDemo(ask: (text: string) => void) {
+  const res = await fetch("/api/datasets");
+  if (!res.ok) throw new Error(`Couldn't read your data room (${res.status})`);
+  const { datasets } = (await res.json()) as { datasets: DatasetView[] };
+  if (!datasets.some((d) => d.source === "demo")) {
+    const results = await loadDemoPack();
+    toast.success("The Velarin demo pack is in your data room", { description: summarize(results) });
+  }
+  ask(START);
+}
+
 function EmptyState() {
   const shell = useShell();
+  const [busy, setBusy] = useState(false);
+  const start = () => {
+    setBusy(true);
+    startDemo(shell.ask)
+      .catch((e: Error) => toast.error("Couldn't start the demo", { description: e.message }))
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
         <p className="text-[13px] font-medium text-ink">Nothing on the map yet</p>
         <p className="text-[12px] leading-relaxed text-muted">
           Ask about a state and the agent builds the map: diabetes burden, access and prescribers for every ZIP area,
-          and where your brand resonates. Then weigh what matters and re-score it here.
+          and where your brand resonates. Then click an area to inspect it, or weigh what matters and re-score it here.
         </p>
       </div>
       <button
         type="button"
-        onClick={() => shell.ask(START)}
-        className="flex w-full items-center gap-2 rounded-lg border border-accent/35 bg-accent-soft px-3 py-2 text-left text-[12.5px] text-ink transition-colors hover:border-accent/60"
+        onClick={start}
+        disabled={busy}
+        className="flex w-full items-center gap-2 rounded-lg border border-accent/35 bg-accent-soft px-3 py-2 text-left text-[12.5px] text-ink transition-colors hover:border-accent/60 disabled:opacity-70"
       >
-        <Sparkles className="size-4 shrink-0 text-accent" />
-        Map Velarin in Texas with the demo pack
+        {busy ? (
+          <Loader2 className="size-4 shrink-0 animate-spin text-accent" />
+        ) : (
+          <Sparkles className="size-4 shrink-0 text-accent" />
+        )}
+        {busy ? "Loading the demo pack…" : "Map Velarin in Texas with the demo pack"}
       </button>
       <Backdrop />
     </div>

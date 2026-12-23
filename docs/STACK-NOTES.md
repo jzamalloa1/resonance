@@ -45,6 +45,12 @@ This file stays as the dated evidence behind it.
   refused, folds) and two live Quick turns (23 s and 10 s, both rebuilt on a
   reopen). The first live turn called a tool named `a2ui` once; the rule now
   says there is none (playbook §7.6). Also fixed: percentiles read "52th".
+  After the user tried it in a conversation with no map (bob, empty data
+  room): a click on the bare map now says there is nothing to select, the map
+  context says nothing is mapped (the agent offers to map a state instead of
+  "click an area"), the panel's demo button loads the pack when it's missing,
+  and the agent points to that button rather than asking for uploads. Stub
+  7/7, live 6/6.
 - **2026-12-22 — 1.93.1 (from 1.93.0).** Pins unchanged (`@ag-ui/*` 1.0.5,
   `@ag-ui/langgraph` 0.0.46, though `@ag-ui/client` 1.0.6 and
   `@ag-ui/langgraph` 0.0.50 are out). The source maps show five changed files

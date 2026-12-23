@@ -203,8 +203,12 @@ flowchart TB
   **feature state** (one update per area, so re-scoring never rebuilds a
   source), a glow on the top class, prescriber dots (sized by class claims,
   violet by brand share, gray when suppressed), drive-time rings, hover
-  tooltips, click to inspect. The camera fits the agent's newest view.
-- **MapPanel** (left column; a bottom sheet on phones): **Layers** (one
+  tooltips, click to inspect. The camera fits the agent's newest view. With
+  nothing mapped yet, a click says so (only the county backdrop is there), and
+  the map context tells the agent the same.
+- **MapPanel** (left column; a bottom sheet on phones): before a map, a
+  "Map Velarin in Texas" button (it loads the demo pack into the data room
+  first if it isn't there); then **Layers** (one
   choropleth at a time, prescribers on/off, legend, and on Opportunity the
   **Weights** sliders, grouped need / receptivity / barriers / today) and
   **Area** (the agent's brief on an area, when it wrote one, above the inspector: opportunity percentile, resonance index, need,

@@ -324,6 +324,7 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
   const context = useMemo(() => {
     const value: Record<string, string | number | boolean | Record<string, string | number | null> | null> = {};
     // Keys are snake_case: they are read by the agent (middleware/app_context.py).
+    if (!map?.features) value.map = "nothing mapped yet: no state's ZIP areas are on the map, so none can be selected";
     if (map?.state) value.state = map.state;
     if (shownRef) value.layer = shownRef.title;
     if (selected) {
@@ -346,6 +347,7 @@ export function MapStageProvider({ children }: { children: ReactNode }) {
     if (shell.mask) value.mask = true;
     return value;
   }, [
+    map?.features,
     map?.state,
     shownRef,
     selected,
